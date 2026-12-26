@@ -1,4 +1,5 @@
 importScripts('./core.js');
+postMessage({ ready: true });
 onmessage = e => {
   try {
     const result = runJob(e.data, progress => postMessage({ progress }));
