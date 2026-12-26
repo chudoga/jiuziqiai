@@ -17,7 +17,7 @@ module.exports = defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'webkit', use: { ...devices['iPhone 13'], defaultBrowserType: 'webkit' } }
+    { name: 'webkit', use: { ...devices['iPhone 13'], browserName: 'webkit' } }
   ],
   webServer: {
     command: 'node tests/server.cjs',

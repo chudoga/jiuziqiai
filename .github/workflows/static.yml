@@ -28,8 +28,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Run regression tests
+      - name: Install test dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run unit and regression tests
         run: npm test
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
+      - name: Run browser end-to-end tests
+        run: npm run test:e2e
 
   deploy:
     if: github.event_name != 'pull_request'
