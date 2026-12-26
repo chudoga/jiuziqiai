@@ -12,7 +12,7 @@ function updateBar() {
   }
   const g = board.game, show = store.get('bar') && puzzle < 0;
   $('bar').hidden = !show;
-  if (!show) return;
+  if (!show || !engineReady) return;
   if (g.over()) { evalKey = ''; setEvalBar(g.winner === 1 ? WIN : g.winner === 2 ? -WIN : 0); return; }
   if (liveAnalyze && !board.editorMode) return; // 由实时 Multi-PV 统一驱动
   const key = g.serialize();
