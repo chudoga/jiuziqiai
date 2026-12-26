@@ -410,3 +410,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   #playGame>.play-game-header{padding-left:52px!important}
   #playGame>.play-game-header>#playBackBtn{left:42px!important;width:36px!important;height:36px!important;min-width:36px!important}
 }
+
+
+/* Standard stroked chevron icon for the play-page back button. */
+#playGame>.play-game-header>#playBackBtn>svg{display:block!important;width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:2.4!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important}
