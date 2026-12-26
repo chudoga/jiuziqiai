@@ -321,6 +321,31 @@ test('mobile analysis tabs switch notation, chart and engine panels and persist 
   expect(errors).toEqual([]);
 });
 
+test('home engine color selections stay isolated from play mode and survive returning home',async({page})=>{
+  const errors=await openWorkspace(page,'/analysis.html');
+  await page.locator('#aiRedBtn').click();
+  await expect(page.locator('#aiRedBtn')).toHaveAttribute('aria-pressed','true');
+  await page.locator('#modeBtn').click();await expect(page).toHaveURL(/play\.html$/);await waitWorkspaceReady(page);
+  await page.locator('#playKindAI').click();await page.locator('[data-color="red"]').click();await page.locator('#playStartBtn').click();
+  await expect(page.locator('#playGame')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>aiMask)).toBe(2);
+  await page.goto('/analysis.html');await waitWorkspaceReady(page);
+  await expect(page.locator('#aiRedBtn')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#aiBlackBtn')).toHaveAttribute('aria-pressed','false');
+  await expect.poll(()=>page.evaluate(()=>aiMask)).toBe(1);
+
+  await page.locator('#aiBlackBtn').click();
+  await page.locator('#modeBtn').click();await expect(page).toHaveURL(/play\.html$/);await waitWorkspaceReady(page);
+  await page.locator('#playKindLocal').click();await page.locator('#playStartBtn').click();
+  await expect(page.locator('#playGame')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>aiMask)).toBe(0);
+  await page.goto('/analysis.html');await waitWorkspaceReady(page);
+  await expect(page.locator('#aiRedBtn')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#aiBlackBtn')).toHaveAttribute('aria-pressed','true');
+  await expect.poll(()=>page.evaluate(()=>aiMask)).toBe(3);
+  expect(errors).toEqual([]);
+});
+
 test('play mode, difficulty and color preferences persist across page navigation',async({page})=>{
   const errors=await openWorkspace(page,'/play.html');
   await page.locator('#playKindLocal').click();
