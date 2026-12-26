@@ -2,21 +2,16 @@ function openMenu() {
   let dialog;
   const item = (label, action) => el('button', { textContent: label, onclick: () => { dialog.close(); action(); } });
   dialog = modal('菜单', el('div', { className: 'grid' },
-    item('悔棋', undo),item('提示', hint),
-    item('棋谱库', puzzleMenu),
+    item('悔棋', undo), item('提示', hint), item('棋谱库', puzzleMenu),
     item('摆棋', () => navigatePage('./editor.html')),
-    item('分享局面', () => openFenDialog('share')),
-    item('导入局面', () => openFenDialog('import')),
+    item('研究存档', openArchiveManager), item('保存研究分支', saveResearchBranch),
+    item('研究分支管理', manageResearchBranches),
+    item('分享局面', () => openFenDialog('share')), item('导入局面', () => openFenDialog('import')),
     item('翻转棋盘', swapColors),
     item('限时:' + TIMES.find(t => t[0] === store.get('timeLimit'))[1].replace('每方 ', ''), chooseTime),
-    item('认输', resign),
-    item('求和', offerDraw),
-    item('回放', () => replay()),
-    item('导出文本棋谱', showRecord),
-    
-    item('收藏本局', saveFavorite),
-    item('收藏夹', showFavorites),
-    item('成就', showAwards)), [['关闭']]);
+    item('认输', resign), item('求和', offerDraw), item('回放', () => replay()),
+    item('导出文本棋谱', showRecord), item('收藏本局', saveFavorite),
+    item('收藏夹', showFavorites), item('成就', showAwards)), [['关闭']]);
 }
 
 const PAGES = [

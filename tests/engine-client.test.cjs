@@ -78,3 +78,38 @@ test('cancelling an active task prevents its late result from reaching the callb
   assert.equal(called, false);
   assert.equal(FakeWorker.instances[0].terminated, true);
 });
+
+test('Worker runtime failure releases the active task and allows a fresh Worker to recover', async () => {
+  const { context, FakeWorker } = createEngineContext();
+  const compute = vm.runInContext('compute', context);
+  const resultPromise = new Promise(resolve => compute({ type: 'review' }, resolve));
+  await wait(10);
+  const failedWorker = FakeWorker.instances[0];
+  assert.ok(failedWorker);
+  failedWorker.onerror({ message: 'simulated Worker crash', preventDefault() {} });
+  assert.equal(await resultPromise, null);
+  assert.equal(failedWorker.terminated, true);
+
+  const recovered = await new Promise(resolve => compute({ type: 'ai' }, resolve));
+  assert.equal(recovered, 'ai');
+  assert.equal(FakeWorker.instances.length, 2);
+  assert.equal(vm.runInContext('getEngineDiagnostics().state', context), 'ready');
+});
+
+test('task timeout terminates a stuck Worker and retries on a clean instance', async () => {
+  const { context, FakeWorker } = createEngineContext();
+  await vm.runInContext('prepareEngine()', context);
+  const stuckWorker = FakeWorker.instances[0];
+  assert.ok(stuckWorker);
+  stuckWorker.postMessage = () => {};
+  vm.runInContext('taskTimeout = () => 25', context);
+
+  const compute = vm.runInContext('compute', context);
+  const result = await new Promise(resolve => compute({ type: 'review' }, resolve));
+  assert.equal(result, null);
+  assert.equal(stuckWorker.terminated, true);
+
+  const recovered = await new Promise(resolve => compute({ type: 'eval' }, resolve));
+  assert.equal(recovered, 'eval');
+  assert.equal(FakeWorker.instances.length, 2);
+});

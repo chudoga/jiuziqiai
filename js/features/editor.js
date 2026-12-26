@@ -68,9 +68,12 @@ function completeEditor(){
 function validateEditorBoard(){
   const g=board.game,msg=$('edValidation'),wasRemoving=g.removing;g.history=[];g.positions=[g.key()];g.selected=-1;g.quiet=0;g.winner=0;g.draw=false;g.repeated=false;g.endReason=0;g.removing=false;
   const h1=g.inHand[1],h2=g.inHand[2],c1=g.captured[1],c2=g.captured[2],r=g.count(1),b=g.count(2);
-  if(Math.abs(h1-h2)>1){msg.style.color='#D32F2F';msg.textContent='待摆棋子数量差距超过 1，不能完成摆棋。';return false;}
-  if(r+h1+c1!==9||b+h2+c2!==9){msg.style.color='#D32F2F';msg.textContent='棋子数量不守恒：棋盘、棋盒和已被吃数量必须合计为每方 9 枚。';return false;}
-  if(wasRemoving&&!Array.from({length:24},(_,i)=>i).some(i=>g.canRemove(i))){msg.style.color='#D32F2F';msg.textContent='当前吃子阶段没有合法的对方棋子可吃。';return false;}
+  let error='';
+  if(Math.abs(h1-h2)>1)error='待摆棋子数量差距超过 1，不能完成摆棋。';
+  else if(r+h1+c1!==9||b+h2+c2!==9)error='棋子数量不守恒：棋盘、棋盒和已被吃数量必须合计为每方 9 枚。';
+  else if(wasRemoving&&!Array.from({length:24},(_,i)=>i).some(i=>g.canRemove(i)))error='当前吃子阶段没有合法的对方棋子可吃。';
+  g.removing=wasRemoving;
+  if(error){msg.style.color='#D32F2F';msg.textContent=error;return false;}
   msg.style.color='#2E7D32';msg.textContent='局面合法，可以完成。';return true;
 }
 function setEditorTurn(color){board.game.turn=color;editorTool=color;updateEditorToolButtons();updateEditorTurnButtons();validateEditorBoard();board.invalidate();refresh();}

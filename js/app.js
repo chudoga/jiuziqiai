@@ -116,19 +116,22 @@ function restart() {
 }
 
 function loadGame() {
-  if(location.hash.startsWith('#fen=')){try{const fen=decodeURIComponent(location.hash.slice(5));board.game=Game.fromFEN(fen);mode=0;campaign=false;toast('已从分享链接加载局面');history.replaceState(null,'',location.pathname+location.search);return;}catch(e){toast('分享链接中的 FEN 格式无效');}}
+  if(location.hash.startsWith('#fen=')){try{board.game=Game.fromFEN(decodeURIComponent(location.hash.slice(5)));SessionState.restore({mode:0,campaign:false,puzzle:-1,aiMask:0});toast('已从分享链接加载局面');history.replaceState(null,'',location.pathname+location.search);return;}catch(e){toast('分享链接中的 FEN 格式无效');}}
   const saved=store.get('workspaceState',null);
   if(saved&&saved.version===1&&typeof saved.game==='string'){try{
-    board.game=Game.deserialize(saved.game);board.lastMove=Number.isInteger(saved.lastMove)?saved.lastMove:-1;
-    mode=Math.max(0,Math.min(MODES.length-1,Number(saved.mode)||0));campaign=!!saved.campaign&&mode>0;
-    puzzle=Number.isInteger(saved.puzzle)&&saved.puzzle>=0&&saved.puzzle<PUZZLES.length?saved.puzzle:-1;
-    aiSide=saved.aiSide===1||saved.aiSide===2?saved.aiSide:0;aiMask=Number(saved.aiMask)&3;gamePageActive=!!saved.gamePageActive;board.bottomColor=saved.bottomColor===2?2:1;
-    mainLineSave=typeof saved.mainLineSave==='string'?saved.mainLineSave:null;if(mainLineSave)Game.deserialize(mainLineSave);
-    branchReturnSnapshot=typeof saved.branchReturnSnapshot==='string'?saved.branchReturnSnapshot:null;
-    activeStep=Number.isInteger(saved.activeStep)?saved.activeStep:-1;branchOriginStep=Number.isInteger(saved.branchOriginStep)?saved.branchOriginStep:-1;
-    researchMode=saved.researchMode&&saved.researchMode.active&&['editing','analysis','play'].includes(saved.researchMode.phase)?{active:true,phase:saved.researchMode.phase}:{active:false,phase:'inactive'};
-    board.editorMode=false;assisted=!!saved.assisted;recorded=!!saved.recorded;playMillis=Number.isFinite(saved.playMillis)?Math.max(0,saved.playMillis):0;
-    clock=Array.isArray(saved.clock)&&saved.clock.length>=3?saved.clock.slice(0,3).map(v=>Math.max(0,Number(v)||0)):[0,0,0];announced=board.game.over();return;
+    board.game=Game.deserialize(saved.game);
+    let restoredMain=null;
+    if(typeof saved.mainLineSave==='string'&&saved.mainLineSave){Game.deserialize(saved.mainLineSave);restoredMain=saved.mainLineSave;}
+    board.lastMove=Number.isInteger(saved.lastMove)?saved.lastMove:-1;
+    board.bottomColor=saved.bottomColor===2?2:1;
+    SessionState.restore({...saved,editorWindowOpen:false});
+    mainLineSave=restoredMain;branchReturnSnapshot=restoredMain;
+    if(typeof saved.branchReturnSnapshot==='string'&&saved.branchReturnSnapshot){try{Game.deserialize(saved.branchReturnSnapshot);branchReturnSnapshot=saved.branchReturnSnapshot;}catch(e){}}
+    board.editorMode=false;editorWindowOpen=false;$('editorVeil').hidden=true;$('editorPanel').hidden=true;
+    assisted=!!saved.assisted;recorded=!!saved.recorded;
+    playMillis=Number.isFinite(saved.playMillis)?Math.max(0,saved.playMillis):0;
+    clock=Array.isArray(saved.clock)&&saved.clock.length>=3?saved.clock.slice(0,3).map(v=>Math.max(0,Number(v)||0)):[0,0,0];
+    announced=board.game.over();return;
   }catch(e){store.set('workspaceState',null);}}
   assisted=store.get('assisted',false);playMillis=store.get('playMillis',0);const text=store.get('game',null);if(!text)return;
   try{board.game=Game.deserialize(text);board.lastMove=store.get('lastMove',-1);recorded=store.get('recorded',false);clock=store.get('clock',[0,0,0]);announced=board.game.over();}catch(e){board.game=newGame();}
@@ -454,13 +457,23 @@ function think() {
       if (gen !== generation) return;
       if (m == null) {
         thinking = false;
+        board.locked = false;
         setStatusText('题库引擎计算失败，请重试');
         toast('题库引擎计算失败');
+        refresh();
+        return;
+      }
+      if (m < 0 && !removing) {
+        thinking = false;
+        board.locked = false;
+        g.winner = 3 - g.turn;
+        setStatusText('题库守方没有合法回应');
+        refresh();
         return;
       }
       after(() => {
         if (removing) removeByAi(-1);
-        else if (m >= 0) moveByAi({ from: moveFrom(m), to: moveTo(m), remove: moveRemoved(m) });
+        else moveByAi({ from: moveFrom(m), to: moveTo(m), remove: moveRemoved(m) });
       });
     });
     return;
@@ -469,8 +482,10 @@ function think() {
     if (gen !== generation) return;
     if (!m) {
       thinking = false;
+      board.locked = false;
       setStatusText('引擎计算失败，请重试');
       toast('引擎计算失败，未执行落子');
+      refresh();
       return;
     }
     after(() => {
@@ -484,34 +499,28 @@ function think() {
 }
 
 function moveByAi(m) {
-  const g = board.game;
-  if (m.from >= 0) g.selected = m.from;
-  g.tap(m.to);
-  board.lastMove = m.to;
-  board.animateMove(m.from, m.to);
-  effect(true, false);
-  if (g.removing) {
-    board.invalidate();
-    setStatusText(side(g.turn) + '成三!');
-    saveGame();
-    const gen = generation;
-    later(() => { if (gen === generation) removeByAi(m.remove); }, 650);
-  } else {
-    thinking = false;
-    refresh();
+  const g=board.game;
+  if(!m||!Number.isInteger(m.from)||m.from< -1||m.from>=24||!Number.isInteger(m.to)||m.to<0||m.to>=24){
+    thinking=false;board.locked=false;setStatusText('引擎返回了无效着法；当前方可手动继续或重新开始。');toast('引擎着法无效，已阻止非法落子');return false;
   }
+  if(m.from>=0)g.selected=m.from;
+  if(!g.tap(m.to)){
+    thinking=false;board.locked=false;setStatusText('引擎着法不符合当前局面；当前方可手动继续或重新开始。');toast('引擎着法未通过规则校验，已阻止执行');return false;
+  }
+  board.lastMove=m.to;board.animateMove(m.from,m.to);effect(true,false);
+  if(g.removing){board.invalidate();setStatusText(side(g.turn)+'成三!');saveGame();const gen=generation;later(()=>{if(gen===generation)removeByAi(m.remove);},650);}
+  else{thinking=false;refresh();}
+  return true;
 }
 
 function removeByAi(target) {
-  const g = board.game;
-  if (target < 0 || !g.canRemove(target))
-    for (let i = 0; i < 24; i++) if (g.canRemove(i)) { target = i; break; }
-  const victimColor = g.board[target];
-  g.tap(target);
-  if (victimColor) board.animateCapture(target, victimColor);
-  effect(false, true);
-  thinking = false;
-  refresh();
+  const g=board.game;
+  if(target<0||!g.canRemove(target)){target=-1;for(let i=0;i<24;i++)if(g.canRemove(i)){target=i;break;}}
+  if(target<0||!g.canRemove(target)){thinking=false;board.locked=false;setStatusText('引擎未能找到合法吃子目标；当前方可手动继续。');toast('引擎吃子结果无效，已阻止执行');return false;}
+  const victimColor=g.board[target];
+  if(!g.tap(target)){thinking=false;board.locked=false;setStatusText('引擎吃子未通过规则校验；当前方可手动继续。');toast('引擎吃子未通过规则校验');return false;}
+  if(victimColor)board.animateCapture(target,victimColor);
+  effect(false,true);thinking=false;refresh();return true;
 }
 
 function hint() {
@@ -526,8 +535,19 @@ function hint() {
     hinter = compute(job, found => {
       if (gen !== generation) return;
       board.clearHint();
-      if (found == null) { toast('题库引擎计算失败'); setStatusText('题库引擎计算失败，请重试'); return; }
-      if (found < 0) { toast('这样下去无法按步数取胜,请点“重开”'); refresh(); return; }
+      if (found == null) {
+        hintFor = -1;
+        toast('题库引擎计算失败');
+        setStatusText('题库引擎计算失败，请重试');
+        refresh();
+        return;
+      }
+      if (found < 0) {
+        hintFor = -1;
+        toast('当前局面没有可用提示，请重新尝试或重开');
+        refresh();
+        return;
+      }
       if (removing) board.hintRemove = found;
       else { board.hintFrom = moveFrom(found); board.hintTo = moveTo(found); board.hintRemove = moveRemoved(found); }
       board.invalidate();
@@ -542,7 +562,13 @@ function hint() {
   hinter = compute({ type: 'ai', save: g.serialize(), level: hintLevel, timeScale: .6 }, m => {
     if (gen !== generation) return;
     board.clearHint();
-    if (!m) return;
+    if (!m) {
+      hintFor = -1;
+      setStatusText('引擎提示计算失败，请重试');
+      toast('未能生成提示');
+      refresh();
+      return;
+    }
     board.hintFrom = m.from; board.hintTo = m.to; board.hintRemove = m.remove;
     board.invalidate();
     setStatusText(removing ? '提示:吃掉打叉的子'
@@ -595,7 +621,8 @@ function setMode(which, asCampaign) {
   restart();
 }
 
-function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();aiMask^=(1<<(color-1));mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;SessionState.commit({mode,campaign,aiSide,aiMask});$('aiRedBtn').classList.toggle('selected',!!(aiMask&1));$('aiBlackBtn').classList.toggle('selected',!!(aiMask&2));$('aiRedBtn').setAttribute('aria-pressed',String(!!(aiMask&1)));$('aiBlackBtn').setAttribute('aria-pressed',String(!!(aiMask&2)));refresh();toast(aiMask===3?'大师 AI 对战大师 AI':aiMask===1?'大师 AI 执红；黑方由你执棋':aiMask===2?'大师 AI 执黑；红方由你执棋':'已切换为本地双人；当前局面保留');}
+function syncMasterAiButtons(){const red=!!(aiMask&1),black=!!(aiMask&2);$('aiRedBtn').classList.toggle('selected',red);$('aiBlackBtn').classList.toggle('selected',black);$('aiRedBtn').setAttribute('aria-pressed',String(red));$('aiBlackBtn').setAttribute('aria-pressed',String(black));}
+function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();aiMask^=(1<<(color-1));mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;if(researchMode.active&&researchMode.phase!=='editing')researchMode.phase=aiMask?'play':'analysis';SessionState.commit({mode,campaign,aiSide,aiMask,researchMode});syncMasterAiButtons();refresh();toast(aiMask===3?'大师 AI 对战大师 AI':aiMask===1?'大师 AI 执红；黑方由你执棋':aiMask===2?'大师 AI 执黑；红方由你执棋':'已切换为本地双人；当前局面保留');}
 function chooseColor(then) {
   choices('选择先后手', [['执红(先手)', board.bottomColor === 1], ['执黑(后手)', board.bottomColor === 2]], i => {
     board.bottomColor = i + 1;
@@ -743,7 +770,6 @@ function boot() {
   const buttonObserver=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('button'))decorateButton(n);if(n.querySelectorAll)n.querySelectorAll('button').forEach(decorateButton);} )));
   buttonObserver.observe(document.body,{childList:true,subtree:true});
   board = new Board($('board'));
-  store.set('boardAlign','center');
   board.bottomColor = store.get('bottom');
   mode = 0;aiSide=0;aiMask=0;campaign=false;store.set('mode',0);store.set('campaign',false);
   campaign = store.get('campaign') && mode > 0;
@@ -874,6 +900,7 @@ function boot() {
   });
   window.addEventListener('pagehide', () => { tick(); saveWorkspaceState(); });
   loadGame();
+  syncMasterAiButtons();
   if((location.protocol==='https:'||location.protocol==='http:')&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
   setInterval(runClock, 200);
   applyTheme();
