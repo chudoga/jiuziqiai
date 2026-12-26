@@ -1,4 +1,5 @@
-const CACHE = 'jiuziqi-pwa-1.16.4';
+// Bump this revision whenever a precached application asset changes.
+const CACHE = 'jiuziqi-pwa-1.16.4-fix1';
 
 const SHELL = [
   './',
