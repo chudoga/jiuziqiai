@@ -623,15 +623,15 @@ function openPlayPage(){
   $('pane-engine').hidden=true;
   $('notationSection').hidden=true;
   $('chartSection').hidden=true;
-  $('playNotationSlot').hidden=true;
+  $('playNotationSlot').hidden=false;
   const notationHeading=$('playNotationPanel').querySelector('.panel-title');
-  if(notationHeading)notationHeading.hidden=true;
-  $('playNotationToggle').hidden=true;
+  if(notationHeading)notationHeading.hidden=false;
+  $('playNotationToggle').hidden=false;
   if(gamePageActive){$('playSetup').hidden=true;$('playGame').hidden=false;relocateBoardStage($('playBoardSlot'));$('playNotationPanel').hidden=false;$('openingOverlay').hidden=true;board.invalidate();refresh();}
   else{$('playSetup').hidden=false;$('playGame').hidden=true;selectPlayKind('ai');}
 }
 function selectPlayKind(kind){playKind=kind;$('playKindAI').classList.toggle('selected',kind==='ai');$('playKindLocal').classList.toggle('selected',kind==='local');$('aiSetupOptions').hidden=kind!=='ai';$('localSetupOptions').hidden=kind!=='local';}
-function startPlayGame(){stopAi();SessionState.commit({puzzle:-1,campaign:false,mainLineSave:null,activeStep:-1,branchOriginStep:-1});board.game=newGame();board.lastMove=-1;board.bottomColor=1;if(playKind==='ai'){mode=playDifficulty;const human=playColor==='random'?(Math.random()<.5?1:2):playColor==='red'?1:2;aiSide=3-human;aiMask=1<<(aiSide-1);board.bottomColor=human;$('playTitle').textContent='人机对弈 · '+LEVELS[mode-1];}else{mode=0;aiSide=0;aiMask=0;board.bottomColor=1;$('playTitle').textContent='本地双人';}SessionState.commit({mode,campaign:false,aiSide,aiMask,gamePageActive:true});store.set('bottom',board.bottomColor);reset();$('playSetup').hidden=true;$('playGame').hidden=false;relocateBoardStage($('playBoardSlot'));$('playNotationSlot').append($('notationSection'));$('notationSection').hidden=false;$('playNotationPanel').hidden=false;playNotationVisible=true;$('playNotationToggle').textContent='隐藏';$('playPage').hidden=false;$('openingOverlay').hidden=false;setTimeout(()=>{$('openingOverlay').hidden=true;board.invalidate();refresh();},1450);}
+function startPlayGame(){stopAi();$('playNotationSlot').hidden=false;$('playNotationPanel').hidden=false;$('playNotationToggle').hidden=false;SessionState.commit({puzzle:-1,campaign:false,mainLineSave:null,activeStep:-1,branchOriginStep:-1});board.game=newGame();board.lastMove=-1;board.bottomColor=1;if(playKind==='ai'){mode=playDifficulty;const human=playColor==='random'?(Math.random()<.5?1:2):playColor==='red'?1:2;aiSide=3-human;aiMask=1<<(aiSide-1);board.bottomColor=human;$('playTitle').textContent='人机对弈 · '+LEVELS[mode-1];}else{mode=0;aiSide=0;aiMask=0;board.bottomColor=1;$('playTitle').textContent='本地双人';}SessionState.commit({mode,campaign:false,aiSide,aiMask,gamePageActive:true});store.set('bottom',board.bottomColor);reset();$('playSetup').hidden=true;$('playGame').hidden=false;relocateBoardStage($('playBoardSlot'));$('playNotationSlot').append($('notationSection'));$('notationSection').hidden=false;$('playNotationPanel').hidden=false;playNotationVisible=true;$('playNotationToggle').textContent='隐藏';$('playPage').hidden=false;$('openingOverlay').hidden=false;setTimeout(()=>{$('openingOverlay').hidden=true;board.invalidate();refresh();},1450);}
 function returnHomeFromPlay(){navigatePage('./analysis.html');}
 function showPlayOptions(){const body=el('div',{className:'grid'},el('button',{textContent:'重新开始本局',onclick:()=>{stopAi();board.game=newGame();reset();refresh();}}),el('button',{textContent:'切换棋谱显示',onclick:()=>{$('playNotationToggle').click();}}),el('button',{textContent:'返回对弈设置',onclick:()=>{stopAi();gamePageActive=false;relocateBoardStage($('mainArea'),$('status2'));$('analysisSide').insertBefore($('notationSection'),$('chartSection'));$('playGame').hidden=true;$('playSetup').hidden=false;}}),el('button',{textContent:'返回分析主页',onclick:returnHomeFromPlay}));modal('对弈选项',body,[['关闭']]);}
 
@@ -731,7 +731,7 @@ function boot() {
   $('layoutResetBtn').onclick=()=>{store.set('boardAlign','center');store.set('showChart',true);store.set('showEngine',true);store.set('showNotation',true);applyLayoutSettings();};
   document.querySelectorAll('[data-board-align]').forEach(btn=>btn.onclick=()=>{store.set('boardAlign',btn.dataset.boardAlign);applyLayoutSettings();});
   $('layoutEngineToggle').onclick=()=>togglePanel('showEngine');$('layoutChartToggle').onclick=()=>togglePanel('showChart');$('layoutNotationToggle').onclick=()=>togglePanel('showNotation');
-  applyLayoutSettings();$('analysisPanelBtn').dataset.icon='▤';$('modeBtn').dataset.icon='⚖';$('puzzleBtn').dataset.icon='▦';$('pendingBtn').dataset.icon='☰';$('settingsBtn').dataset.icon='⚙';$('playKindAI').onclick=()=>selectPlayKind('ai');$('playKindLocal').onclick=()=>selectPlayKind('local');document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{playDifficulty=Number(b.dataset.level);document.querySelectorAll('[data-level]').forEach(x=>x.classList.toggle('selected',x===b));});document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{playColor=b.dataset.color;document.querySelectorAll('[data-color]').forEach(x=>x.classList.toggle('selected',x===b));});$('playStartBtn').onclick=startPlayGame;$('playSetupBack').onclick=returnHomeFromPlay;$('playBackBtn').onclick=returnHomeFromPlay;$('playOptionsBtn').onclick=showPlayOptions;$('playUndoBtn').onclick=undo;$('playHintBtn').onclick=hint;$('playResignBtn').onclick=resign;$('playNotationToggle').onclick=()=>{playNotationVisible=!playNotationVisible;$('playNotationPanel').hidden=!playNotationVisible;$('playNotationToggle').textContent=playNotationVisible?'隐藏':'显示';};
+  applyLayoutSettings();$('analysisPanelBtn').dataset.icon='▤';$('modeBtn').dataset.icon='⚖';$('puzzleBtn').dataset.icon='▦';$('pendingBtn').dataset.icon='☰';$('settingsBtn').dataset.icon='⚙';$('playKindAI').onclick=()=>selectPlayKind('ai');$('playKindLocal').onclick=()=>selectPlayKind('local');document.querySelectorAll('[data-level]').forEach(b=>{b.classList.toggle('selected',Number(b.dataset.level)===playDifficulty);b.onclick=()=>{playDifficulty=Number(b.dataset.level);document.querySelectorAll('[data-level]').forEach(x=>x.classList.toggle('selected',x===b));};});document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{playColor=b.dataset.color;document.querySelectorAll('[data-color]').forEach(x=>x.classList.toggle('selected',x===b));});$('playStartBtn').onclick=startPlayGame;$('playSetupBack').onclick=returnHomeFromPlay;$('playBackBtn').onclick=returnHomeFromPlay;$('playOptionsBtn').onclick=showPlayOptions;$('playUndoBtn').onclick=undo;$('playHintBtn').onclick=hint;$('playResignBtn').onclick=resign;$('playNotationToggle').onclick=()=>{playNotationVisible=!playNotationVisible;$('playNotationPanel').hidden=!playNotationVisible;$('playNotationToggle').textContent=playNotationVisible?'隐藏':'显示';};
 
   document.addEventListener('keydown', e => {
     if (document.querySelector('.veil') || editorWindowOpen && e.key!=='Escape' || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
@@ -785,7 +785,8 @@ function boot() {
   applyMusic();
   const requestedView = new URLSearchParams(location.search).get('view') || document.body.dataset.page || 'analysis';
   if (requestedView === 'play') {
-    gamePageActive = true;
+    // Resume only a genuinely saved game; otherwise show the setup and difficulty selector.
+    gamePageActive = !!(gamePageActive && board.game && board.game.steps() > 0);
     puzzle = -1;
     toggleLiveAnalyze(false);
     openPlayPage();
