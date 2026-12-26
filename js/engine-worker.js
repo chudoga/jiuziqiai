@@ -1,10 +1,14 @@
 importScripts('./core.js');
+
 postMessage({ ready: true });
-onmessage = e => {
+
+onmessage = event => {
+  const message = event.data || {};
+  const id = message.id;
   try {
-    const result = runJob(e.data, progress => postMessage({ progress }));
-    postMessage({ result });
+    const result = runJob(message.job, progress => postMessage({ id, progress }));
+    postMessage({ id, result });
   } catch (error) {
-    postMessage({ error: String(error && error.message || error) });
+    postMessage({ id, error: String(error && error.message || error) });
   }
 };
