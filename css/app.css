@@ -314,3 +314,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
  #playBoardSlot{min-height:0}
  #playNotationPanel{padding:5px;overflow:hidden;margin-right:0!important;width:100%!important}
 }
+
+/* Keep analysis-only panels out of play and puzzle workspaces. */
+#analysisSide[hidden],#playPage[hidden],#playNotationSlot[hidden]{display:none!important}
