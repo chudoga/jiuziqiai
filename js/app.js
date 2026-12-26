@@ -451,7 +451,13 @@ function think() {
   if (puzzle >= 0) {
     const job = { type: 'puzzle', kind: 'defend', ...masks(), left: PUZZLES[puzzle][2] - g.turnsBy(1) };
     worker = compute(job, m => {
-      if (gen !== generation || found == null) return;
+      if (gen !== generation) return;
+      if (m == null) {
+        thinking = false;
+        setStatusText('题库引擎计算失败，请重试');
+        toast('题库引擎计算失败');
+        return;
+      }
       after(() => {
         if (removing) removeByAi(-1);
         else if (m >= 0) moveByAi({ from: moveFrom(m), to: moveTo(m), remove: moveRemoved(m) });
@@ -461,8 +467,14 @@ function think() {
   }
   worker = compute({ type: 'ai', save: g.serialize(), level: mode - 1 }, m => {
     if (gen !== generation) return;
+    if (!m) {
+      thinking = false;
+      setStatusText('引擎计算失败，请重试');
+      toast('引擎计算失败，未执行落子');
+      return;
+    }
     after(() => {
-      if (removing) { removeByAi(m ? m.remove : -1); return; }
+      if (removing) { removeByAi(m.remove); return; }
       if (m && m.to >= 0) { moveByAi(m); return; }
       thinking = false;
       if (typeof g.hasMove === 'function' && !g.hasMove(g.turn)) g.winner = 3 - g.turn;
@@ -514,6 +526,7 @@ function hint() {
     hinter = compute(job, found => {
       if (gen !== generation) return;
       board.clearHint();
+      if (found == null) { toast('题库引擎计算失败'); setStatusText('题库引擎计算失败，请重试'); return; }
       if (found < 0) { toast('这样下去无法按步数取胜,请点“重开”'); refresh(); return; }
       if (removing) board.hintRemove = found;
       else { board.hintFrom = moveFrom(found); board.hintTo = moveTo(found); board.hintRemove = moveRemoved(found); }
@@ -900,13 +913,16 @@ function boot() {
     // creating the engine worker; only start live analysis after it is ready.
     if (requestedView !== 'editor') {
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        const startLiveEngine = () => {
+        prepareEngine().then(() => {
           engineReady = true;
           if (!document.hidden && !board.editorMode && requestedView === 'analysis') {
             toggleLiveAnalyze(true);
           }
-        };
-        prepareEngine().then(startLiveEngine).catch(startLiveEngine);
+        }).catch(error => {
+          engineReady = false;
+          $('engMeta').textContent = '引擎启动失败';
+          setStatusText('引擎启动失败：' + (error && error.message ? error.message : '请刷新页面重试'));
+        });
       }));
     }
   }

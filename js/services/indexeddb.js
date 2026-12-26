@@ -3,25 +3,62 @@
 window.JiuziqiPersistence = (() => {
   const DB_NAME = 'jiuziqi-data-v1';
   const STORE_NAME = 'records';
+  const OPEN_TIMEOUT_MS = 950;
   let opening = null;
+  let lastError = null;
+  let database = null;
 
   function open() {
     if (!('indexedDB' in window)) return Promise.resolve(null);
     if (opening) return opening;
 
     opening = new Promise((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, 1);
+      let settled = false;
+      let timer = null;
+      const finish = (error, db) => {
+        if (settled) {
+          if (db) db.close();
+          return;
+        }
+        settled = true;
+        if (timer) clearTimeout(timer);
+        if (error) reject(error);
+        else resolve(db);
+      };
 
+      let request;
+      try {
+        request = indexedDB.open(DB_NAME, 1);
+      } catch (error) {
+        finish(error);
+        return;
+      }
+
+      timer = setTimeout(() => finish(new Error('IndexedDB 打开超时')), OPEN_TIMEOUT_MS);
       request.onupgradeneeded = () => {
         const db = request.result;
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           db.createObjectStore(STORE_NAME, { keyPath: 'key' });
         }
       };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error('IndexedDB open failed'));
-      request.onblocked = () => reject(new Error('IndexedDB is blocked'));
+      request.onsuccess = () => {
+        const db = request.result;
+        if (settled) {
+          db.close();
+          return;
+        }
+        db.onversionchange = () => {
+          db.close();
+          if (database === db) database = null;
+          opening = null;
+        };
+        database = db;
+        finish(null, db);
+      };
+      request.onerror = () => finish(request.error || new Error('IndexedDB 打开失败'));
+      request.onblocked = () => finish(new Error('IndexedDB 被其他页面阻塞'));
     }).catch(error => {
+      lastError = error;
       opening = null;
       throw error;
     });
@@ -32,32 +69,32 @@ window.JiuziqiPersistence = (() => {
   async function put(key, value) {
     try {
       const db = await open();
-      if (!db) return;
-
+      if (!db) return false;
       await new Promise((resolve, reject) => {
         const transaction = db.transaction(STORE_NAME, 'readwrite');
-        transaction.objectStore(STORE_NAME).put({
-          key,
-          value,
-          updatedAt: Date.now()
-        });
+        transaction.objectStore(STORE_NAME).put({ key, value, updatedAt: Date.now() });
         transaction.oncomplete = resolve;
-        transaction.onerror = () => reject(transaction.error);
-        transaction.onabort = () => reject(transaction.error || new Error('Write aborted'));
+        transaction.onerror = () => reject(transaction.error || new Error('IndexedDB 写入失败'));
+        transaction.onabort = () => reject(transaction.error || new Error('IndexedDB 写入已中止'));
       });
-    } catch (error) {}
+      lastError = null;
+      return true;
+    } catch (error) {
+      lastError = error;
+      return false;
+    }
   }
 
   async function restore(targetStore) {
     try {
       const db = await open();
-      if (!db) return;
-
+      if (!db) return false;
       const rows = await new Promise((resolve, reject) => {
         const transaction = db.transaction(STORE_NAME, 'readonly');
         const request = transaction.objectStore(STORE_NAME).getAll();
         request.onsuccess = () => resolve(request.result || []);
-        request.onerror = () => reject(request.error);
+        request.onerror = () => reject(request.error || new Error('IndexedDB 恢复失败'));
+        transaction.onabort = () => reject(transaction.error || new Error('IndexedDB 恢复事务已中止'));
       });
 
       for (const row of rows) {
@@ -65,8 +102,21 @@ window.JiuziqiPersistence = (() => {
           targetStore.set(row.key, row.value);
         }
       }
-    } catch (error) {}
+      lastError = null;
+      return true;
+    } catch (error) {
+      lastError = error;
+      return false;
+    }
   }
 
-  return { put, restore };
+  function diagnostics() {
+    return {
+      available: 'indexedDB' in window,
+      opened: !!database,
+      lastError: lastError ? String(lastError.message || lastError) : null
+    };
+  }
+
+  return { put, restore, diagnostics };
 })();
