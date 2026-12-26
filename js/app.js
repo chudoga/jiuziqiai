@@ -619,7 +619,15 @@ function setActivePage(name){for(const [key,id] of [['analysis','analysisPanelBt
 function openPlayPage(){
   setActivePage('play');
   $('playPage').hidden=false;
-  if(gamePageActive){$('playSetup').hidden=true;$('playGame').hidden=false;relocateBoardStage($('playBoardSlot'));$('playNotationSlot').append($('notationSection'));$('notationSection').hidden=false;$('playNotationPanel').hidden=false;playNotationVisible=true;$('playNotationToggle').textContent='隐藏';$('openingOverlay').hidden=true;board.invalidate();refresh();}
+  $('analysisSide').hidden=true;
+  $('pane-engine').hidden=true;
+  $('notationSection').hidden=true;
+  $('chartSection').hidden=true;
+  $('playNotationSlot').hidden=true;
+  const notationHeading=$('playNotationPanel').querySelector('.panel-title');
+  if(notationHeading)notationHeading.hidden=true;
+  $('playNotationToggle').hidden=true;
+  if(gamePageActive){$('playSetup').hidden=true;$('playGame').hidden=false;relocateBoardStage($('playBoardSlot'));$('playNotationPanel').hidden=false;$('openingOverlay').hidden=true;board.invalidate();refresh();}
   else{$('playSetup').hidden=false;$('playGame').hidden=true;selectPlayKind('ai');}
 }
 function selectPlayKind(kind){playKind=kind;$('playKindAI').classList.toggle('selected',kind==='ai');$('playKindLocal').classList.toggle('selected',kind==='local');$('aiSetupOptions').hidden=kind!=='ai';$('localSetupOptions').hidden=kind!=='local';}
@@ -778,15 +786,30 @@ function boot() {
   const requestedView = new URLSearchParams(location.search).get('view') || document.body.dataset.page || 'analysis';
   if (requestedView === 'play') {
     gamePageActive = true;
+    puzzle = -1;
     toggleLiveAnalyze(false);
     openPlayPage();
     refresh();
+  } else if (requestedView === 'puzzles') {
+    gamePageActive = false;
+    puzzle = -1;
+    liveAnalyze = false;
+    if (multiWorker) multiWorker.cancel();
+    multiWorker = null;
+    $('analysisSide').hidden = true;
+    $('pane-engine').hidden = true;
+    $('notationSection').hidden = true;
+    $('chartSection').hidden = true;
+    openPuzzlePage();
   } else {
     gamePageActive = false;
+    $('analysisSide').hidden = false;
+    $('pane-engine').hidden = false;
+    $('notationSection').hidden = false;
+    $('chartSection').hidden = false;
     toggleLiveAnalyze(true);
     refresh();
-    if (requestedView === 'puzzles') openPuzzlePage();
-    else if (requestedView === 'editor') { setActivePage('analysis'); toggleEditor(true); }
+    if (requestedView === 'editor') { setActivePage('analysis'); toggleEditor(true); }
     else { setActivePage('analysis'); toggleAnalysisMode(false); }
   }
   if (false && !store.get('guided')) {
@@ -795,4 +818,15 @@ function boot() {
   }
 }
 
-window.JiuziqiPersistence.restore(store).then(()=>{store.migrate();boot();},()=>{store.migrate();boot();});
+let workspaceBootStarted = false;
+function startWorkspaceBoot() {
+  if (workspaceBootStarted) return;
+  workspaceBootStarted = true;
+  try { store.migrate(); } catch (error) {}
+  boot();
+}
+// IndexedDB may remain pending on some Safari versions; never let persistence block the UI.
+Promise.race([
+  window.JiuziqiPersistence.restore(store).catch(() => {}),
+  new Promise(resolve => setTimeout(resolve, 1200))
+]).then(startWorkspaceBoot);
