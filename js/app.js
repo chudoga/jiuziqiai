@@ -1033,8 +1033,8 @@ function boot() {
   applyTheme();
   applyMusic();
   const requestedView = new URLSearchParams(location.search).get('view') || document.body.dataset.page || 'analysis';
+  homeAiMask=Number.isFinite(Number(store.get('homeAiMask',aiMask)))?(Math.trunc(Number(store.get('homeAiMask',aiMask)))&3):0;
   if(requestedView==='analysis'||requestedView==='editor'){
-    homeAiMask=Number.isFinite(Number(store.get('homeAiMask',aiMask)))?(Math.trunc(Number(store.get('homeAiMask',aiMask)))&3):0;
     aiMask=homeAiMask;
     mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;
     SessionState.commit({mode,campaign,aiMask,aiSide});
