@@ -105,9 +105,11 @@ function pumpEngineQueue() {
     if (activeTask !== task || task.cancelled || engineWorker !== instance) return;
     instance.postMessage({ id: task.id, job: task.job });
   }).catch(() => {
-    if (activeTask === task) activeTask = null;
-    if (!task.cancelled) {
-      try { task.done(null); } catch (error) {}
+    if (activeTask === task) {
+      activeTask = null;
+      if (!task.cancelled) {
+        try { task.done(null); } catch (error) {}
+      }
     }
     pumpEngineQueue();
   });
