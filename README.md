@@ -22,7 +22,7 @@
 - `js/services/storage.js`：偏好与存档存储接口、版本迁移。
 - `js/services/indexeddb.js`：IndexedDB 持久化镜像与缺失数据恢复。
 - `js/services/session.js`：跨页面会话状态。
-- `js/services/engine-client.js`：Worker 调度、取消与本地回退。
+- `js/services/engine-client.js`：Worker 复用、优先级调度与任务取消。
 - `js/ui/dialogs.js`：通用 DOM、弹窗和提示。
 - `js/features/analysis.js`：实时分析、Multi-PV、棋谱导航和局势曲线。
 - `js/features/editor.js`：局面编辑、合法性校验和 FEN。
