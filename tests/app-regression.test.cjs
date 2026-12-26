@@ -83,7 +83,7 @@ test('play back button uses one simple stroked chevron without extra decoration'
 
 test('service worker revision invalidates stale 1.16.4 app-shell caches',()=>{
   const sw=read('sw.js');
-  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-1.17.0-phase6';"));
+  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-1.17.0-home-mask-isolation';"));
   assert.ok(sw.includes("'./js/services/app-state.js'"));
   assert.ok(sw.includes('self.skipWaiting()'));
   assert.ok(sw.includes('self.clients.claim()'));
