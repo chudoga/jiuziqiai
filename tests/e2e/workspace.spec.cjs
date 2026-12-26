@@ -91,8 +91,8 @@ test('starting a new game asks before overwriting the unfinished previous game',
   await expect(page.locator('#openingOverlay')).toBeHidden();
   await clickBoardPoint(page,0);await clickBoardPoint(page,8);
   await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(2);
-  await page.locator('#playBackBtn').click();await expect(page).toHaveURL(/\\/analysis\\.html$/);await waitWorkspaceReady(page);
-  await page.locator('#modeBtn').click();await expect(page).toHaveURL(/\\/play\\.html$/);await waitWorkspaceReady(page);
+  await page.locator('#playBackBtn').click();await expect(page).toHaveURL(/analysis\.html$/);await waitWorkspaceReady(page);
+  await page.locator('#modeBtn').click();await expect(page).toHaveURL(/play\.html$/);await waitWorkspaceReady(page);
   await expect(page.locator('#playResumeBtn')).toBeVisible();
   await page.locator('#playStartBtn').click();
   await expect(page.locator('.veil').last()).toContainText('覆盖未完成的对局');
