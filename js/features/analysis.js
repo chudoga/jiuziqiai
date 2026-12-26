@@ -261,7 +261,12 @@ function drawEvalChart(hoverIdx = -1) {
   if (!cv || !cv.clientWidth) return;
   const ratio = window.devicePixelRatio || 1;
   const w = cv.clientWidth, h = cv.clientHeight;
-  cv.width = Math.round(w * ratio); cv.height = Math.round(h * ratio);
+  const pixelWidth = Math.round(w * ratio), pixelHeight = Math.round(h * ratio);
+  // Avoid resetting the backing store on every cursor or notation update.
+  if (cv.width !== pixelWidth || cv.height !== pixelHeight) {
+    cv.width = pixelWidth;
+    cv.height = pixelHeight;
+  }
   const g = cv.getContext('2d');
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
   g.clearRect(0, 0, w, h);
