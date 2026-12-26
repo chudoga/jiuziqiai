@@ -150,7 +150,7 @@ function renderMultiPV(list, turn) {
 }
 
 function updateNotationTable() {
-  if (gamePageActive || puzzle >= 0) return;
+  if (puzzle >= 0) return;
   const table = $('moveTable');
   table.innerHTML = '';
   const g = mainLineSave ? Game.deserialize(mainLineSave) : board.game;
