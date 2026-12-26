@@ -1,78 +1,151 @@
 'use strict';
 
-let preparedEngineWorker = null;
-let preparingEngine = null;
+// A single reusable worker serves all engine work. A cancelled running task is
+// terminated (Worker messages cannot interrupt synchronous search); queued
+// tasks are then resumed on a fresh worker. Completed tasks reuse the worker.
+let engineWorker = null;
+let engineReadyPromise = null;
+let engineReady = false;
+let activeTask = null;
+let taskQueue = [];
+let nextTaskId = 1;
+
+function resetEngineWorker() {
+  const old = engineWorker;
+  engineWorker = null;
+  engineReady = false;
+  engineReadyPromise = null;
+  if (old) {
+    old.onmessage = null;
+    old.onerror = null;
+    old.terminate();
+  }
+}
+
+function ensureEngineWorker() {
+  if (engineWorker && engineReady) return Promise.resolve(engineWorker);
+  if (engineReadyPromise) return engineReadyPromise;
+
+  engineReadyPromise = new Promise((resolve, reject) => {
+    let instance;
+    try {
+      instance = new Worker(new URL('./js/engine-worker.js', document.baseURI));
+    } catch (error) {
+      engineReadyPromise = null;
+      reject(error);
+      return;
+    }
+
+    engineWorker = instance;
+    instance.onmessage = event => {
+      const data = event.data || {};
+      if (data.ready) {
+        if (engineWorker !== instance) return;
+        engineReady = true;
+        engineReadyPromise = null;
+        resolve(instance);
+        pumpEngineQueue();
+        return;
+      }
+
+      const task = activeTask;
+      if (!task || task.id !== data.id || task.cancelled) return;
+      if (Object.prototype.hasOwnProperty.call(data, 'progress')) {
+        if (task.progress) {
+          try { task.progress(data.progress); } catch (error) {}
+        }
+        return;
+      }
+
+      activeTask = null;
+      if (data.error) {
+        try { task.done(null); } catch (error) {}
+      } else {
+        try { task.done(data.result); } catch (error) {}
+      }
+      pumpEngineQueue();
+    };
+
+    instance.onerror = event => {
+      event.preventDefault();
+      const task = activeTask;
+      activeTask = null;
+      resetEngineWorker();
+      if (task && !task.cancelled) {
+        try { task.done(null); } catch (error) {}
+      }
+      if (engineReadyPromise) engineReadyPromise = null;
+      pumpEngineQueue();
+      reject(new Error('引擎 Worker 运行失败'));
+    };
+  });
+  return engineReadyPromise;
+}
+
+function taskPriority(job) {
+  if (job && job.type === 'ai') return 100;
+  if (job && job.type === 'puzzle') return 90;
+  if (job && job.type === 'multipv') return 70;
+  if (job && job.type === 'eval') return 45;
+  if (job && job.type === 'review') return 10;
+  return 30;
+}
+
+function pumpEngineQueue() {
+  if (activeTask || !taskQueue.length) return;
+  taskQueue.sort((a, b) => b.priority - a.priority || a.order - b.order);
+  const task = taskQueue.shift();
+  if (!task || task.cancelled) {
+    pumpEngineQueue();
+    return;
+  }
+  activeTask = task;
+
+  ensureEngineWorker().then(instance => {
+    if (activeTask !== task || task.cancelled || engineWorker !== instance) return;
+    instance.postMessage({ id: task.id, job: task.job });
+  }).catch(() => {
+    if (activeTask === task) activeTask = null;
+    if (!task.cancelled) {
+      try { task.done(null); } catch (error) {}
+    }
+    pumpEngineQueue();
+  });
+}
 
 function prepareEngine() {
-  if (preparedEngineWorker) return Promise.resolve(true);
-  if (preparingEngine) return preparingEngine;
-  preparingEngine = new Promise((resolve, reject) => {
-    let worker;
-    try {
-      worker = new Worker(new URL('./js/engine-worker.js', document.baseURI));
-      worker.onmessage = e => {
-        if (e.data && e.data.ready) {
-          worker.onmessage = null;
-          worker.onerror = null;
-          preparedEngineWorker = worker;
-          resolve(true);
-        } else if (e.data && e.data.error) {
-          worker.terminate();
-          reject(new Error(e.data.error));
-        }
-      };
-      worker.onerror = e => {
-        e.preventDefault();
-        worker.terminate();
-        reject(new Error('引擎加载失败'));
-      };
-    } catch (error) {
-      reject(error);
-    }
-  }).finally(() => { preparingEngine = null; });
-  return preparingEngine;
+  return ensureEngineWorker().then(() => true);
 }
 
 function compute(job, done, progress) {
-  let dead = false, worker = null;
-  const fail = () => {
-    if (dead) return;
-    dead = true;
-    if (worker) worker.terminate();
-    // Do not run engine searches on the UI thread: this can freeze Safari.
-    done(null);
+  const task = {
+    id: nextTaskId++,
+    order: nextTaskId,
+    job,
+    done: typeof done === 'function' ? done : () => {},
+    progress,
+    priority: taskPriority(job),
+    cancelled: false
   };
-  const handleMessage = e => {
-    if (e.data && e.data.ready) return;
-    if ('progress' in e.data) { if (!dead && progress) progress(e.data.progress); return; }
-    if (worker) worker.terminate();
-    if (e.data && e.data.error) { fail(); return; }
-    if (!dead) { dead = true; done(e.data.result); }
-  };
-  const start = (instance, alreadyReady) => {
-    if (dead) { instance.terminate(); return; }
-    worker = instance;
-    worker.onmessage = e => {
-      if (!alreadyReady && e.data && e.data.ready) {
-        alreadyReady = true;
-        worker.onmessage = handleMessage;
-        worker.postMessage(job);
+  taskQueue.push(task);
+  pumpEngineQueue();
+
+  return {
+    cancel() {
+      if (task.cancelled) return;
+      task.cancelled = true;
+      const queuedAt = taskQueue.indexOf(task);
+      if (queuedAt >= 0) {
+        taskQueue.splice(queuedAt, 1);
         return;
       }
-      handleMessage(e);
-    };
-    worker.onerror = e => { e.preventDefault(); fail(); };
-    if (alreadyReady) worker.postMessage(job);
+      if (activeTask === task) {
+        activeTask = null;
+        // Termination is the only reliable interruption for the current
+        // synchronous search. The next queued task gets a clean worker.
+        resetEngineWorker();
+        pumpEngineQueue();
+      }
+    }
   };
-
-  if (preparedEngineWorker) {
-    const ready = preparedEngineWorker;
-    preparedEngineWorker = null;
-    start(ready, true);
-  } else {
-    try {
-      start(new Worker(new URL('./js/engine-worker.js', document.baseURI)), false);
-    } catch (e) { fail(); }
-  }
-  return { cancel() { dead = true; if (worker) worker.terminate(); } };
 }
