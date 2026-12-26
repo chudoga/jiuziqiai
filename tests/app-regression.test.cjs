@@ -83,7 +83,7 @@ test('play back button uses one simple stroked chevron without extra decoration'
 
 test('service worker revision invalidates stale 1.16.4 app-shell caches',()=>{
   const sw=read('sw.js');
-  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-1.17.0-phase5';"));
+  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-1.17.0-phase6';"));
   assert.ok(sw.includes("'./js/services/app-state.js'"));
   assert.ok(sw.includes('self.skipWaiting()'));
   assert.ok(sw.includes('self.clients.claim()'));
@@ -118,4 +118,36 @@ test('play setup preferences persist and restore all three preference dimensions
   assert.ok(app.includes("store.get('playDifficulty',5)"));
   assert.ok(app.includes("store.get('playColor','random')"));
   assert.ok(app.includes("AppState.dispatch('SET_PLAY_SETTINGS',{kind:playKind,difficulty:playDifficulty,color:playColor})"));
+});
+
+test('puzzle page preserves the last analysis workspace and uses a separate resumable session',()=>{
+ const app=read('js/app.js'),puzzles=read('js/features/puzzles.js');
+ assert.ok(app.includes('if(puzzle>=0){savePuzzleSession();return;}'));
+ assert.ok(app.includes("if (puzzle >= 0) { savePuzzleSession(); return; }"));
+ assert.ok(puzzles.includes("store.set('puzzleSession'"));
+ assert.ok(puzzles.includes('function resumePuzzleSession()'));
+});
+test('puzzle failure and hint usage are recorded separately from solved progress',()=>{
+ const app=read('js/app.js'),puzzles=read('js/features/puzzles.js');
+ assert.ok(app.includes('recordPuzzleFailure(puzzle)'));
+ assert.ok(app.includes('recordPuzzleHint(puzzle)'));
+ assert.ok(puzzles.includes("'puzzleWrong' + index"));
+ assert.ok(puzzles.includes("'puzzleHints' + index"));
+ assert.ok(puzzles.includes("(progress.hints?' · 提示 '+progress.hints+' 次':'')"));
+});
+test('research complete-save metadata identifies the current 1.17 version',()=>{
+ const research=read('js/features/research.js');
+ assert.ok(research.includes("appVersion:'1.17.0'"));
+ assert.ok(research.includes('jiuziqi-1.17.0-save-'));
+});
+test('resuming a saved puzzle switches from the puzzle list back to the active board',()=>{
+ const puzzles=read('js/features/puzzles.js');
+ const resume=puzzles.slice(puzzles.indexOf('function resumePuzzleSession()'),puzzles.indexOf('function randomPuzzle()'));
+ assert.ok(resume.includes("$('puzzlePage').hidden = true;"));
+ assert.ok(resume.includes("$('app').hidden = false;"));
+});
+test('puzzle hint counts increment only after a valid engine hint is returned',()=>{
+ const app=read('js/app.js'),start=app.indexOf('function hint()'),end=app.indexOf('function undo()',start);
+ const hint=app.slice(start,end),valid=hint.indexOf('if (found < 0)'),record=hint.indexOf('recordPuzzleHint(puzzle)');
+ assert.ok(valid>=0&&record>valid);
 });

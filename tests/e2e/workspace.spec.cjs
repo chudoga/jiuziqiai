@@ -50,6 +50,7 @@ test('puzzle page renders distinct previews, starts a selected puzzle and provid
   const menu=await openMenu(page);
   await menu.getByRole('button',{name:'提示'}).click();
   await expect.poll(()=>page.evaluate(()=>board.hintTo>=0||board.hintRemove>=0),{timeout:30000}).toBe(true);
+  expect(await page.evaluate(()=>store.get('puzzleHints'+puzzle,0))).toBe(1);
   expect(errors).toEqual([]);
 });
 
@@ -361,5 +362,43 @@ test('resigning a local play game confirms and displays the defeat result',async
   await expect.poll(()=>page.evaluate(()=>board.game.over())).toBe(true);
   await expect(page.locator('.play-result-overlay')).toBeVisible();
   await expect(page.locator('.result-headline')).toContainText('黑方获胜');
+  expect(errors).toEqual([]);
+});
+
+test('puzzle filters, favorites and wrong-answer views reflect practice progress',async({page})=>{
+  const errors=await openWorkspace(page,'/puzzles.html');
+  const cards=page.locator('#puzzleCards .puzzle-card');
+  await expect(cards).toHaveCount(await page.evaluate(()=>PUZZLES.length));
+  await cards.first().locator('.puzzle-favorite').click();
+  await page.locator('[data-puzzle-filter="favorites"]').click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first().locator('.puzzle-favorite')).toHaveAttribute('aria-pressed','true');
+  await page.locator('[data-puzzle-filter="wrong"]').click();
+  await expect(cards).toHaveCount(0);
+  await page.locator('[data-puzzle-filter="all"]').click();
+  await expect(cards).toHaveCount(await page.evaluate(()=>PUZZLES.length));
+  expect(errors).toEqual([]);
+});
+
+test('an unfinished puzzle session resumes without overwriting the analysis workspace',async({page})=>{
+  const errors=await openWorkspace(page,'/puzzles.html');
+  const saved=await page.evaluate(()=>{
+    saveWorkspaceState();
+    const home=store.get('workspaceState',null);
+    startPuzzle(0);savePuzzleSession();
+    return{game:board.game.serialize(),homeGame:home&&home.game};
+  });
+  await page.locator('#analysisPanelBtn').click();
+  await expect(page).toHaveURL(/analysis\.html$/);await waitWorkspaceReady(page);
+  const preserved=await page.evaluate(()=>store.get('workspaceState',null).game);
+  expect(preserved).toBe(saved.homeGame);
+  await page.locator('#puzzleBtn').click();await expect(page).toHaveURL(/puzzles\.html$/);await waitWorkspaceReady(page);
+  await expect(page.locator('#puzzleResumeBtn')).toBeVisible();
+  await page.locator('#puzzleResumeBtn').click();
+  await expect(page.locator('#puzzlePage')).toBeHidden();
+  await expect(page.locator('#app')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>puzzle)).toBe(0);
+  const resumedPositions=await page.evaluate(()=>board.game.serialize().split('|')[1].split(';'));
+  expect(resumedPositions).toContain(saved.game.split('|')[1]);
   expect(errors).toEqual([]);
 });

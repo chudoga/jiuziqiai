@@ -7,7 +7,7 @@ function readResearchList(key) {
 }
 function currentCompleteSave() {
   const session=SessionState.snapshot();
-  return {format:'jiuziqi-complete-save',formatVersion:4,appVersion:'1.16.4',
+  return {format:'jiuziqi-complete-save',formatVersion:4,appVersion:'1.17.0',
     savedAt:new Date().toISOString(),...session,bottomColor:board.bottomColor,
     researchMode:{...researchMode},game:board.game.serialize(),lastMove:board.lastMove,
     mainLineSave,branchReturnSnapshot,activeStep,branchOriginStep,playMillis,
@@ -110,7 +110,7 @@ function exportFullSave() {
     try {
       const blob = new Blob([data],{type:'application/json;charset=utf-8'});
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = 'jiuziqi-1.16.4-save-' + new Date().toISOString().slice(0,10) + '.json';
+      a.href = url; a.download = 'jiuziqi-1.17.0-save-' + new Date().toISOString().slice(0,10) + '.json';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url),1000);
       toast('完整存档文件已导出');
     } catch (e) { toast('当前浏览器不支持文件下载，请复制存档文本'); }

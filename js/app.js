@@ -144,11 +144,12 @@ function loadGame() {
   assisted=store.get('assisted',false);playMillis=store.get('playMillis',0);const text=store.get('game',null);if(!text)return;
   try{board.game=Game.deserialize(text);board.lastMove=store.get('lastMove',-1);recorded=store.get('recorded',false);clock=store.get('clock',[0,0,0]);announced=board.game.over();}catch(e){board.game=newGame();}
 }
-function saveWorkspaceState(){if(!board)return;store.set('workspaceState',{version:1,savedAt:new Date().toISOString(),game:board.game.serialize(),lastMove:board.lastMove,mode,campaign,puzzle,aiSide,aiMask,gamePageActive,bottomColor:board.bottomColor,mainLineSave,branchReturnSnapshot,activeStep,branchOriginStep,researchMode:{...researchMode},playMillis,clock:clock.slice(0,3),assisted,recorded});saveGame();}
+function saveWorkspaceState(){if(!board)return;if(puzzle>=0){savePuzzleSession();return;}store.set('workspaceState',{version:1,savedAt:new Date().toISOString(),game:board.game.serialize(),lastMove:board.lastMove,mode,campaign,puzzle,aiSide,aiMask,gamePageActive,bottomColor:board.bottomColor,mainLineSave,branchReturnSnapshot,activeStep,branchOriginStep,researchMode:{...researchMode},playMillis,clock:clock.slice(0,3),assisted,recorded});saveGame();}
 function navigatePage(path){saveWorkspaceState();location.href=path;}
 
 function saveGame() {
-  if (puzzle >= 0 || mainLineSave || board.editorMode) return;
+  if (puzzle >= 0) { savePuzzleSession(); return; }
+  if (mainLineSave || board.editorMode) return;
   store.set('playMillis', playMillis);
   store.set('assisted', assisted);
   store.set('game', board.game.serialize());
@@ -503,6 +504,7 @@ function refresh() {
   scheduleCurveReview();
 
   if (failed && !announced) {
+    recordPuzzleFailure(puzzle);
     announced = true;
     stopAi();
     endEffect();
@@ -646,6 +648,7 @@ function hint() {
         refresh();
         return;
       }
+      recordPuzzleHint(puzzle);
       if (removing) board.hintRemove = found;
       else { board.hintFrom = moveFrom(found); board.hintTo = moveTo(found); board.hintRemove = moveRemoved(found); }
       board.invalidate();

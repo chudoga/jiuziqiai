@@ -14,8 +14,10 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  # Keep each pull request isolated so a stalled browser-install job cannot
+  # block the default-branch deployment or another PR's verification.
+  group: "pages-${{ github.event.pull_request.number || github.ref }}"
+  cancel-in-progress: true
 
 jobs:
   test:

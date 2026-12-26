@@ -508,3 +508,14 @@ body.workspace-resizing,body.workspace-resizing *{cursor:col-resize!important;us
   #app{grid-template-columns:38px minmax(0,1fr)!important;grid-template-rows:40px minmax(0,1fr) 36px minmax(100px,24vh)!important}
   #analysisMobileTabs button{min-height:30px;font-size:11px}
 }
+
+
+/* 1.17 puzzle practice filters, favorites and resume controls. */
+#puzzleFilters{display:flex;gap:6px;flex:none;padding:7px 12px;overflow-x:auto;border-bottom:1px solid var(--border)}
+#puzzleFilters button{min-height:34px;padding:5px 12px;border:1px solid var(--border);border-radius:18px;background:var(--panel);color:var(--text);font-size:12px;white-space:nowrap}
+#puzzleFilters button.selected,#puzzleFilters button[aria-pressed="true"]{background:var(--active);border-color:var(--accent);color:var(--accent);font-weight:700}
+.puzzle-page-head #puzzleResumeBtn,.puzzle-page-head #puzzleRandomBtn{min-height:34px;padding:5px 10px;font-size:12px;white-space:nowrap}
+.puzzle-card>.puzzle-favorite{min-height:30px;background:transparent;color:var(--text);border:1px solid var(--border);border-radius:8px;font-size:12px}
+.puzzle-card>.puzzle-favorite[aria-pressed="true"]{color:#B7791F;border-color:#B7791F;background:rgba(183,121,31,.1)}
+.puzzle-empty{padding:28px;text-align:center;color:var(--muted)}
+@media(max-width:600px){#puzzleFilters{padding:5px 8px;gap:4px}#puzzleFilters button{padding:4px 9px;font-size:11px}.puzzle-page-head{gap:6px;padding:0 7px}.puzzle-page-head strong{font-size:13px;flex:1}.puzzle-page-head #puzzleProgress{font-size:10px}}
