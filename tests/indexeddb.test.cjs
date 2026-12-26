@@ -19,7 +19,10 @@ test('persistence degrades safely when IndexedDB is unavailable',async()=>{
   const target=new Map();
   assert.equal(await persistence.restore(target),false);
   assert.equal(await persistence.put('game','serialized'),false);
-  assert.deepEqual(persistence.diagnostics(),{available:false,opened:false,lastError:null});
+  const diagnostics=persistence.diagnostics();
+  assert.equal(diagnostics.available,false);
+  assert.equal(diagnostics.opened,false);
+  assert.equal(diagnostics.lastError,null);
 });
 
 test('blocked IndexedDB opening reports a recoverable diagnostic without blocking startup',async()=>{
