@@ -241,3 +241,29 @@ test('home new game preserves engine-red selection state',async({page})=>{
   await expect.poll(()=>page.evaluate(()=>({aiMask,selected:document.querySelector('#aiRedBtn').classList.contains('selected')}))).toEqual({aiMask:1,selected:true});
   expect(errors).toEqual([]);
 });
+
+test('pointer cancellation is isolated and touch-like taps remain responsive',async({page})=>{
+  const errors=await openWorkspace(page,'/analysis.html');
+  await page.evaluate(()=>{
+    toggleLiveAnalyze(false);
+    const canvas=document.querySelector('#board');
+    board.layout();
+    const rect=canvas.getBoundingClientRect();
+    const point={x:rect.left+board.x(0),y:rect.top+board.y(0)};
+    const event=(type,id,x,y)=>new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:id===21,button:0,clientX:x,clientY:y,bubbles:true,cancelable:true});
+    canvas.dispatchEvent(event('pointerdown',21,rect.left+4,rect.top+4));
+    canvas.dispatchEvent(event('pointercancel',22,rect.left+4,rect.top+4));
+    const kept=board.pressed&&board.pointer===21;
+    canvas.dispatchEvent(event('pointercancel',21,rect.left+4,rect.top+4));
+    const cleared=!board.pressed&&!board.dragging;
+    canvas.dispatchEvent(event('pointerdown',23,point.x,point.y));
+    canvas.dispatchEvent(event('pointerup',23,point.x,point.y));
+    return{kept,cleared,steps:board.game.steps(),piece:board.game.board[0]};
+  }).then(result=>{
+    expect(result.kept).toBe(true);
+    expect(result.cleared).toBe(true);
+    expect(result.steps).toBe(1);
+    expect(result.piece).toBe(1);
+  });
+  expect(errors).toEqual([]);
+});

@@ -7,7 +7,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
     max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); user-select: none; -webkit-user-select: none; }
 #status { font-size: 18px; font-weight: 600; text-align: center; min-height: 26px; flex: none; }
 #stage { flex: 1; min-height: 0; min-width: 0; position: relative; }
-#board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; overscroll-behavior: contain; -webkit-touch-callout: none; }
 #buttons { flex: none; }
 .row { display: flex; gap: 5px; margin-top: 5px; }
 .row button { flex: 1; min-width: 0; }
