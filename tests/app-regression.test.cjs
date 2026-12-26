@@ -133,6 +133,7 @@ test('puzzle failure and hint usage are recorded separately from solved progress
  assert.ok(app.includes('recordPuzzleHint(puzzle)'));
  assert.ok(puzzles.includes("'puzzleWrong' + index"));
  assert.ok(puzzles.includes("'puzzleHints' + index"));
+ assert.ok(puzzles.includes("(progress.hints?' · 提示 '+progress.hints+' 次':'')"));
 });
 test('research complete-save metadata identifies the current 1.17 version',()=>{
  const research=read('js/features/research.js');
