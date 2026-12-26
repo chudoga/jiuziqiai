@@ -98,7 +98,10 @@ test('starting a new game asks before overwriting the unfinished previous game',
   await expect(page.locator('.veil').last()).toContainText('覆盖未完成的对局');
   await page.locator('.veil').last().getByRole('button',{name:'取消'}).click();
   await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(2);
+  // The app intentionally ignores duplicate clicks on the same button for 160ms.
+  await page.waitForTimeout(220);
   await page.locator('#playStartBtn').click();
+  await expect(page.locator('.veil').last()).toContainText('覆盖未完成的对局');
   await page.locator('.veil').last().getByRole('button',{name:'确定'}).click();
   await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(0);
   await expect(page.locator('#playGame')).toBeVisible();
