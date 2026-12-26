@@ -335,3 +335,31 @@ test('play mode, difficulty and color preferences persist across page navigation
   await expect(page.locator('#aiSetupOptions')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('play options allow a draw agreement and show the draw result screen',async({page})=>{
+  const errors=await openWorkspace(page,'/play.html');
+  await page.locator('#playKindLocal').click();await page.locator('#playStartBtn').click();
+  await expect(page.locator('#openingOverlay')).toBeHidden();
+  await expect(page.locator('.play-actions button')).toHaveCount(4);
+  await page.locator('#playOptionsBtn').click();
+  await page.locator('.veil').last().getByRole('button',{name:'求和'}).click();
+  await expect(page.locator('.veil').last()).toContainText('双方都同意和棋吗');
+  await page.locator('.veil').last().getByRole('button',{name:'确定'}).click();
+  await expect.poll(()=>page.evaluate(()=>board.game.draw)).toBe(true);
+  await expect(page.locator('.play-result-overlay')).toBeVisible();
+  await expect(page.locator('.result-headline')).toContainText('和棋');
+  expect(errors).toEqual([]);
+});
+
+test('resigning a local play game confirms and displays the defeat result',async({page})=>{
+  const errors=await openWorkspace(page,'/play.html');
+  await page.locator('#playKindLocal').click();await page.locator('#playStartBtn').click();
+  await expect(page.locator('#openingOverlay')).toBeHidden();
+  await page.locator('#playResignBtn').click();
+  await expect(page.locator('.veil').last()).toContainText('确定认输吗');
+  await page.locator('.veil').last().getByRole('button',{name:'确定'}).click();
+  await expect.poll(()=>page.evaluate(()=>board.game.over())).toBe(true);
+  await expect(page.locator('.play-result-overlay')).toBeVisible();
+  await expect(page.locator('.result-headline')).toContainText('黑方获胜');
+  expect(errors).toEqual([]);
+});

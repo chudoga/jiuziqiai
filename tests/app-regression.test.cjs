@@ -83,7 +83,7 @@ test('play back button uses one simple stroked chevron without extra decoration'
 
 test('service worker revision invalidates stale 1.16.4 app-shell caches',()=>{
   const sw=read('sw.js');
-  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-1.17.0-phase2';"));
+  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-1.17.0-phase5';"));
   assert.ok(sw.includes("'./js/services/app-state.js'"));
   assert.ok(sw.includes('self.skipWaiting()'));
   assert.ok(sw.includes('self.clients.claim()'));
@@ -102,4 +102,20 @@ test('new-game state action does not reset AI control selections',()=>{
   assert.ok(state.includes("revision: state.game.revision + 1"));
   assert.ok(app.includes("AppState.dispatch('NEW_GAME')"));
   assert.ok(app.includes("AppState.dispatch('SET_AI_MASK'"));
+});
+
+test('play options expose draw agreement without changing the four-button game toolbar',()=>{
+  const app=read('js/app.js'),html=read('workspace.html');
+  assert.ok(app.includes("textContent:'求和',onclick:()=>{dialog.close();offerDraw();}"));
+  assert.equal((html.match(/class="play-actions"/g)||[]).length,1);
+  const actions=html.slice(html.indexOf('class="play-actions"'),html.indexOf('</div></aside></div></section>'));
+  assert.equal((actions.match(/<button/g)||[]).length,4);
+});
+test('play setup preferences persist and restore all three preference dimensions',()=>{
+  const app=read('js/app.js');
+  for(const key of ['playKind','playDifficulty','playColor'])assert.ok(app.includes("store.set('"+key+"'"));
+  assert.ok(app.includes("store.get('playKind','ai')"));
+  assert.ok(app.includes("store.get('playDifficulty',5)"));
+  assert.ok(app.includes("store.get('playColor','random')"));
+  assert.ok(app.includes("AppState.dispatch('SET_PLAY_SETTINGS',{kind:playKind,difficulty:playDifficulty,color:playColor})"));
 });
