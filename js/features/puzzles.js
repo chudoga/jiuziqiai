@@ -116,7 +116,7 @@ function renderPuzzleCards() {
    const card=document.createElement('article');card.className='puzzle-card';
    const title=document.createElement('b');title.textContent='第 '+puzzleNo(i)+' 题'+(progress.solved?' ✓':'')+(progress.favorite?' ★':'');
    const canvas=document.createElement('canvas');canvas.className='puzzle-preview';
-   const info=document.createElement('span');info.textContent='红方先走 · '+steps+' 步取胜'+(progress.wrong?' · 错 '+progress.wrong+' 次':'');
+   const info=document.createElement('span');info.textContent='红方先走 · '+steps+' 步取胜'+(progress.wrong?' · 错 '+progress.wrong+' 次':'')+(progress.hints?' · 提示 '+progress.hints+' 次':'');
    const start=document.createElement('button');start.textContent='开始挑战';start.onclick=()=>{$('puzzlePage').hidden=true;$('app').hidden=false;startPuzzle(i);};
    const favorite=document.createElement('button');favorite.className='puzzle-favorite';favorite.textContent=progress.favorite?'★ 已收藏':'☆ 收藏';
    favorite.setAttribute('aria-pressed',String(progress.favorite));favorite.onclick=()=>{
