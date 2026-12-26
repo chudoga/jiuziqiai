@@ -20,7 +20,7 @@ function updateBar() {
   evalKey = key;
   if (evalWorker) evalWorker.cancel();
   evalWorker = compute({ type: 'eval', save: key, depth: 8, millis: 450 }, r => {
-    if (key === evalKey && !liveAnalyze) setEvalBar(board.game.turn === 1 ? r.score : -r.score);
+    if (key === evalKey && !liveAnalyze && r) setEvalBar(board.game.turn === 1 ? r.score : -r.score);
   });
 }
 
@@ -89,7 +89,7 @@ function runLiveMultiPV() {
   $('engMeta').textContent = `深度计算 Top ${pvCount} 候选着法…`;
 
   multiWorker = compute({ type: 'multipv', save: g.serialize(), depth: 10, millis: 1800, multiPV: pvCount }, list => {
-    if (!liveAnalyze || multiKey !== key) return;
+    if (!liveAnalyze || multiKey !== key || !list) return;
     renderMultiPV(list, g.turn);
   }, partial => {
     if (!liveAnalyze || multiKey !== key) return;
@@ -239,7 +239,7 @@ function runCurveReview(silent=false){
   $('reviewSummary').textContent='正在自动生成局势曲线…';
   reviewWorker=compute({type:'review',save:sourceSave},res=>{
     const current=mainLineSave?mainLineSave:board.game.serialize();
-    if(taskId!==reviewTaskId||gameGeneration!==generation||current!==sourceSave)return;
+    if(taskId!==reviewTaskId||gameGeneration!==generation||current!==sourceSave||!res)return;
     reviewWorker=null;reviewData=res;
     const errCount=res.items.filter(m=>m.tag==='严重失误'||m.tag==='失误'||m.tag==='错过胜机').length;
     $('reviewSummary').textContent='共 '+res.turns+' 回合 · '+errCount+' 处关键失误';
