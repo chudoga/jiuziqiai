@@ -2,7 +2,7 @@
 
 **当前版本：1.16.3 · 分析主页与模块化工作区**
 
-- [打开分析主页](https://chudoga.github.io/jiuziqi/)
+- [打开分析主页](https://chudoga.github.io/jiuziqiai/)
 - [棋局分析](./analysis.html) · [开始对弈](./play.html) · [残局题库](./puzzles.html) · [局面编辑](./editor.html)
 - [1.15 历史版本](./jiuziqi-1.15.html)
 
