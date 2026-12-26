@@ -83,7 +83,23 @@ test('play back button uses one simple stroked chevron without extra decoration'
 
 test('service worker revision invalidates stale 1.16.4 app-shell caches',()=>{
   const sw=read('sw.js');
-  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-1.16.4-fix1';"));
+  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-1.17.0-phase1';"));
+  assert.ok(sw.includes("'./js/services/app-state.js'"));
   assert.ok(sw.includes('self.skipWaiting()'));
   assert.ok(sw.includes('self.clients.claim()'));
+});
+
+test('1.17 unified state is loaded before compatibility services and synced from legacy session',()=>{
+  const entry=read('js/entry.js'),session=read('js/services/session.js'),state=read('js/services/app-state.js');
+  assert.ok(entry.indexOf("./js/services/app-state.js")<entry.indexOf("./js/services/session.js"));
+  assert.ok(session.includes("AppState.dispatch('SYNC_SESSION'"));
+  for(const domain of ['game','control','workspace','analysis','play','puzzle','research','engine'])
+    assert.ok(state.includes(domain+':'));
+});
+test('new-game state action does not reset AI control selections',()=>{
+  const state=read('js/services/app-state.js'),app=read('js/app.js');
+  assert.ok(state.includes("case 'NEW_GAME':"));
+  assert.ok(state.includes("revision: state.game.revision + 1"));
+  assert.ok(app.includes("AppState.dispatch('NEW_GAME')"));
+  assert.ok(app.includes("AppState.dispatch('SET_AI_MASK'"));
 });
