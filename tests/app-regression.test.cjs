@@ -17,24 +17,24 @@ test('editor validation restores the incoming removal phase',()=>{
   assert.match(editor,/wasRemoving\s*&&/);
 });
 test('startup preserves the user's board alignment setting',()=>{
-  assert.doesNotMatch(app,/store\.set\(['"]boardAlign['"],\s*['"]center['"]\)/);
+  assert.equal(app.includes("store.set('boardAlign','center')"),false);
 });
 test('research archives and branch actions are reachable in the main menu',()=>{
-  assert.match(settings,/item\(['"]研究存档['"],\s*openArchiveManager\)/);
-  assert.match(settings,/item\(['"]保存研究分支['"],\s*saveResearchBranch\)/);
-  assert.match(settings,/item\(['"]研究分支管理['"],\s*manageResearchBranches\)/);
+  assert.ok(settings.includes("item('研究存档', openArchiveManager)"));
+  assert.ok(settings.includes("item('保存研究分支', saveResearchBranch)"));
+  assert.ok(settings.includes("item('研究分支管理', manageResearchBranches)"));
 });
 test('complete saves persist last-move and branch-return context',()=>{
-  assert.match(research,/formatVersion:4/);
-  assert.match(research,/branchReturnSnapshot/);
-  assert.match(research,/lastMove:board\.lastMove/);
-  assert.match(research,/SessionState\.commit\(/);
+  assert.ok(research.includes('formatVersion:4'));
+  assert.ok(research.includes('branchReturnSnapshot'));
+  assert.ok(research.includes('lastMove:board.lastMove'));
+  assert.ok(research.includes('SessionState.commit('));
 });
 test('AI moves and captures require game-rule acceptance before mutation continues',()=>{
   assert.match(app,/if\(!g\.tap\(m\.to\)\)/);
   assert.match(app,/if\(!g\.tap\(target\)\)/);
 });
 test('Multi-PV failures clear stale arrows and reset the retry key',()=>{
-  assert.match(analysis,/multiKey=''/);
-  assert.match(analysis,/分析失败/);
+  assert.ok(analysis.includes("multiKey=''"));
+  assert.ok(analysis.includes('分析失败'));
 });

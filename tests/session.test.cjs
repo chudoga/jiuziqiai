@@ -35,7 +35,7 @@ test('session restore normalizes state and derives the effective AI side',()=>{
     mode:5,campaign:true,puzzle:-1,aiSide:0,aiMask:3,activeStep:-1,mainLineSave:'valid-save',
     branchOriginStep:4,researchMode:{active:true,phase:'analysis'},gamePageActive:true,editorWindowOpen:true
   });
-  assert.deepEqual(c.readWrites(),{mode:5,campaign:true});
+  assert.equal(JSON.stringify(c.readWrites()),JSON.stringify({mode:5,campaign:true}));
 });
 test('invalid main-line data and research phases are discarded',()=>{
   const c=createContext();
