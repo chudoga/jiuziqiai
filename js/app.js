@@ -57,6 +57,13 @@ function later(fn, ms) {
   timers.add(t);
 }
 
+function engineTaskContext(purpose, game = board && board.game) {
+  const state = typeof AppState !== 'undefined' ? AppState.getState() : null;
+  let positionKey = null;
+  try { positionKey = game && typeof game.key === 'function' ? game.key() : game && typeof game.serialize === 'function' ? game.serialize() : null; } catch (error) {}
+  return { purpose, sessionId: state && state.game ? state.game.sessionId : null, positionKey };
+}
+
 function newGame() {
   if (typeof AppState !== 'undefined') AppState.dispatch('NEW_GAME');
   const g = new Game();
@@ -381,7 +388,6 @@ function refresh() {
       play: { kind: playKind, difficulty: playDifficulty, color: playColor },
       puzzle: { index: puzzle },
       research: { active: !!researchMode.active, phase: researchMode.phase, mainLineSave, branchOriginStep },
-      engine: { generation, purpose: thinking ? 'ai' : null }
     });
   }
   const g = board.game;
@@ -488,7 +494,7 @@ function think() {
         if (removing) removeByAi(-1);
         else moveByAi({ from: moveFrom(m), to: moveTo(m), remove: moveRemoved(m) });
       });
-    });
+    }, undefined, engineTaskContext('puzzle-defense', g));
     return;
   }
   worker = compute({ type: 'ai', save: g.serialize(), level: mode - 1 }, m => {
@@ -508,7 +514,7 @@ function think() {
       if (typeof g.hasMove === 'function' && !g.hasMove(g.turn)) g.winner = 3 - g.turn;
       refresh();
     });
-  });
+  }, undefined, engineTaskContext('ai-move', g));
 }
 
 function moveByAi(m) {
@@ -565,7 +571,7 @@ function hint() {
       else { board.hintFrom = moveFrom(found); board.hintTo = moveTo(found); board.hintRemove = moveRemoved(found); }
       board.invalidate();
       setStatusText(removing ? '提示:吃掉打叉的子' : '提示:按箭头走' + (board.hintRemove >= 0 ? ',再吃掉打叉的子' : ''));
-    });
+    }, undefined, engineTaskContext('puzzle-hint', g));
     return;
   }
   if (mode !== 0 && !mainLineSave) assisted = true;
@@ -587,7 +593,7 @@ function hint() {
     setStatusText(removing ? '提示:吃掉打叉的子'
       : '提示:① ' + (m.from < 0 ? '落子到箭头处' : flying ? '沿箭头飞子' : '沿箭头走子') +
         (m.remove >= 0 ? ' ② 成三,吃掉打叉的子' : ''));
-  });
+  }, undefined, engineTaskContext('move-hint', g));
 }
 
 function undo() {
@@ -698,7 +704,7 @@ function offerDraw() {
       if (gen !== generation || g !== board.game || g.over() || !r) return;
       if (-r.score > 60) toast(LEVELS[mode - 1] + '认为自己占优,不同意和棋');
       else confirmBox(LEVELS[mode - 1] + '同意和棋,确定结束本局吗?', agree);
-    });
+    }, undefined, engineTaskContext('draw-evaluation', g));
   }
 }
 

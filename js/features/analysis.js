@@ -21,7 +21,7 @@ function updateBar() {
   if (evalWorker) evalWorker.cancel();
   evalWorker = compute({ type: 'eval', save: key, depth: 8, millis: 450 }, r => {
     if (key === evalKey && !liveAnalyze && r) setEvalBar(board.game.turn === 1 ? r.score : -r.score);
-  });
+  }, undefined, engineTaskContext('position-evaluation', g));
 }
 
 function formatEvalScore(sc) {
@@ -100,7 +100,7 @@ function runLiveMultiPV() {
   }, partial => {
     if (!liveAnalyze || multiKey !== key || !partial) return;
     renderMultiPV(partial.slice(0, pvCount), g.turn);
-  });
+  }, engineTaskContext('live-analysis-multipv', g));
 }
 
 function renderMultiPV(list, turn) {
@@ -251,7 +251,7 @@ function runCurveReview(silent=false){
     const errCount=res.items.filter(m=>m.tag==='严重失误'||m.tag==='失误'||m.tag==='错过胜机').length;
     $('reviewSummary').textContent='共 '+res.turns+' 回合 · '+errCount+' 处关键失误';
     updateNotationTable();
-  },pct=>{if(taskId===reviewTaskId&&gameGeneration===generation)$('reviewSummary').textContent='正在自动生成局势曲线… '+pct+'%';});
+  },pct=>{if(taskId===reviewTaskId&&gameGeneration===generation)$('reviewSummary').textContent='正在自动生成局势曲线… '+pct+'%';}, engineTaskContext('game-review', g));
 }
 function scheduleCurveReview(){
   if(gamePageActive||board.editorMode||puzzle>=0)return;
