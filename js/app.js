@@ -335,6 +335,38 @@ function setStatusText(text) {
   if (gamePageActive) $('playStatus').textContent = text;
 }
 
+function showPlayResult(kind, headline, detail) {
+  const symbols = { win: '★', lose: '✕', draw: '＝' };
+  const captions = { win: 'VICTORY', lose: 'DEFEAT', draw: 'DRAW' };
+  const overlay = el('div', {
+    className: 'play-result-overlay result-' + kind,
+    role: 'dialog',
+    'aria-modal': 'true',
+    'aria-label': headline
+  });
+  const particles = el('div', { className: 'result-particles', 'aria-hidden': 'true' },
+    ...Array.from({ length: 18 }, (_, i) => el('i', { style: '--particle:' + i })));
+  const card = el('section', { className: 'play-result-card' },
+    el('div', { className: 'result-caption', textContent: captions[kind] }),
+    el('div', { className: 'result-emblem', textContent: symbols[kind], 'aria-hidden': 'true' }),
+    el('h2', { className: 'result-headline', textContent: headline }),
+    el('p', { className: 'result-detail', textContent: detail }));
+  const actions = el('div', { className: 'result-actions' });
+  const close = () => overlay.remove();
+  actions.append(
+    el('button', { className: 'result-secondary', textContent: '查看棋盘', onclick: close }),
+    el('button', { className: 'result-primary', textContent: '再来一局', onclick: () => { close(); restart(); } }),
+    el('button', { className: 'result-tertiary', textContent: '返回主页', onclick: () => { close(); returnHomeFromPlay(); } })
+  );
+  card.append(actions);
+  overlay.append(particles, card);
+  document.body.append(overlay);
+  const dismiss = e => {
+    if (e.key === 'Escape' && overlay.isConnected) { close(); document.removeEventListener('keydown', dismiss); }
+  };
+  document.addEventListener('keydown', dismiss);
+}
+
 function refresh() {
   const g = board.game;
   const failed = puzzleFailed();
@@ -378,14 +410,23 @@ function refresh() {
     announced = true;
     endEffect();
     const sec = Math.floor(playMillis / 1000);
-    const nextStage = unlockNote.startsWith('\n\n已解锁');
+    const duration = '步数：' + g.steps() + ' · 用时：' + Math.floor(sec / 60) + '分' + sec % 60 + '秒';
+    const nextStage = unlockNote.startsWith('\\n\\n已解锁');
     const nextPuzzle = puzzle >= 0 && g.winner === 1 && puzzleNo(puzzle) < PUZZLES.length;
-    modal(s, result() + '\n\n步数:' + g.steps() + '\n用时:' + Math.floor(sec / 60) + ' 分 ' + sec % 60 + ' 秒' + unlockNote,
-      [...(puzzle >= 0 ? [] : [['曲线复盘', runCurveReview]]), ['看看棋盘'], [nextStage ? '下一关' : nextPuzzle ? '下一题' : '再来一局', () => {
-        if (nextStage) setMode(mode + 1, true);
-        else if (nextPuzzle) startPuzzle(PUZZLE_ORDER[puzzleNo(puzzle)]);
-        else restart();
-      }]]);
+    if (gamePageActive && puzzle < 0) {
+      const kind = g.draw || aiMask === 3 ? 'draw' : mode === 0 ? 'win' : outcome() > 0 ? 'win' : 'lose';
+      const headline = kind === 'draw' ? '棋逢对手 · 和棋' :
+        mode === 0 ? (g.winner === 1 ? '红方获胜' : '黑方获胜') :
+        kind === 'win' ? '恭喜获胜！' : '本局失利';
+      showPlayResult(kind, headline, duration + unlockNote.replace(/\\n/g, ' '));
+    } else {
+      modal(s, result() + '\\n\\n步数:' + g.steps() + '\\n用时:' + Math.floor(sec / 60) + ' 分 ' + sec % 60 + ' 秒' + unlockNote,
+        [...(puzzle >= 0 ? [] : [['曲线复盘', runCurveReview]]), ['看看棋盘'], [nextStage ? '下一关' : nextPuzzle ? '下一题' : '再来一局', () => {
+          if (nextStage) setMode(mode + 1, true);
+          else if (nextPuzzle) startPuzzle(PUZZLE_ORDER[puzzleNo(puzzle)]);
+          else restart();
+        }]]);
+    }
   }
   updateStage();
   updateBar();
