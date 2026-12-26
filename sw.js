@@ -1,4 +1,4 @@
-const CACHE = 'jiuziqi-pwa-page-isolation-1.02';
+const CACHE = 'jiuziqi-pwa-play-nav-1.03';
 
 const SHELL = [
   './',
