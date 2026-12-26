@@ -775,13 +775,20 @@ function boot() {
   setInterval(runClock, 200);
   applyTheme();
   applyMusic();
-  toggleLiveAnalyze(true);
-  refresh();
   const requestedView = new URLSearchParams(location.search).get('view') || document.body.dataset.page || 'analysis';
-  if (requestedView === 'play') openPlayPage();
-  else if (requestedView === 'puzzles') { gamePageActive=false; openPuzzlePage(); }
-  else if (requestedView === 'editor') { gamePageActive=false; setActivePage('analysis'); toggleEditor(true); }
-  else { gamePageActive=false; setActivePage('analysis'); toggleAnalysisMode(false); }
+  if (requestedView === 'play') {
+    gamePageActive = true;
+    toggleLiveAnalyze(false);
+    openPlayPage();
+    refresh();
+  } else {
+    gamePageActive = false;
+    toggleLiveAnalyze(true);
+    refresh();
+    if (requestedView === 'puzzles') openPuzzlePage();
+    else if (requestedView === 'editor') { setActivePage('analysis'); toggleEditor(true); }
+    else { setActivePage('analysis'); toggleAnalysisMode(false); }
+  }
   if (false && !store.get('guided')) {
     store.set('guided', true);
     tutorial(0);
