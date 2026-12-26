@@ -343,6 +343,9 @@ function applyWorkspaceLayout(){
   const engineWidth=Math.max(220,Math.min(380,Number(store.get('enginePanelWidth',280))||280));
   root.style.setProperty('--analysis-panel-width',analysisWidth+'px');
   root.style.setProperty('--engine-panel-width',engineWidth+'px');
+  const ah=$('analysisResizeHandle'),eh=$('engineResizeHandle');
+  if(ah){ah.setAttribute('aria-valuemin','180');ah.setAttribute('aria-valuemax','360');ah.setAttribute('aria-valuenow',String(analysisWidth));}
+  if(eh){eh.setAttribute('aria-valuemin','220');eh.setAttribute('aria-valuemax','380');eh.setAttribute('aria-valuenow',String(engineWidth));}
   if(typeof AppState!=='undefined')AppState.dispatch('SET_WORKSPACE_LAYOUT',{analysisPanelWidth:analysisWidth,enginePanelWidth:engineWidth});
 }
 

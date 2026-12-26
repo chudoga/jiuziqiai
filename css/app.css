@@ -463,3 +463,5 @@ body.workspace-resizing,body.workspace-resizing *{cursor:col-resize!important;us
 @media(pointer:coarse) and (min-width:901px) and (orientation:landscape){
   .workspace-resizer{min-width:16px}
 }
+
+@media(min-width:901px) and (orientation:landscape){.workspace-resizer{display:flex}}
