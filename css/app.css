@@ -465,3 +465,46 @@ body.workspace-resizing,body.workspace-resizing *{cursor:col-resize!important;us
 }
 
 @media(min-width:901px) and (orientation:landscape){.workspace-resizer{display:flex}}
+
+
+/* 1.17 mobile analysis workspace: one compact panel at a time, with persistent tabs. */
+#analysisMobileTabs{display:none}
+@media(max-width:900px), (max-width:1024px) and (orientation:portrait){
+  #app{
+    grid-template-columns:44px minmax(0,1fr)!important;
+    grid-template-rows:42px minmax(0,1fr) 38px minmax(112px,25vh)!important;
+    gap:5px!important;
+  }
+  #leftNav{grid-column:1!important;grid-row:1/5!important}
+  #homeToolbar{grid-column:2!important;grid-row:1!important}
+  #mainArea{grid-column:2!important;grid-row:2!important;min-height:0}
+  #analysisMobileTabs{
+    grid-column:2;grid-row:3;display:flex;align-items:center;gap:6px;
+    min-width:0;padding:2px 4px;border:1px solid var(--border);
+    border-radius:9px;background:var(--panel);overflow:hidden;
+  }
+  #analysisMobileTabs button{
+    flex:1;min-width:0;min-height:32px;padding:4px 8px;
+    border:1px solid transparent;border-radius:7px;background:transparent;
+    color:var(--text);font-size:12px;font-weight:600;
+  }
+  #analysisMobileTabs button.selected,#analysisMobileTabs button[aria-pressed="true"]{
+    background:var(--active);border-color:var(--accent);color:var(--accent);
+  }
+  #analysisSide,#side,#panelWrap{display:contents!important}
+  #notationSection,#chartSection,#pane-engine{
+    grid-column:2!important;grid-row:4!important;min-width:0;min-height:0;
+    max-height:none!important;overflow:hidden;
+  }
+  #notationSection,#chartSection,#pane-engine{display:none!important}
+  #app[data-analysis-tab="notation"] #notationSection{display:flex!important}
+  #app[data-analysis-tab="chart"] #chartSection{display:flex!important}
+  #app[data-analysis-tab="engine"] #pane-engine{display:flex!important}
+  #notationSection .move-table,#pvList{min-height:0;max-height:none;overflow:auto;flex:1}
+  #evalChartBox{height:100%;min-height:60px;flex:1}
+  #analysisSide[hidden],#side[hidden]{display:none!important}
+}
+@media(max-width:520px){
+  #app{grid-template-columns:38px minmax(0,1fr)!important;grid-template-rows:40px minmax(0,1fr) 36px minmax(100px,24vh)!important}
+  #analysisMobileTabs button{min-height:30px;font-size:11px}
+}

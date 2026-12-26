@@ -71,3 +71,10 @@ test('workspace panel widths are part of the normalized shared state',()=>{
  state.dispatch('SET_WORKSPACE_LAYOUT',{analysisPanelWidth:210,enginePanelWidth:330});
  const next=state.getState().workspace;assert.equal(next.analysisPanelWidth,210);assert.equal(next.enginePanelWidth,330);
 });
+
+test('analysis workspace remembers the selected mobile panel',()=>{
+ const state=create();state.dispatch('SET_ANALYSIS_TAB',{tab:'engine'});
+ assert.equal(state.getState().workspace.activeAnalysisTab,'engine');
+ state.dispatch('SET_ANALYSIS_TAB',{tab:'invalid'});
+ assert.equal(state.getState().workspace.activeAnalysisTab,'notation');
+});

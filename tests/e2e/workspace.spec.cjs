@@ -299,3 +299,23 @@ test('desktop analysis and engine panels resize independently and retain their w
   expect(Math.abs(restored.engine-resized.engine)).toBeLessThan(3);
   expect(errors).toEqual([]);
 });
+
+test('mobile analysis tabs switch notation, chart and engine panels and persist selection',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const errors=await openWorkspace(page,'/analysis.html');
+  const tabs=page.locator('#analysisMobileTabs');
+  await expect(tabs).toBeVisible();
+  await expect(page.locator('#notationSection')).toBeVisible();
+  await expect(page.locator('#chartSection')).toBeHidden();
+  await expect(page.locator('#pane-engine')).toBeHidden();
+  await tabs.locator('[data-analysis-tab="chart"]').click();
+  await expect(page.locator('#chartSection')).toBeVisible();
+  await expect(page.locator('#notationSection')).toBeHidden();
+  await tabs.locator('[data-analysis-tab="engine"]').click();
+  await expect(page.locator('#pane-engine')).toBeVisible();
+  await expect(page.locator('#chartSection')).toBeHidden();
+  await page.reload();await waitWorkspaceReady(page);
+  await expect(page.locator('#analysisMobileTabs [data-analysis-tab="engine"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#pane-engine')).toBeVisible();
+  expect(errors).toEqual([]);
+});

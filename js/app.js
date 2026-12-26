@@ -336,6 +336,23 @@ function runClock() {
   } else showInfo();
 }
 
+function setMobileAnalysisTab(tab,persist=true){
+  const valid=['notation','chart','engine'].includes(tab)?tab:'notation';
+  const root=$('app');if(root)root.dataset.analysisTab=valid;
+  document.querySelectorAll('#analysisMobileTabs [data-analysis-tab]').forEach(button=>{
+    const selected=button.dataset.analysisTab===valid;
+    button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
+  });
+  if(persist)store.set('analysisMobileTab',valid);
+  if(typeof AppState!=='undefined')AppState.dispatch('SET_ANALYSIS_TAB',{tab:valid});
+}
+function installMobileAnalysisTabs(){
+  document.querySelectorAll('#analysisMobileTabs [data-analysis-tab]').forEach(button=>{
+    button.onclick=()=>setMobileAnalysisTab(button.dataset.analysisTab);
+  });
+  setMobileAnalysisTab(store.get('analysisMobileTab','notation'),false);
+}
+
 function applyWorkspaceLayout(){
   const root=$('app');
   if(!root)return;
@@ -955,7 +972,7 @@ function boot() {
     }
   });
 
-  applyWorkspaceLayout();installWorkspaceResizers();
+  applyWorkspaceLayout();installWorkspaceResizers();installMobileAnalysisTabs();
   window.addEventListener('resize',()=>{applyWorkspaceLayout();if(board)board.invalidate();});
   const unlock = () => Sound.unlock();
   document.addEventListener('pointerdown', unlock, true);
