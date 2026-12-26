@@ -624,13 +624,17 @@ function openPlayPage(){
   $('pane-engine').hidden=true;
   $('notationSection').hidden=true;
   $('chartSection').hidden=true;
-  $('playNotationSlot').hidden=false;
   $('playSetup').hidden=false;
   $('playGame').hidden=true;
+  $('aiSetupOptions').hidden=false;
+  $('localSetupOptions').hidden=true;
+  $('playKindAI').classList.add('selected');
+  $('playKindLocal').classList.remove('selected');
+  document.querySelectorAll('[data-level]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.level)===playDifficulty));
+  document.querySelectorAll('[data-color]').forEach(b=>b.classList.toggle('selected',b.dataset.color===playColor));
   const resume=$('playResumeBtn');
   if(resume)resume.hidden=!hasUnfinishedPlayGame();
-  selectPlayKind('ai');
-  $('playNotationToggle').hidden=false;
+  $('playNotationToggle').hidden=true;
 }
 function selectPlayKind(kind){playKind=kind;$('playKindAI').classList.toggle('selected',kind==='ai');$('playKindLocal').classList.toggle('selected',kind==='local');$('aiSetupOptions').hidden=kind!=='ai';$('localSetupOptions').hidden=kind!=='local';}
 function showPlayGame(title){
@@ -640,6 +644,7 @@ function showPlayGame(title){
   relocateBoardStage($('playBoardSlot'));
   $('playNotationSlot').append($('notationSection'));
   $('notationSection').hidden=false;
+  updateNotationTable();
   $('playNotationPanel').hidden=false;
   playNotationVisible=true;$('playNotationPanel').hidden=false;$('playNotationToggle').textContent='隐藏';
   $('openingOverlay').hidden=true;
