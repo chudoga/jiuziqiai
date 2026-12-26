@@ -78,3 +78,10 @@ test('analysis workspace remembers the selected mobile panel',()=>{
  state.dispatch('SET_ANALYSIS_TAB',{tab:'invalid'});
  assert.equal(state.getState().workspace.activeAnalysisTab,'notation');
 });
+
+test('play settings normalize mode, difficulty and color as one state domain',()=>{
+ const state=create();state.dispatch('SET_PLAY_SETTINGS',{kind:'local',difficulty:99,color:'black'});
+ let p=state.getState().play;assert.equal(p.kind,'local');assert.equal(p.difficulty,5);assert.equal(p.color,'black');
+ state.dispatch('SET_PLAY_SETTINGS',{kind:'unknown',difficulty:0,color:'invalid'});
+ p=state.getState().play;assert.equal(p.kind,'ai');assert.equal(p.difficulty,5);assert.equal(p.color,'random');
+});
