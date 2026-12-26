@@ -4,9 +4,9 @@
 // terminated (Worker messages cannot interrupt synchronous search); queued
 // tasks are then resumed on a fresh worker. Completed tasks reuse the worker.
 let engineWorker = null;
-let engineReadyPromise = null;
+let workerReadyPromise = null;
 let rejectEngineReady = null;
-let engineReady = false;
+let workerReady = false;
 let activeTask = null;
 let taskQueue = [];
 let nextTaskId = 1;
@@ -15,8 +15,8 @@ function resetEngineWorker() {
   const old = engineWorker;
   const rejectPending = rejectEngineReady;
   engineWorker = null;
-  engineReady = false;
-  engineReadyPromise = null;
+  workerReady = false;
+  workerReadyPromise = null;
   rejectEngineReady = null;
   if (rejectPending) rejectPending(new Error('引擎 Worker 已重置'));
   if (old) {
@@ -27,15 +27,15 @@ function resetEngineWorker() {
 }
 
 function ensureEngineWorker() {
-  if (engineWorker && engineReady) return Promise.resolve(engineWorker);
-  if (engineReadyPromise) return engineReadyPromise;
+  if (engineWorker && workerReady) return Promise.resolve(engineWorker);
+  if (workerReadyPromise) return workerReadyPromise;
 
-  engineReadyPromise = new Promise((resolve, reject) => {
+  workerReadyPromise = new Promise((resolve, reject) => {
     let instance;
     try {
       instance = new Worker(new URL('./js/engine-worker.js', document.baseURI));
     } catch (error) {
-      engineReadyPromise = null;
+      workerReadyPromise = null;
       reject(error);
       return;
     }
@@ -45,8 +45,8 @@ function ensureEngineWorker() {
       const data = event.data || {};
       if (data.ready) {
         if (engineWorker !== instance) return;
-        engineReady = true;
-        engineReadyPromise = null;
+        workerReady = true;
+        workerReadyPromise = null;
         rejectEngineReady = null;
         resolve(instance);
         pumpEngineQueue();
@@ -83,7 +83,7 @@ function ensureEngineWorker() {
       pumpEngineQueue();
     };
   });
-  return engineReadyPromise;
+  return workerReadyPromise;
 }
 
 function taskPriority(job) {
