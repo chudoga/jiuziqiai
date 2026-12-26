@@ -1,8 +1,8 @@
 const { test, expect } = require('@playwright/test');
 
 async function openWorkspace(page, path) {
-  const pageErrors = [];
-  page.on('pageerror', error => pageErrors.push(error.message));
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
   await page.goto(path);
   await expect(page.locator('#leftNav')).toBeVisible();
   await expect(page.locator('#board')).toBeVisible();
@@ -11,10 +11,10 @@ async function openWorkspace(page, path) {
     return canvas && canvas.width > 0 && canvas.height > 0 &&
       canvas.getBoundingClientRect().width > 0 && canvas.getBoundingClientRect().height > 0;
   });
-  return pageErrors;
+  return errors;
 }
 
-test('analysis workspace boots with analysis mode off and navigates to play without losing the rail', async ({ page }) => {
+test('analysis defaults off and play navigation retains the navigation rail', async ({ page }) => {
   const errors = await openWorkspace(page, '/analysis.html');
   await expect(page.locator('#analysisModeBtn')).toHaveAttribute('aria-pressed', 'false');
   await page.locator('#modeBtn').click();
@@ -28,10 +28,9 @@ test('analysis workspace boots with analysis mode off and navigates to play with
   expect(errors).toEqual([]);
 });
 
-test('puzzle workspace renders individual puzzle preview canvases and keeps navigation visible', async ({ page }) => {
+test('puzzle workspace renders different position previews and retains navigation', async ({ page }) => {
   const errors = await openWorkspace(page, '/puzzles.html');
   await expect(page.locator('#puzzlePage')).toBeVisible();
-  await expect(page.locator('#puzzleCards .puzzle-card')).toHaveCount(await page.locator('#puzzleCards .puzzle-card').count());
   const previews = page.locator('#puzzleCards canvas.puzzle-preview');
   expect(await previews.count()).toBeGreaterThan(1);
   const images = await previews.evaluateAll(nodes => nodes.slice(0, 6).map(node => node.toDataURL()));
@@ -40,7 +39,7 @@ test('puzzle workspace renders individual puzzle preview canvases and keeps navi
   expect(errors).toEqual([]);
 });
 
-test('editor route opens the setup workspace and exposes turn controls', async ({ page }) => {
+test('editor route exposes board setup and both turn controls', async ({ page }) => {
   const errors = await openWorkspace(page, '/editor.html');
   await expect(page.locator('#editorVeil')).toBeVisible();
   await expect(page.locator('#editorPanel')).toBeVisible();
@@ -50,7 +49,7 @@ test('editor route opens the setup workspace and exposes turn controls', async (
   expect(errors).toEqual([]);
 });
 
-test('play route restores the difficulty selection consistently on a mobile viewport', async ({ page }) => {
+test('play difficulty buttons remain selectable on a mobile-sized viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await openWorkspace(page, '/play.html');
   await expect(page.locator('#playSetup')).toBeVisible();

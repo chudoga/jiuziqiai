@@ -1,0 +1,51 @@
+# 九子棋（jiuziqi）
+
+**当前版本：1.16.4 · 引擎可靠性与跨模式稳定性优化**
+
+- [打开分析主页](https://chudoga.github.io/jiuziqiai/)
+- [棋局分析](./analysis.html) · [开始对弈](./play.html) · [残局题库](./puzzles.html) · [局面编辑](./editor.html)
+- [1.16.4 当前版本](./jiuziqi-1.16.4.html) · [1.16.3 上一版本](./jiuziqi-1.16.3.html)
+
+## 1.16.4 更新重点
+- 加强引擎 Worker 生命周期、初始化握手、任务超时、抢占和恢复。
+- 统一任务 ID 与 Worker generation，阻止过期结果污染当前任务。
+- 修复题库 AI 回调引用未定义变量的问题，并处理引擎空结果。
+- 修复摆局校验中吃子阶段标志被提前清除的问题。
+- 为 IndexedDB 打开增加超时和诊断信息，避免 Safari 阻塞启动。
+- 增加 Node.js 自动化回归测试，并将测试设为 Pages 部署前置条件。
+- 合并 Pages 自动部署入口，移除重复的 Jekyll 部署工作流。
+
+## 页面架构
+- `index.html`：默认进入棋局分析，是应用主页面。
+- `analysis.html`：棋局分析独立入口。
+- `play.html`：对弈入口。
+- `puzzles.html`：残局题库入口。
+- `editor.html`：局面编辑入口。
+- `workspace.html`：共享 DOM 模板；`js/entry.js` 装载模板与模块。
+
+## 模块
+- `js/core.js`：规则、局面状态、搜索与分析算法（本版保留现有搜索算法）。
+- `js/board.js`：棋盘绘制、动画和交互。
+- `js/services/storage.js`：偏好与存档存储接口、版本迁移。
+- `js/services/indexeddb.js`：IndexedDB 持久化与恢复。
+- `js/services/session.js`：跨页面会话状态。
+- `js/services/engine-client.js`：Worker 生命周期、任务优先级、取消和超时。
+- `js/features/analysis.js`：实时分析、Multi-PV、棋谱导航和局势曲线。
+- `js/features/editor.js`：局面编辑、合法性校验和 FEN。
+- `js/features/puzzles.js`：题库和挑战流程。
+- `js/features/replay.js`：棋谱回放与收藏夹。
+- `js/features/research.js`：研究存档、分支和完整存档导入导出。
+- `js/features/settings.js`：设置、教程、菜单和主题。
+- `js/app.js`：应用状态协调、主循环与页面启动。
+
+## 自动化测试
+需要 Node.js 20 或更高版本。运行：
+
+```sh
+npm test
+```
+
+测试覆盖规则/FEN/成三与悔棋、Worker 优先级抢占和复用、活动任务取消，以及本次修复的题库回调和摆局校验回归。
+
+## 部署与兼容性
+GitHub Actions 在 Pull Request 和 main 推送时执行自动化测试；只有测试通过后才部署 Pages。真实 iPad Safari、iPhone Safari、Android Chrome 和 Windows 浏览器测试仍需在相应实体设备上完成，CI 不会将模拟测试冒充真实设备验证。
