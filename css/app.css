@@ -385,3 +385,28 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @keyframes result-orbit{0%{opacity:0;transform:translateY(0) scale(.4)}30%{opacity:.9}100%{opacity:0;transform:translateY(-24vh) scale(1.5)}}
 @media(max-width:520px){.play-result-card{padding:28px 18px 18px;border-radius:20px}.result-emblem{width:88px;height:88px;font-size:48px}}
 @media(prefers-reduced-motion:reduce){.play-result-overlay,.play-result-card,.result-emblem,.result-particles i{animation:none!important}}
+
+
+/* v1.16.9: place the icon-only play back control clear of the persistent left navigation. */
+#playGame>.play-game-header{padding-left:84px!important;padding-right:12px!important}
+#playGame>.play-game-header>#playBackBtn{
+  left:72px!important;right:auto!important;
+  width:40px!important;height:40px!important;min-width:40px!important;
+  padding:0!important;display:grid!important;place-items:center!important;
+  border:1px solid var(--border)!important;border-radius:10px!important;
+  background:var(--panel-solid)!important;color:var(--text)!important;
+  font-size:25px!important;font-weight:500!important;line-height:1!important;
+  box-sizing:border-box!important;z-index:3!important;
+}
+@media(max-width:900px){
+  #playGame>.play-game-header{padding-left:70px!important}
+  #playGame>.play-game-header>#playBackBtn{left:58px!important}
+}
+@media(max-width:580px){
+  #playGame>.play-game-header{padding-left:58px!important}
+  #playGame>.play-game-header>#playBackBtn{left:46px!important;width:38px!important;height:38px!important;min-width:38px!important}
+}
+@media(max-width:420px){
+  #playGame>.play-game-header{padding-left:52px!important}
+  #playGame>.play-game-header>#playBackBtn{left:42px!important;width:36px!important;height:36px!important;min-width:36px!important}
+}
