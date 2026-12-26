@@ -329,6 +329,7 @@ test('home engine color selections stay isolated from play mode and survive retu
   await page.locator('#playKindAI').click();await page.locator('[data-color="red"]').click();await page.locator('#playStartBtn').click();
   await expect(page.locator('#playGame')).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>aiMask)).toBe(2);
+  await expect.poll(()=>page.evaluate(()=>homeAiMask)).toBe(1);
   await page.goto('/analysis.html');await waitWorkspaceReady(page);
   await expect(page.locator('#aiRedBtn')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#aiBlackBtn')).toHaveAttribute('aria-pressed','false');
@@ -339,6 +340,7 @@ test('home engine color selections stay isolated from play mode and survive retu
   await page.locator('#playKindLocal').click();await page.locator('#playStartBtn').click();
   await expect(page.locator('#playGame')).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>aiMask)).toBe(0);
+  await expect.poll(()=>page.evaluate(()=>homeAiMask)).toBe(3);
   await page.goto('/analysis.html');await waitWorkspaceReady(page);
   await expect(page.locator('#aiRedBtn')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#aiBlackBtn')).toHaveAttribute('aria-pressed','true');
