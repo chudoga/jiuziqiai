@@ -21,15 +21,26 @@ function puzzleMenu() {
 
 
 function drawPuzzlePreview(canvas,index){
- const g=canvas.getContext('2d'),w=canvas.width=240,h=190;g.clearRect(0,0,w,h);g.strokeStyle='#8D6E63';g.lineWidth=2;
- const pts=[];for(let r=0;r<3;r++)for(let k=0;k<8;k++){const a=k*Math.PI/4-Math.PI/2,rad=[.44,.29,.14][r];pts.push([w/2+Math.cos(a)*w*rad,h/2+Math.sin(a)*h*rad]);}
- for(let r=0;r<3;r++){const q=pts.slice(r*8,r*8+8);g.beginPath();g.moveTo(...q[0]);for(let i=1;i<8;i++)g.lineTo(...q[i]);g.closePath();g.stroke();}
- for(let k=1;k<8;k+=2){g.beginPath();g.moveTo(...pts[k]);g.lineTo(...pts[8+k]);g.lineTo(...pts[16+k]);g.stroke();}
- const p=PUZZLES[index];for(let i=0;i<24;i++){const c=(p[0]>>i)&1?1:(p[1]>>i)&1?2:0;if(!c)continue;const [x,y]=pts[i];g.beginPath();g.arc(x,y,8,0,Math.PI*2);g.fillStyle=c===1?'#C62828':'#292929';g.fill();g.strokeStyle='#fff9';g.lineWidth=1.4;g.stroke();}
+ canvas.width=240;canvas.height=240;
+ const g=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+ g.clearRect(0,0,w,h);
+ const pts=Array.from({length:24},(_,i)=>{const [x,y]=gridOf(i);return [20+x*200/6,20+y*200/6];});
+ g.strokeStyle='#8D6E63';g.lineWidth=2.2;g.lineCap='round';
+ for(let i=0;i<24;i++)for(let j=i+1;j<24;j++)if(adjacent(i,j)){g.beginPath();g.moveTo(...pts[i]);g.lineTo(...pts[j]);g.stroke();}
+ const puzzleData=PUZZLES[index];
+ for(let i=0;i<24;i++){
+  const color=((puzzleData[0]>>i)&1)?1:((puzzleData[1]>>i)&1)?2:0;
+  if(!color)continue;
+  const [x,y]=pts[i];g.beginPath();g.arc(x,y,8.2,0,Math.PI*2);
+  const grad=g.createRadialGradient(x-2.5,y-3,1,x,y,8.5);
+  if(color===1){grad.addColorStop(0,'#FF5252');grad.addColorStop(1,'#B71C1C');}
+  else{grad.addColorStop(0,'#777');grad.addColorStop(1,'#111');}
+  g.fillStyle=grad;g.fill();g.strokeStyle='#fff9';g.lineWidth=1.2;g.stroke();
+ }
 }
 function openPuzzlePage(){
  setActivePage('puzzles');
- if(board.editorMode)toggleEditor(false);$('app').hidden=true;$('playPage').hidden=true;$('puzzlePage').hidden=false;
+ if(board.editorMode)toggleEditor(false);$('app').hidden=false;$('playPage').hidden=true;$('puzzlePage').hidden=false;
  const host=$('puzzleCards');host.innerHTML='';
  for(const [label,steps] of [['初级 · 2 步',2],['中级 · 3 步',3],['高级 · 4 步',4]]){
   const section=document.createElement('section');section.className='puzzle-level';const heading=document.createElement('h2');heading.textContent=label;section.append(heading);
