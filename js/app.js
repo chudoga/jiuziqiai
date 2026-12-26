@@ -722,8 +722,8 @@ function setMode(which, asCampaign) {
   restart();
 }
 
-function syncMasterAiButtons(){const red=!!(aiMask&1),black=!!(aiMask&2);$('aiRedBtn').classList.toggle('selected',red);$('aiBlackBtn').classList.toggle('selected',black);$('aiRedBtn').setAttribute('aria-pressed',String(red));$('aiBlackBtn').setAttribute('aria-pressed',String(black));}
-function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();aiMask^=(1<<(color-1));mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;if(typeof AppState!=='undefined')AppState.dispatch('SET_AI_MASK',{mask:aiMask});if(researchMode.active&&researchMode.phase!=='editing')researchMode.phase=aiMask?'play':'analysis';SessionState.commit({mode,campaign,aiSide,aiMask,researchMode});syncMasterAiButtons();refresh();toast(aiMask===3?'大师 AI 对战大师 AI':aiMask===1?'大师 AI 执红；黑方由你执棋':aiMask===2?'大师 AI 执黑；红方由你执棋':'已切换为本地双人；当前局面保留');}
+function syncMasterAiButtons(){const mask=Number(store.get('homeAiMask',aiMask))&3,red=!!(mask&1),black=!!(mask&2);$('aiRedBtn').classList.toggle('selected',red);$('aiBlackBtn').classList.toggle('selected',black);$('aiRedBtn').setAttribute('aria-pressed',String(red));$('aiBlackBtn').setAttribute('aria-pressed',String(black));}
+function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();aiMask^=(1<<(color-1));store.set('homeAiMask',aiMask);mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;if(typeof AppState!=='undefined')AppState.dispatch('SET_AI_MASK',{mask:aiMask});if(researchMode.active&&researchMode.phase!=='editing')researchMode.phase=aiMask?'play':'analysis';SessionState.commit({mode,campaign,aiSide,aiMask,researchMode});syncMasterAiButtons();refresh();toast(aiMask===3?'大师 AI 对战大师 AI':aiMask===1?'大师 AI 执红；黑方由你执棋':aiMask===2?'大师 AI 执黑；红方由你执棋':'已切换为本地双人；当前局面保留');}
 function chooseColor(then) {
   choices('选择先后手', [['执红(先手)', board.bottomColor === 1], ['执黑(后手)', board.bottomColor === 2]], i => {
     board.bottomColor = i + 1;
@@ -1028,12 +1028,18 @@ function boot() {
   });
   window.addEventListener('pagehide', () => { tick(); saveWorkspaceState(); });
   loadGame();
-  syncMasterAiButtons();
   if((location.protocol==='https:'||location.protocol==='http:')&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
   setInterval(runClock, 200);
   applyTheme();
   applyMusic();
   const requestedView = new URLSearchParams(location.search).get('view') || document.body.dataset.page || 'analysis';
+  if(requestedView==='analysis'||requestedView==='editor'){
+    const savedHomeMask=store.get('homeAiMask',aiMask);
+    aiMask=Number.isFinite(Number(savedHomeMask))?(Math.trunc(Number(savedHomeMask))&3):0;
+    mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;
+    SessionState.commit({mode,campaign,aiMask,aiSide});
+  }
+  syncMasterAiButtons();
   playKind=store.get('playKind','ai')==='local'?'local':'ai';
   playDifficulty=Math.max(1,Math.min(5,Number(store.get('playDifficulty',5))||5));
   playColor=['red','black','random'].includes(store.get('playColor','random'))?store.get('playColor','random'):'random';
