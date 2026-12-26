@@ -1,0 +1,112 @@
+const {test,expect}=require('@playwright/test');
+async function openWorkspace(page,path){
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(path);
+  await expect(page.locator('#leftNav')).toBeVisible();await expect(page.locator('#board')).toBeVisible();
+  await page.waitForFunction(()=>{const c=document.querySelector('#board');return c&&c.width>0&&c.height>0&&c.getBoundingClientRect().width>0&&c.getBoundingClientRect().height>0;});
+  return errors;
+}
+async function clickBoardPoint(page,index){
+  const point=await page.evaluate(i=>{board.layout();return{x:board.x(i),y:board.y(i)};},index);
+  await page.locator('#board').click({position:point});
+}
+async function openMenu(page){await page.locator('#pendingBtn').click();return page.locator('.veil').last();}
+
+test('analysis defaults off and play navigation retains the navigation rail',async({page})=>{
+  const errors=await openWorkspace(page,'/analysis.html');
+  await expect(page.locator('#analysisModeBtn')).toHaveAttribute('aria-pressed','false');
+  await page.locator('#modeBtn').click();await expect(page).toHaveURL(/\/play\.html$/);
+  await expect(page.locator('#leftNav')).toBeVisible();await expect(page.locator('#playSetup')).toBeVisible();
+  await expect(page.locator('[data-level]')).toHaveCount(5);
+  await page.locator('#playKindLocal').click();await expect(page.locator('#localSetupOptions')).toBeVisible();
+  await expect(page.locator('#aiSetupOptions')).toBeHidden();expect(errors).toEqual([]);
+});
+
+test('puzzle page renders unique position previews and starts a chosen puzzle',async({page})=>{
+  const errors=await openWorkspace(page,'/puzzles.html');
+  const previews=page.locator('#puzzleCards canvas.puzzle-preview');expect(await previews.count()).toBeGreaterThan(1);
+  const images=await previews.evaluateAll(nodes=>nodes.slice(0,6).map(n=>n.toDataURL()));
+  expect(new Set(images).size).toBeGreaterThan(1);
+  await page.locator('#puzzleCards .puzzle-card button').first().click();
+  await expect(page.locator('#puzzlePage')).toBeHidden();
+  await expect.poll(()=>page.evaluate(()=>puzzle)).toBeGreaterThanOrEqual(0);
+  await expect(page.locator('#leftNav')).toBeVisible();expect(errors).toEqual([]);
+});
+
+test('editor alternates red and black placements and completes a legal setup',async({page})=>{
+  const errors=await openWorkspace(page,'/editor.html');await expect(page.locator('#editorVeil')).toBeVisible();
+  await expect(page.locator('#editorPanel')).toBeVisible();
+  await clickBoardPoint(page,0);await clickBoardPoint(page,8);
+  await expect.poll(()=>page.evaluate(()=>[board.game.count(1),board.game.count(2)])).toEqual([1,1]);
+  await page.locator('#edComplete').click();await expect(page).toHaveURL(/\/analysis\.html$/);
+  await expect.poll(()=>page.evaluate(()=>[board.game.count(1),board.game.count(2)])).toEqual([1,1]);
+  expect(errors).toEqual([]);
+});
+
+test('difficulty buttons remain selectable on a mobile-sized viewport',async({page})=>{
+  await page.setViewportSize({width:390,height:844});const errors=await openWorkspace(page,'/play.html');
+  await expect(page.locator('#playSetup')).toBeVisible();await expect(page.locator('[data-level="5"]')).toHaveAttribute('aria-pressed','true');
+  await page.locator('[data-level="3"]').click();await expect(page.locator('[data-level="3"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('[data-level="5"]')).toHaveAttribute('aria-pressed','false');expect(errors).toEqual([]);
+});
+
+test('local play supports moves, notation, undo, return and resume',async({page})=>{
+  const errors=await openWorkspace(page,'/play.html');await page.locator('#playKindLocal').click();await page.locator('#playStartBtn').click();
+  await expect(page.locator('#playGame')).toBeVisible();await expect(page.locator('#openingOverlay')).toBeHidden();
+  await clickBoardPoint(page,0);await clickBoardPoint(page,8);await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(2);
+  await expect(page.locator('#moveTable .move-cell')).toHaveCount(2);
+  await page.locator('#playUndoBtn').click();await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(1);
+  await expect.poll(()=>page.evaluate(()=>board.game.count(2))).toBe(0);
+  await page.locator('#playBackBtn').click();await expect(page).toHaveURL(/\/analysis\.html$/);
+  await page.locator('#modeBtn').click();await expect(page.locator('#playResumeBtn')).toBeVisible();
+  await page.locator('#playResumeBtn').click();await expect(page.locator('#playGame')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(1);expect(errors).toEqual([]);
+});
+
+test('AI returns a legal response to a human opening move',async({page})=>{
+  test.setTimeout(60000);const errors=await openWorkspace(page,'/play.html');
+  await page.locator('[data-level="1"]').click();await page.locator('[data-color="red"]').click();
+  await page.locator('#playStartBtn').click();await expect(page.locator('#playGame')).toBeVisible();
+  await expect(page.locator('#openingOverlay')).toBeHidden();await clickBoardPoint(page,0);
+  await expect.poll(()=>page.evaluate(()=>({black:board.game.count(2),turn:board.game.turn,removing:board.game.removing})),{timeout:35000})
+    .toMatchObject({black:1,turn:1,removing:false});
+  expect(await page.evaluate(()=>board.game.board[0])).toBe(1);expect(errors).toEqual([]);
+});
+
+test('live analysis renders candidates and optional board arrows',async({page})=>{
+  test.setTimeout(60000);const errors=await openWorkspace(page,'/analysis.html');
+  await expect.poll(()=>page.evaluate(()=>liveAnalyze),{timeout:30000}).toBe(true);
+  await page.locator('#analysisModeBtn').click();
+  await expect.poll(()=>page.evaluate(()=>board.multiArrows.length),{timeout:30000}).toBeGreaterThan(0);
+  await expect(page.locator('#pvList .pv-item')).toHaveCount(3,{timeout:30000});expect(errors).toEqual([]);
+});
+
+test('research archive and branches are reachable and restore a complete board state',async({page})=>{
+  const errors=await openWorkspace(page,'/analysis.html');await page.evaluate(()=>toggleLiveAnalyze(false));
+  await page.evaluate(()=>{board.play(0,false);board.play(8,false);});const before=await page.evaluate(()=>board.game.serialize());
+  let menu=await openMenu(page);await menu.getByRole('button',{name:'研究存档'}).click();
+  await page.locator('.veil').last().getByRole('button',{name:'保存当前局'}).click();
+  await page.locator('.veil').last().locator('input').fill('E2E研究存档');
+  await page.locator('.veil').last().getByRole('button',{name:'保存'}).click();
+  await expect.poll(()=>page.evaluate(()=>store.get('researchArchives',[]).length)).toBe(1);
+  menu=await openMenu(page);await menu.getByRole('button',{name:'保存研究分支'}).click();
+  await page.locator('.veil').last().locator('input').fill('E2E研究分支');
+  await page.locator('.veil').last().getByRole('button',{name:'保存分支'}).click();
+  await expect.poll(()=>page.evaluate(()=>store.get('researchBranches',[]).length)).toBe(1);
+  await page.evaluate(()=>board.play(16,false));await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(3);
+  menu=await openMenu(page);await menu.getByRole('button',{name:'研究分支管理'}).click();
+  await page.locator('.veil').last().getByRole('button',{name:/E2E研究分支/}).click();
+  await page.locator('.veil').last().getByRole('button',{name:'加载'}).click();
+  await expect.poll(()=>page.evaluate(()=>board.game.serialize())).toBe(before);expect(errors).toEqual([]);
+});
+
+test('complete-save import restores AI settings, current game and last move',async({page})=>{
+  const errors=await openWorkspace(page,'/analysis.html');
+  const result=await page.evaluate(()=>{
+    toggleLiveAnalyze(false);board.play(0,false);board.play(8,false);
+    aiMask=1;aiSide=1;mode=LEVELS.length;SessionState.commit({mode,aiMask,aiSide});
+    const payload=currentCompleteSave(),expected={game:payload.game,mode:payload.mode,aiMask:payload.aiMask,aiSide:payload.aiSide,lastMove:payload.lastMove};
+    board.play(16,false);applyCompleteSave(payload);
+    return{expected,actual:{game:board.game.serialize(),mode,aiMask,aiSide,lastMove:board.lastMove}};
+  });
+  expect(result.actual).toEqual(result.expected);expect(errors).toEqual([]);
+});
