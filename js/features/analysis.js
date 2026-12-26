@@ -150,6 +150,7 @@ function renderMultiPV(list, turn) {
 }
 
 function updateNotationTable() {
+  if (gamePageActive || puzzle >= 0) return;
   const table = $('moveTable');
   table.innerHTML = '';
   const g = mainLineSave ? Game.deserialize(mainLineSave) : board.game;
@@ -247,7 +248,7 @@ function runCurveReview(silent=false){
   },pct=>{if(taskId===reviewTaskId&&gameGeneration===generation)$('reviewSummary').textContent='正在自动生成局势曲线… '+pct+'%';});
 }
 function scheduleCurveReview(){
-  if(board.editorMode||puzzle>=0)return;
+  if(gamePageActive||board.editorMode||puzzle>=0)return;
   const source=mainLineSave||board.game.serialize();
   if(!board.game.steps()||source===reviewAutoKey)return;
   reviewAutoKey=source;
