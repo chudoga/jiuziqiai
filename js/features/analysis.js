@@ -90,7 +90,10 @@ function runLiveMultiPV() {
 
   multiWorker = compute({ type: 'multipv', save: g.serialize(), depth: 10, millis: 1800, multiPV: pvCount }, list => {
     if(!liveAnalyze||multiKey!==key)return;
-    if(!list||!list.length){multiKey='';board.multiArrows=[];board.previewMove=null;board.invalidate();$('engMeta').textContent='分析失败 · 可重新开启引擎';return;}
+    if(!list||!list.length){
+      multiKey='';board.multiArrows=[];board.previewMove=null;board.invalidate();
+      $('pvList').innerHTML='';$('engMeta').textContent='分析失败 · 可重新开启引擎';return;
+    }
     renderMultiPV(list.slice(0,pvCount),g.turn);
   }, partial => {
     if (!liveAnalyze || multiKey !== key || !partial) return;

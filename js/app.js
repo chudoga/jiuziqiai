@@ -457,13 +457,23 @@ function think() {
       if (gen !== generation) return;
       if (m == null) {
         thinking = false;
+        board.locked = false;
         setStatusText('题库引擎计算失败，请重试');
         toast('题库引擎计算失败');
+        refresh();
+        return;
+      }
+      if (m < 0 && !removing) {
+        thinking = false;
+        board.locked = false;
+        g.winner = 3 - g.turn;
+        setStatusText('题库守方没有合法回应');
+        refresh();
         return;
       }
       after(() => {
         if (removing) removeByAi(-1);
-        else if (m >= 0) moveByAi({ from: moveFrom(m), to: moveTo(m), remove: moveRemoved(m) });
+        else moveByAi({ from: moveFrom(m), to: moveTo(m), remove: moveRemoved(m) });
       });
     });
     return;
@@ -472,8 +482,10 @@ function think() {
     if (gen !== generation) return;
     if (!m) {
       thinking = false;
+      board.locked = false;
       setStatusText('引擎计算失败，请重试');
       toast('引擎计算失败，未执行落子');
+      refresh();
       return;
     }
     after(() => {
@@ -523,8 +535,19 @@ function hint() {
     hinter = compute(job, found => {
       if (gen !== generation) return;
       board.clearHint();
-      if (found == null) { toast('题库引擎计算失败'); setStatusText('题库引擎计算失败，请重试'); return; }
-      if (found < 0) { toast('这样下去无法按步数取胜,请点“重开”'); refresh(); return; }
+      if (found == null) {
+        hintFor = -1;
+        toast('题库引擎计算失败');
+        setStatusText('题库引擎计算失败，请重试');
+        refresh();
+        return;
+      }
+      if (found < 0) {
+        hintFor = -1;
+        toast('当前局面没有可用提示，请重新尝试或重开');
+        refresh();
+        return;
+      }
       if (removing) board.hintRemove = found;
       else { board.hintFrom = moveFrom(found); board.hintTo = moveTo(found); board.hintRemove = moveRemoved(found); }
       board.invalidate();
@@ -539,7 +562,13 @@ function hint() {
   hinter = compute({ type: 'ai', save: g.serialize(), level: hintLevel, timeScale: .6 }, m => {
     if (gen !== generation) return;
     board.clearHint();
-    if (!m) return;
+    if (!m) {
+      hintFor = -1;
+      setStatusText('引擎提示计算失败，请重试');
+      toast('未能生成提示');
+      refresh();
+      return;
+    }
     board.hintFrom = m.from; board.hintTo = m.to; board.hintRemove = m.remove;
     board.invalidate();
     setStatusText(removing ? '提示:吃掉打叉的子'

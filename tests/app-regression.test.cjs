@@ -36,7 +36,14 @@ test('AI moves and captures require game-rule acceptance',()=>{
   assert.ok(app.includes('if(!g.tap(m.to))'));
   assert.ok(app.includes('if(!g.tap(target))'));
 });
-test('Multi-PV failures clear stale arrows and reset the retry key',()=>{
+test('engine and puzzle hint failures release locks and permit another attempt',()=>{
+  assert.ok(app.includes("board.locked = false;"));
+  assert.ok(app.includes("hintFor = -1;"));
+  assert.ok(app.includes("g.winner = 3 - g.turn;"));
+  assert.ok(app.includes("引擎提示计算失败，请重试"));
+});
+test('Multi-PV failures clear stale cards, arrows and reset the retry key',()=>{
   assert.ok(analysis.includes("multiKey=''"));
+  assert.ok(analysis.includes("$('pvList').innerHTML=''"));
   assert.ok(analysis.includes('分析失败'));
 });
