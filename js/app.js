@@ -627,7 +627,7 @@ function openPlayPage(){
   const notationHeading=$('playNotationPanel').querySelector('.panel-title');
   if(notationHeading)notationHeading.hidden=false;
   $('playNotationToggle').hidden=false;
-  if(gamePageActive){$('playSetup').hidden=true;$('playGame').hidden=false;relocateBoardStage($('playBoardSlot'));$('playNotationPanel').hidden=false;$('openingOverlay').hidden=true;board.invalidate();refresh();}
+  if(gamePageActive){$('playSetup').hidden=true;$('playGame').hidden=false;relocateBoardStage($('playBoardSlot'));$('playNotationSlot').append($('notationSection'));$('playNotationSlot').hidden=false;$('notationSection').hidden=false;$('playNotationPanel').hidden=false;$('playNotationToggle').hidden=false;$('openingOverlay').hidden=true;board.invalidate();refresh();}
   else{$('playSetup').hidden=false;$('playGame').hidden=true;selectPlayKind('ai');}
 }
 function selectPlayKind(kind){playKind=kind;$('playKindAI').classList.toggle('selected',kind==='ai');$('playKindLocal').classList.toggle('selected',kind==='local');$('aiSetupOptions').hidden=kind!=='ai';$('localSetupOptions').hidden=kind!=='local';}
