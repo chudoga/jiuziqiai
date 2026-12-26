@@ -781,7 +781,7 @@ function boot() {
   if (requestedView === 'play') openPlayPage();
   else if (requestedView === 'puzzles') { gamePageActive=false; openPuzzlePage(); }
   else if (requestedView === 'editor') { gamePageActive=false; setActivePage('analysis'); toggleEditor(true); }
-  else { gamePageActive=false; setActivePage('analysis'); toggleAnalysisMode(true); }
+  else { gamePageActive=false; setActivePage('analysis'); toggleAnalysisMode(false); }
   if (false && !store.get('guided')) {
     store.set('guided', true);
     tutorial(0);
