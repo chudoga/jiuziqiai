@@ -319,14 +319,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #analysisSide[hidden],#playPage[hidden],#playNotationSlot[hidden]{display:none!important}
 
 
-/* v1.16.3: keep primary navigation visible above play and puzzle workspaces. */
-#playPage,#puzzlePage{left:54px!important;width:calc(100% - 54px)!important;right:0!important}
-#playPage,#puzzlePage{z-index:180!important}
+/* v1.16.4: keep the workspace overlay full-screen while the navigation remains above it. */
+#playPage,#puzzlePage{left:0!important;right:0!important;width:100%!important;z-index:180!important}
+#leftNav{position:relative!important;z-index:220!important}
+#playStartBtn:hover,#playResumeBtn:hover{background:var(--accent)!important;color:#fff!important;filter:brightness(.92)}
 #playSetup #aiSetupOptions:not([hidden]){display:flex!important;flex-direction:column!important;gap:18px!important}
 #playSetup .difficulty-row{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important}
 #playGame #playNotationPanel{display:flex!important}
 #playGame #playNotationSlot{display:block!important;flex:1 1 auto!important;min-height:80px!important}
 #playGame #playNotationSlot #notationSection{display:flex!important;visibility:visible!important}
-@media(max-width:900px){#playPage,#puzzlePage{left:46px!important;width:calc(100% - 46px)!important}}
-@media(max-width:580px){#playPage,#puzzlePage{left:38px!important;width:calc(100% - 38px)!important}}
-@media(max-width:420px){#playPage,#puzzlePage{left:34px!important;width:calc(100% - 34px)!important}}
