@@ -345,14 +345,14 @@ function showPlayResult(kind, headline, detail) {
     'aria-label': headline
   });
   const particles = el('div', { className: 'result-particles', 'aria-hidden': 'true' },
-    ...Array.from({ length: 18 }, (_, i) => el('i', { style: '--particle:' + i })));
+    ...Array.from({ length: 18 }, (_, i) => el('i', { style: '--particle-left:' + (4 + i * 5.3) + '%;--particle-shift:' + ((i - 9) * 9) + 'px;--particle-delay:' + (i * .025) + 's' })));
   const card = el('section', { className: 'play-result-card' },
     el('div', { className: 'result-caption', textContent: captions[kind] }),
     el('div', { className: 'result-emblem', textContent: symbols[kind], 'aria-hidden': 'true' }),
     el('h2', { className: 'result-headline', textContent: headline }),
     el('p', { className: 'result-detail', textContent: detail }));
   const actions = el('div', { className: 'result-actions' });
-  const close = () => overlay.remove();
+  const close = () => { overlay.remove(); document.removeEventListener('keydown', dismiss); };
   actions.append(
     el('button', { className: 'result-secondary', textContent: '查看棋盘', onclick: close }),
     el('button', { className: 'result-primary', textContent: '再来一局', onclick: () => { close(); restart(); } }),
