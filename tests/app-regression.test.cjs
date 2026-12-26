@@ -54,3 +54,21 @@ test('complete-save import validates branch references and board metadata before
   assert.ok(research.includes("研究主线锚点与主线记录不匹配"));
   assert.ok(research.indexOf('const restored=Game.deserialize(data.game)')<research.indexOf('stopAi();if(editorWindowOpen)toggleEditor(false)'));
 });
+
+
+test('home new-game action clears both engine sides and returns to local two-player mode',()=>{
+  const puzzles=read('js/features/puzzles.js');
+  const start=puzzles.indexOf('function askRestart');
+  const body=puzzles.slice(start);
+  assert.ok(body.includes("SessionState.commit({mode:0,campaign:false,puzzle:-1,aiSide:0,aiMask:0"));
+  assert.ok(body.includes('syncMasterAiButtons();'));
+  assert.ok(body.includes('restart();'));
+});
+test('play back button is exempt from automatic icon decoration and renders only one chevron',()=>{
+  assert.ok(settings.includes("if(button.id==='playBackBtn')"));
+  assert.ok(settings.includes("button.textContent='‹'"));
+  assert.ok(settings.includes("button.removeAttribute('data-icon')"));
+  const css=read('css/app.css');
+  assert.ok(css.includes('#playGame>.play-game-header>#playBackBtn::before'));
+  assert.ok(css.includes('content:none!important;display:none!important'));
+});

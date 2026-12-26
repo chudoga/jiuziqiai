@@ -414,3 +414,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 /* Standard stroked chevron icon for the play-page back button. */
 #playGame>.play-game-header>#playBackBtn>svg{display:block!important;width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:2.4!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important}
+
+
+/* Back control: render only the requested single chevron glyph, never an auto-added icon. */
+#playGame>.play-game-header>#playBackBtn{display:grid!important;place-items:center!important;width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;border-radius:10px!important;color:var(--text)!important;font-family:Arial,sans-serif!important;font-size:38px!important;font-weight:400!important;line-height:1!important;letter-spacing:-4px!important;text-indent:-3px!important;box-shadow:none!important;appearance:none!important;-webkit-appearance:none!important}
+#playGame>.play-game-header>#playBackBtn::before,#playGame>.play-game-header>#playBackBtn::after{content:none!important;display:none!important}
+#playGame>.play-game-header>#playBackBtn:hover{background:rgba(91,58,30,.09)!important}
+#playGame>.play-game-header>#playBackBtn:active{transform:scale(.94)!important}
+#playGame>.play-game-header>#playBackBtn>svg{display:none!important}
+@media(max-width:900px){#playGame>.play-game-header{padding-left:0!important}#playGame>.play-game-header>#playBackBtn{left:0!important;width:42px!important;min-width:42px!important}}
