@@ -1,10 +1,12 @@
 # 九子棋（jiuziqi）
 
-**当前版本：1.16.2 · 分析主页与模块化工作区**
+**当前版本：1.16.3 · 分析主页与模块化工作区**
 
 - [打开分析主页](https://chudoga.github.io/jiuziqi/)
 - [棋局分析](./analysis.html) · [开始对弈](./play.html) · [残局题库](./puzzles.html) · [局面编辑](./editor.html)
 - [1.15 历史版本](./jiuziqi-1.15.html)
+
+- [1.16.3 当前版本](./jiuziqi-1.16.3.html)
 
 ## 页面架构
 - `index.html`：默认进入棋局分析，是应用主页面。
@@ -33,4 +35,4 @@
 ## 跨页面状态
 页面切换会保存局面、AI 设置、棋谱主线、研究状态和计时信息。localStorage 保留同步兼容路径，数据同时镜像到 IndexedDB；启动时优先恢复缺失数据。
 
-Service Worker 缓存页面、模板与模块。1.15 及更早历史版本文件不覆盖。
+Service Worker 缓存页面、模板与模块。1.16.3 使用可复用的单 Worker 队列；旧版本文件不覆盖。
