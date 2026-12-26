@@ -37,8 +37,8 @@ test('analysis defaults off and play navigation retains the navigation rail',asy
   await expect(page.locator('#aiSetupOptions')).toBeHidden();expect(errors).toEqual([]);
 });
 
-test('puzzle page renders unique position previews and starts a chosen puzzle',async({page})=>{
-  const errors=await openWorkspace(page,'/puzzles.html');
+test('puzzle page renders distinct previews, starts a selected puzzle and provides engine hints',async({page})=>{
+  test.setTimeout(60000);const errors=await openWorkspace(page,'/puzzles.html');
   await page.waitForFunction(()=>document.querySelectorAll('#puzzleCards canvas.puzzle-preview').length>1);
   const previews=page.locator('#puzzleCards canvas.puzzle-preview');
   const images=await previews.evaluateAll(nodes=>nodes.slice(0,6).map(n=>n.toDataURL()));
@@ -46,7 +46,11 @@ test('puzzle page renders unique position previews and starts a chosen puzzle',a
   await page.locator('#puzzleCards .puzzle-card button').first().click();
   await expect(page.locator('#puzzlePage')).toBeHidden();
   await expect.poll(()=>page.evaluate(()=>puzzle)).toBeGreaterThanOrEqual(0);
-  await expect(page.locator('#leftNav')).toBeVisible();expect(errors).toEqual([]);
+  await expect(page.locator('#leftNav')).toBeVisible();
+  const menu=await openMenu(page);
+  await menu.getByRole('button',{name:'提示'}).click();
+  await expect.poll(()=>page.evaluate(()=>board.hintTo>=0||board.hintRemove>=0),{timeout:30000}).toBe(true);
+  expect(errors).toEqual([]);
 });
 
 test('editor alternates red and black placements and completes a legal setup',async({page})=>{
@@ -80,6 +84,27 @@ test('local play supports moves, notation, undo, return and resume',async({page}
   expect(errors).toEqual([]);
 });
 
+
+test('starting a new game asks before overwriting the unfinished previous game',async({page})=>{
+  const errors=await openWorkspace(page,'/play.html');
+  await page.locator('#playKindLocal').click();await page.locator('#playStartBtn').click();
+  await expect(page.locator('#openingOverlay')).toBeHidden();
+  await clickBoardPoint(page,0);await clickBoardPoint(page,8);
+  await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(2);
+  await page.locator('#playBackBtn').click();await expect(page).toHaveURL(/\\/analysis\\.html$/);await waitWorkspaceReady(page);
+  await page.locator('#modeBtn').click();await expect(page).toHaveURL(/\\/play\\.html$/);await waitWorkspaceReady(page);
+  await expect(page.locator('#playResumeBtn')).toBeVisible();
+  await page.locator('#playStartBtn').click();
+  await expect(page.locator('.veil').last()).toContainText('覆盖未完成的对局');
+  await page.locator('.veil').last().getByRole('button',{name:'取消'}).click();
+  await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(2);
+  await page.locator('#playStartBtn').click();
+  await page.locator('.veil').last().getByRole('button',{name:'确定'}).click();
+  await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(0);
+  await expect(page.locator('#playGame')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('AI returns a legal response to a human opening move',async({page})=>{
   test.setTimeout(60000);const errors=await openWorkspace(page,'/play.html');
   await page.locator('[data-level="1"]').click();await page.locator('[data-color="red"]').click();
@@ -90,9 +115,9 @@ test('AI returns a legal response to a human opening move',async({page})=>{
   expect(await page.evaluate(()=>board.game.board[0])).toBe(1);expect(errors).toEqual([]);
 });
 
-test('live analysis renders candidates and optional board arrows',async({page})=>{
+test('live analysis renders candidate lines and optional board arrows',async({page})=>{
   test.setTimeout(60000);const errors=await openWorkspace(page,'/analysis.html');
-  await expect.poll(()=>page.evaluate(()=>liveAnalyze),{timeout:30000}).toBe(true);
+  await expect.poll(()=>page.locator('#pvList .pv-item').count(),{timeout:30000}).toBeGreaterThan(0);
   await page.locator('#analysisModeBtn').click();
   await expect.poll(()=>page.evaluate(()=>board.multiArrows.length),{timeout:30000}).toBeGreaterThan(0);
   await expect(page.locator('#pvList .pv-item')).toHaveCount(3,{timeout:30000});expect(errors).toEqual([]);
