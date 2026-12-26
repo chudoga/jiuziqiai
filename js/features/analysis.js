@@ -41,6 +41,7 @@ function toggleLiveAnalyze(forceState) {
     updateResearchDisplay();
   }
   liveAnalyze = forceState !== undefined ? forceState : !liveAnalyze;
+  if (typeof AppState !== 'undefined') AppState.dispatch('SET_LIVE_ANALYSIS', { enabled: liveAnalyze });
   const engineSwitchButton = $('engSwitchBtn');
   if (engineSwitchButton) {
     engineSwitchButton.textContent = liveAnalyze ? '运行中 · 暂停' : '引擎已暂停';
@@ -66,6 +67,7 @@ function toggleLiveAnalyze(forceState) {
 
 function toggleAnalysisMode(forceState) {
   analysisMode = forceState !== undefined ? !!forceState : !analysisMode;
+  if (typeof AppState !== 'undefined') AppState.dispatch('SET_ANALYSIS_MODE', { enabled: analysisMode });
   $('analysisModeBtn').classList.toggle('primary', analysisMode);
   $('analysisModeBtn').setAttribute('aria-pressed', String(analysisMode));
   if (!analysisMode) { board.multiArrows = []; board.previewMove = null; }

@@ -58,6 +58,7 @@ function later(fn, ms) {
 }
 
 function newGame() {
+  if (typeof AppState !== 'undefined') AppState.dispatch('NEW_GAME');
   const g = new Game();
   g.flyAllowed = store.get('fly');
   g.quietLimit = store.get('quietHalf') * 2;
@@ -371,6 +372,18 @@ function showPlayResult(kind, headline, detail) {
 }
 
 function refresh() {
+  if (typeof AppState !== 'undefined') {
+    AppState.hydrate({
+      game: { positionKey: board && board.game ? board.game.key() : null },
+      control: { mode, campaign, aiMask },
+      workspace: { page: document.body.dataset.page || 'analysis', gamePageActive, editorWindowOpen },
+      analysis: { enabled: analysisMode, live: liveAnalyze, activeStep },
+      play: { kind: playKind, difficulty: playDifficulty, color: playColor },
+      puzzle: { index: puzzle },
+      research: { active: !!researchMode.active, phase: researchMode.phase, mainLineSave, branchOriginStep },
+      engine: { generation, purpose: thinking ? 'ai' : null }
+    });
+  }
   const g = board.game;
   const failed = puzzleFailed();
   board.locked = !board.editorMode && !g.over() && g.turn === aiColor();
@@ -622,7 +635,7 @@ function setMode(which, asCampaign) {
 }
 
 function syncMasterAiButtons(){const red=!!(aiMask&1),black=!!(aiMask&2);$('aiRedBtn').classList.toggle('selected',red);$('aiBlackBtn').classList.toggle('selected',black);$('aiRedBtn').setAttribute('aria-pressed',String(red));$('aiBlackBtn').setAttribute('aria-pressed',String(black));}
-function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();aiMask^=(1<<(color-1));mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;if(researchMode.active&&researchMode.phase!=='editing')researchMode.phase=aiMask?'play':'analysis';SessionState.commit({mode,campaign,aiSide,aiMask,researchMode});syncMasterAiButtons();refresh();toast(aiMask===3?'大师 AI 对战大师 AI':aiMask===1?'大师 AI 执红；黑方由你执棋':aiMask===2?'大师 AI 执黑；红方由你执棋':'已切换为本地双人；当前局面保留');}
+function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();aiMask^=(1<<(color-1));mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;if(typeof AppState!=='undefined')AppState.dispatch('SET_AI_MASK',{mask:aiMask});if(researchMode.active&&researchMode.phase!=='editing')researchMode.phase=aiMask?'play':'analysis';SessionState.commit({mode,campaign,aiSide,aiMask,researchMode});syncMasterAiButtons();refresh();toast(aiMask===3?'大师 AI 对战大师 AI':aiMask===1?'大师 AI 执红；黑方由你执棋':aiMask===2?'大师 AI 执黑；红方由你执棋':'已切换为本地双人；当前局面保留');}
 function chooseColor(then) {
   choices('选择先后手', [['执红(先手)', board.bottomColor === 1], ['执黑(后手)', board.bottomColor === 2]], i => {
     board.bottomColor = i + 1;
@@ -702,6 +715,7 @@ function chooseTime() {
 function setActivePage(name){for(const [key,id] of [['analysis','analysisPanelBtn'],['play','modeBtn'],['puzzles','puzzleBtn']]){const button=$(id);if(button)button.classList.toggle('active',key===name);}}
 function hasUnfinishedPlayGame(){return !!(board&&board.game&&puzzle<0&&!board.editorMode&&!mainLineSave&&board.game.steps()>0&&!board.game.over());}
 function openPlayPage(){
+  if(typeof AppState!=='undefined')AppState.dispatch('NAVIGATE_PAGE',{page:'play'});
   setActivePage('play');
   $('playPage').hidden=false;
   $('analysisSide').hidden=true;
@@ -720,7 +734,7 @@ function openPlayPage(){
   if(resume)resume.hidden=!hasUnfinishedPlayGame();
   $('playNotationToggle').hidden=true;
 }
-function selectPlayKind(kind){playKind=kind;$('playKindAI').classList.toggle('selected',kind==='ai');$('playKindLocal').classList.toggle('selected',kind==='local');$('aiSetupOptions').hidden=kind!=='ai';$('localSetupOptions').hidden=kind!=='local';}
+function selectPlayKind(kind){playKind=kind;if(typeof AppState!=='undefined')AppState.dispatch('SET_PLAY_SETTINGS',{kind});$('playKindAI').classList.toggle('selected',kind==='ai');$('playKindLocal').classList.toggle('selected',kind==='local');$('aiSetupOptions').hidden=kind!=='ai';$('localSetupOptions').hidden=kind!=='local';}
 function showPlayGame(title){
   $('playTitle').textContent=title;
   $('playSetup').hidden=true;$('playGame').hidden=false;

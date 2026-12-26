@@ -1,12 +1,19 @@
 # 九子棋（jiuziqi）
 
-**当前版本：1.16.4 · 引擎可靠性与跨模式稳定性优化**
+**当前版本：1.17.0 · 阶段 1：统一应用状态**
 
 - [打开分析主页](https://chudoga.github.io/jiuziqiai/)
 - [棋局分析](./analysis.html) · [开始对弈](./play.html) · [残局题库](./puzzles.html) · [局面编辑](./editor.html)
-- [1.16.4 当前版本](./jiuziqi-1.16.4.html) · [1.16.3 上一版本](./jiuziqi-1.16.3.html)
+- [1.16.4 稳定基线](./jiuziqi-1.16.4.html)
 
-## 1.16.4 更新重点
+## 1.17.0 阶段 1 更新重点
+- 新增 AppState 统一状态入口，按棋局、控制、工作区、分析、对弈、题库、研究和引擎划分状态域。
+- 引入标准化状态动作与订阅接口，统一 AI 执子、分析模式、实时分析和页面导航等关键状态写入。
+- 保留 SessionState 兼容层、既有存档字段和 IndexedDB 持久化，支持渐进迁移。
+- 新局状态动作只递增棋局修订号，不重置 AI 执子控制设置。
+- 更新 PWA 缓存版本，确保新状态模块可离线加载。
+
+## 1.16.4 稳定基线更新重点
 - 加强引擎 Worker 生命周期、初始化握手、任务超时、抢占和恢复。
 - 统一任务 ID 与 Worker generation，阻止过期结果污染当前任务。
 - 修复题库 AI 回调引用未定义变量的问题，并处理引擎空结果。
@@ -28,7 +35,8 @@
 - `js/board.js`：棋盘绘制、动画和交互。
 - `js/services/storage.js`：偏好与存档存储接口、版本迁移。
 - `js/services/indexeddb.js`：IndexedDB 持久化与恢复。
-- `js/services/session.js`：跨页面会话状态。
+- `js/services/app-state.js`：1.17 统一应用状态、状态域与标准动作入口。
+- `js/services/session.js`：跨页面会话兼容层，负责旧字段迁移并同步到 AppState。
 - `js/services/engine-client.js`：Worker 生命周期、任务优先级、取消和超时。
 - `js/features/analysis.js`：实时分析、Multi-PV、棋谱导航和局势曲线。
 - `js/features/editor.js`：局面编辑、合法性校验和 FEN。
