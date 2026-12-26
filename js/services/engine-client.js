@@ -5,6 +5,7 @@
 // tasks are then resumed on a fresh worker. Completed tasks reuse the worker.
 let engineWorker = null;
 let engineReadyPromise = null;
+let rejectEngineReady = null;
 let engineReady = false;
 let activeTask = null;
 let taskQueue = [];
@@ -12,9 +13,12 @@ let nextTaskId = 1;
 
 function resetEngineWorker() {
   const old = engineWorker;
+  const rejectPending = rejectEngineReady;
   engineWorker = null;
   engineReady = false;
   engineReadyPromise = null;
+  rejectEngineReady = null;
+  if (rejectPending) rejectPending(new Error('引擎 Worker 已重置'));
   if (old) {
     old.onmessage = null;
     old.onerror = null;
@@ -43,6 +47,7 @@ function ensureEngineWorker() {
         if (engineWorker !== instance) return;
         engineReady = true;
         engineReadyPromise = null;
+        rejectEngineReady = null;
         resolve(instance);
         pumpEngineQueue();
         return;
@@ -66,6 +71,7 @@ function ensureEngineWorker() {
       pumpEngineQueue();
     };
 
+    rejectEngineReady = reject;
     instance.onerror = event => {
       event.preventDefault();
       const task = activeTask;
@@ -74,9 +80,7 @@ function ensureEngineWorker() {
       if (task && !task.cancelled) {
         try { task.done(null); } catch (error) {}
       }
-      if (engineReadyPromise) engineReadyPromise = null;
       pumpEngineQueue();
-      reject(new Error('引擎 Worker 运行失败'));
     };
   });
   return engineReadyPromise;
