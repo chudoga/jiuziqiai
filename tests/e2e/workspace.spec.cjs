@@ -76,6 +76,7 @@ test('local play supports moves, notation, undo, return and resume',async({page}
   await clickBoardPoint(page,0);await clickBoardPoint(page,8);await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(2);
   await expect(page.locator('#moveTable .move-cell')).toHaveCount(2);
   await page.locator('#playUndoBtn').click();await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(1);
+  await expect(page.locator('#playBackBtn svg path')).toHaveAttribute('d','M14.5 5.5 8 12l6.5 6.5');
   await expect.poll(()=>page.evaluate(()=>board.game.count(2))).toBe(0);
   await page.locator('#playBackBtn').click();await expect(page).toHaveURL(/\/analysis\.html$/);await waitWorkspaceReady(page);
   await page.locator('#modeBtn').click();await expect(page).toHaveURL(/\/play\.html$/);await waitWorkspaceReady(page);
@@ -212,5 +213,31 @@ test('puzzle hints lead through the defender response and record a solved puzzle
     await page.waitForFunction(()=>board.game.over()||puzzleFailed()||board.game.turn===1,{},{timeout:35000});
   }
   await expect.poll(()=>page.evaluate(()=>board.game.winner===1&&store.get('puzzle0',false)),{timeout:15000}).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+
+test('analysis home does not resume a saved puzzle defender or auto-move',async({page})=>{
+  const errors=await openWorkspace(page,'/puzzles.html');
+  await page.locator('#puzzleCards .puzzle-card button').first().click();
+  await expect.poll(()=>page.evaluate(()=>puzzle)).toBeGreaterThanOrEqual(0);
+  await page.goto('/analysis.html');await waitWorkspaceReady(page);
+  await expect.poll(()=>page.evaluate(()=>({puzzle,aiMask,locked:board.locked,steps:board.game.steps()}))).toEqual({puzzle:-1,aiMask:0,locked:false,steps:0});
+  await page.waitForTimeout(1400);
+  await expect.poll(()=>page.evaluate(()=>({puzzle,aiMask,locked:board.locked,steps:board.game.steps()}))).toEqual({puzzle:-1,aiMask:0,locked:false,steps:0});
+  expect(errors).toEqual([]);
+});
+
+test('home new game preserves engine-red selection state',async({page})=>{
+  const errors=await openWorkspace(page,'/analysis.html');
+  await expect(page.locator('#aiRedBtn')).not.toHaveClass(/selected/);
+  await page.locator('#restart').click();
+  await page.locator('.veil').last().getByRole('button',{name:'确定'}).click();
+  await expect.poll(()=>page.evaluate(()=>({aiMask,selected:document.querySelector('#aiRedBtn').classList.contains('selected'),steps:board.game.steps()}))).toEqual({aiMask:0,selected:false,steps:0});
+  await page.locator('#aiRedBtn').click();
+  await expect(page.locator('#aiRedBtn')).toHaveClass(/selected/);
+  await page.locator('#restart').click();
+  await page.locator('.veil').last().getByRole('button',{name:'确定'}).click();
+  await expect.poll(()=>page.evaluate(()=>({aiMask,selected:document.querySelector('#aiRedBtn').classList.contains('selected')}))).toEqual({aiMask:1,selected:true});
   expect(errors).toEqual([]);
 });

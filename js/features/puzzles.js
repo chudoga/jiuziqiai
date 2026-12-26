@@ -72,13 +72,4 @@ function exitPuzzle() {
   refresh();
 }
 
-function askRestart(){
-  if(puzzle>=0){restart();return;}
-  const begin=()=>{
-    SessionState.commit({mode:0,campaign:false,puzzle:-1,aiSide:0,aiMask:0,activeStep:-1,mainLineSave:null,branchOriginStep:-1});
-    syncMasterAiButtons();
-    restart();
-    toast('已开始新局：本地双人模式');
-  };
-  confirmBox('确定开始新局吗？',begin);
-}
+function askRestart(){if(puzzle>=0)restart();else confirmBox('确定开始新局吗？',restart);}

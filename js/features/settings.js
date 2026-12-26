@@ -133,7 +133,7 @@ function settings() {
 function decorateButton(button){
   if(button.dataset.iconDone==='1')return;
   if(button.id==='playBackBtn'){
-    button.textContent='‹';
+    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"></path></svg>';
     button.dataset.iconDone='1';
     button.removeAttribute('data-icon');
     button.title='返回主页';
