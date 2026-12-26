@@ -31,6 +31,7 @@ const $ = id => document.getElementById(id);
 let board, mode = 0, campaign = false, puzzle = -1, aiSide = 0, aiMask = 0;
 let playKind='ai',playDifficulty=5,playColor='random',gamePageActive=false,playNotationVisible=true;
 let worker = null, hinter = null, thinking = false, generation = 0, hintFor = -1;
+let engineReady = false;
 let announced = false, recorded = false, assisted = false, unlockNote = '';
 let playMillis = 0, lastTick = 0, lastStage = -1, jingleUntil = 0, previewing = false, visible = true;
 const timers = new Set();
@@ -848,10 +849,24 @@ function boot() {
     $('pane-engine').hidden = false;
     $('notationSection').hidden = false;
     $('chartSection').hidden = false;
-    toggleLiveAnalyze(true);
+    toggleLiveAnalyze(false);
     refresh();
     if (requestedView === 'editor') { setActivePage('analysis'); toggleEditor(true); }
     else { setActivePage('analysis'); toggleAnalysisMode(false); }
+
+    // Give the board two animation frames to draw and reach the screen before
+    // creating the engine worker; only start live analysis after it is ready.
+    if (requestedView !== 'editor') {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const startLiveEngine = () => {
+          engineReady = true;
+          if (!document.hidden && !board.editorMode && requestedView === 'analysis') {
+            toggleLiveAnalyze(true);
+          }
+        };
+        prepareEngine().then(startLiveEngine).catch(startLiveEngine);
+      }));
+    }
   }
   if (false && !store.get('guided')) {
     store.set('guided', true);
