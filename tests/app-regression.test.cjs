@@ -80,3 +80,10 @@ test('play back button uses one simple stroked chevron without extra decoration'
   assert.ok(css.includes('#playGame>.play-game-header>#playBackBtn::before'));
   assert.ok(css.includes('content:none!important;display:none!important'));
 });
+
+test('service worker revision invalidates stale 1.16.4 app-shell caches',()=>{
+  const sw=read('sw.js');
+  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-1.16.4-fix1';"));
+  assert.ok(sw.includes('self.skipWaiting()'));
+  assert.ok(sw.includes('self.clients.claim()'));
+});
