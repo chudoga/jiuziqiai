@@ -157,3 +157,60 @@ test('complete-save import restores AI settings, current game and last move',asy
   });
   expect(result.actual).toEqual(result.expected);expect(errors).toEqual([]);
 });
+
+test('complete-save import rejects invalid board metadata without changing the current game',async({page})=>{
+  const errors=await openWorkspace(page,'/analysis.html');
+  const result=await page.evaluate(()=>{
+    toggleLiveAnalyze(false);
+    board.play(0,false);board.play(8,false);
+    const before=board.game.serialize(),payload=currentCompleteSave();
+    payload.lastMove=24;
+    let rejected=false;
+    try{applyCompleteSave(payload);}catch(error){rejected=/最后一步位置/.test(error.message);}
+    return{before,after:board.game.serialize(),rejected};
+  });
+  expect(result.rejected).toBe(true);expect(result.after).toBe(result.before);expect(errors).toEqual([]);
+});
+
+test('analysis curve review and branch navigation return to the exact live position',async({page})=>{
+  test.setTimeout(90000);
+  const errors=await openWorkspace(page,'/analysis.html');
+  await page.evaluate(()=>{toggleLiveAnalyze(false);board.play(0,false);board.play(8,false);});
+  const live=await page.evaluate(()=>board.game.serialize());
+  await expect.poll(()=>page.locator('#reviewSummary').textContent(),{timeout:70000}).toContain('共');
+  await page.locator('#moveTable .move-cell').first().click();
+  await expect(page.locator('#notationReturnBtn')).toBeVisible();
+  await page.locator('#notationReturnBtn').click();
+  await expect.poll(()=>page.evaluate(()=>board.game.serialize())).toBe(live);
+  expect(errors).toEqual([]);
+});
+
+test('puzzle hints lead through the defender response and record a solved puzzle',async({page})=>{
+  test.setTimeout(90000);
+  const errors=await openWorkspace(page,'/puzzles.html');
+  await page.locator('#puzzleCards .puzzle-card button').first().click();
+  for(let turn=0;turn<8;turn++){
+    const ready=await page.evaluate(()=>board.game.over()||puzzleFailed());
+    if(ready)break;
+    await page.waitForFunction(()=>board.game.over()||puzzleFailed()||(!board.locked&&board.game.turn===1),{},{timeout:35000});
+    if(await page.evaluate(()=>board.game.over()||puzzleFailed()))break;
+    await page.evaluate(()=>{board.clearHint();hint();});
+    await page.waitForFunction(()=>board.game.over()||puzzleFailed()||board.hintTo>=0||board.hintRemove>=0,{},{timeout:35000});
+    const move=await page.evaluate(()=>{
+      if(board.game.over()||puzzleFailed())return null;
+      const m={from:board.hintFrom,to:board.hintTo,remove:board.hintRemove,removing:board.game.removing};
+      board.clearHint();
+      if(m.removing){if(m.remove>=0)board.play(m.remove,false);}
+      else{
+        if(m.from>=0)board.game.selected=m.from;
+        if(m.to>=0)board.play(m.to,false);
+        if(m.remove>=0&&board.game.removing)board.play(m.remove,false);
+      }
+      return m;
+    });
+    if(!move)break;
+    await page.waitForFunction(()=>board.game.over()||puzzleFailed()||board.game.turn===1,{},{timeout:35000});
+  }
+  await expect.poll(()=>page.evaluate(()=>board.game.winner===1&&store.get('puzzle0',false)),{timeout:15000}).toBe(true);
+  expect(errors).toEqual([]);
+});

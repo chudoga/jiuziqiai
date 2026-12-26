@@ -54,3 +54,11 @@ test('partial commits preserve unrelated session state',()=>{
   assert.equal(state.mode,3);assert.equal(state.campaign,true);
   assert.equal(state.aiSide,2);assert.equal(state.gamePageActive,true);
 });
+
+test('an aiSide-only update also synchronizes the AI mask',()=>{
+  const c=createContext();
+  c.session.commit({aiSide:2});
+  assert.equal(c.readState().aiMask,2);
+  c.session.commit({aiSide:0});
+  assert.equal(c.readState().aiMask,0);
+});
