@@ -337,3 +337,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media(max-width:900px){#puzzlePage{left:54px!important}}
 @media(max-width:580px){#puzzlePage{left:44px!important}}
 @media(max-width:420px){#puzzlePage{left:38px!important}}
+
+
+/* v1.16.6: align the play-page back control and center the title. */
+#playGame>.play-game-header{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;align-items:center!important;gap:10px!important;width:100%!important}
+#playGame>.play-game-header>#playBackBtn{grid-column:1;justify-self:start!important;margin:0!important;position:relative!important;left:0!important;top:0!important}
+#playGame>.play-game-header>#playTitle{grid-column:2;justify-self:center!important;text-align:center!important}
