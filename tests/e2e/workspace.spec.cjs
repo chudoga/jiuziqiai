@@ -319,3 +319,19 @@ test('mobile analysis tabs switch notation, chart and engine panels and persist 
   await expect(page.locator('#pane-engine')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('play mode, difficulty and color preferences persist across page navigation',async({page})=>{
+  const errors=await openWorkspace(page,'/play.html');
+  await page.locator('#playKindLocal').click();
+  await expect(page.locator('#playKindLocal')).toHaveAttribute('aria-pressed','true');
+  await page.locator('#playKindAI').click();
+  await page.locator('[data-level="3"]').click();
+  await page.locator('[data-color="black"]').click();
+  await page.locator('#playSetupBack').click();await expect(page).toHaveURL(/analysis\.html$/);await waitWorkspaceReady(page);
+  await page.locator('#modeBtn').click();await expect(page).toHaveURL(/play\.html$/);await waitWorkspaceReady(page);
+  await expect(page.locator('#playKindAI')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('[data-level="3"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('[data-color="black"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#aiSetupOptions')).toBeVisible();
+  expect(errors).toEqual([]);
+});

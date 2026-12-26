@@ -799,6 +799,34 @@ function chooseTime() {
 
 function setActivePage(name){for(const [key,id] of [['analysis','analysisPanelBtn'],['play','modeBtn'],['puzzles','puzzleBtn']]){const button=$(id);if(button)button.classList.toggle('active',key===name);}}
 function hasUnfinishedPlayGame(){return !!(board&&board.game&&puzzle<0&&!board.editorMode&&!mainLineSave&&board.game.steps()>0&&!board.game.over());}
+function updatePlaySettingControls(){
+  $('playKindAI').classList.toggle('selected',playKind==='ai');
+  $('playKindLocal').classList.toggle('selected',playKind==='local');
+  $('playKindAI').setAttribute('aria-pressed',String(playKind==='ai'));
+  $('playKindLocal').setAttribute('aria-pressed',String(playKind==='local'));
+  $('aiSetupOptions').hidden=playKind!=='ai';
+  $('localSetupOptions').hidden=playKind!=='local';
+  document.querySelectorAll('[data-level]').forEach(button=>{
+    const selected=Number(button.dataset.level)===playDifficulty;
+    button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
+  });
+  document.querySelectorAll('[data-color]').forEach(button=>{
+    const selected=button.dataset.color===playColor;
+    button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
+  });
+}
+function setPlayDifficulty(value){
+  playDifficulty=Math.max(1,Math.min(5,Number(value)||5));
+  store.set('playDifficulty',playDifficulty);
+  if(typeof AppState!=='undefined')AppState.dispatch('SET_PLAY_SETTINGS',{difficulty:playDifficulty});
+  updatePlaySettingControls();
+}
+function setPlayColor(value){
+  playColor=['red','black','random'].includes(value)?value:'random';
+  store.set('playColor',playColor);
+  if(typeof AppState!=='undefined')AppState.dispatch('SET_PLAY_SETTINGS',{color:playColor});
+  updatePlaySettingControls();
+}
 function openPlayPage(){
   if(typeof AppState!=='undefined')AppState.dispatch('NAVIGATE_PAGE',{page:'play'});
   setActivePage('play');
@@ -811,15 +839,12 @@ function openPlayPage(){
   $('playGame').hidden=true;
   $('aiSetupOptions').hidden=false;
   $('localSetupOptions').hidden=true;
-  $('playKindAI').classList.add('selected');
-  $('playKindLocal').classList.remove('selected');
-  document.querySelectorAll('[data-level]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.level)===playDifficulty));
-  document.querySelectorAll('[data-color]').forEach(b=>b.classList.toggle('selected',b.dataset.color===playColor));
+  updatePlaySettingControls();
   const resume=$('playResumeBtn');
   if(resume)resume.hidden=!hasUnfinishedPlayGame();
   $('playNotationToggle').hidden=true;
 }
-function selectPlayKind(kind){playKind=kind;if(typeof AppState!=='undefined')AppState.dispatch('SET_PLAY_SETTINGS',{kind});$('playKindAI').classList.toggle('selected',kind==='ai');$('playKindLocal').classList.toggle('selected',kind==='local');$('aiSetupOptions').hidden=kind!=='ai';$('localSetupOptions').hidden=kind!=='local';}
+function selectPlayKind(kind){playKind=kind==='local'?'local':'ai';store.set('playKind',playKind);if(typeof AppState!=='undefined')AppState.dispatch('SET_PLAY_SETTINGS',{kind:playKind});updatePlaySettingControls();}
 function showPlayGame(title){
   $('playTitle').textContent=title;
   $('playSetup').hidden=true;$('playGame').hidden=false;
@@ -951,7 +976,7 @@ function boot() {
   $('layoutResetBtn').onclick=()=>{store.set('boardAlign','center');store.set('analysisPanelWidth',240);store.set('enginePanelWidth',280);applyWorkspaceLayout();store.set('showChart',true);store.set('showEngine',true);store.set('showNotation',true);applyLayoutSettings();};
   document.querySelectorAll('[data-board-align]').forEach(btn=>btn.onclick=()=>{store.set('boardAlign',btn.dataset.boardAlign);applyLayoutSettings();});
   $('layoutEngineToggle').onclick=()=>togglePanel('showEngine');$('layoutChartToggle').onclick=()=>togglePanel('showChart');$('layoutNotationToggle').onclick=()=>togglePanel('showNotation');
-  applyLayoutSettings();$('analysisPanelBtn').dataset.icon='▤';$('modeBtn').dataset.icon='⚖';$('puzzleBtn').dataset.icon='▦';$('pendingBtn').dataset.icon='☰';$('settingsBtn').dataset.icon='⚙';$('playKindAI').onclick=()=>selectPlayKind('ai');$('playKindLocal').onclick=()=>selectPlayKind('local');document.querySelectorAll('[data-level]').forEach(b=>{b.classList.toggle('selected',Number(b.dataset.level)===playDifficulty);b.setAttribute('aria-pressed',String(Number(b.dataset.level)===playDifficulty));b.onclick=()=>{playDifficulty=Math.max(1,Math.min(5,Number(b.dataset.level)||5));store.set('playDifficulty',playDifficulty);document.querySelectorAll('[data-level]').forEach(x=>{const selected=x===b;x.classList.toggle('selected',selected);x.setAttribute('aria-pressed',String(selected));});};});document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{playColor=b.dataset.color;document.querySelectorAll('[data-color]').forEach(x=>x.classList.toggle('selected',x===b));});$('playStartBtn').onclick=startPlayGame;$('playResumeBtn').onclick=resumePlayGame;$('playSetupBack').onclick=returnHomeFromPlay;$('playBackBtn').onclick=returnHomeFromPlay;$('playOptionsBtn').onclick=showPlayOptions;$('playUndoBtn').onclick=undo;$('playHintBtn').onclick=hint;$('playResignBtn').onclick=resign;$('playNotationToggle').onclick=()=>{playNotationVisible=!playNotationVisible;$('playNotationPanel').hidden=!playNotationVisible;$('playNotationToggle').textContent=playNotationVisible?'隐藏':'显示';};
+  applyLayoutSettings();$('analysisPanelBtn').dataset.icon='▤';$('modeBtn').dataset.icon='⚖';$('puzzleBtn').dataset.icon='▦';$('pendingBtn').dataset.icon='☰';$('settingsBtn').dataset.icon='⚙';$('playKindAI').onclick=()=>selectPlayKind('ai');$('playKindLocal').onclick=()=>selectPlayKind('local');document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>setPlayDifficulty(b.dataset.level));document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>setPlayColor(b.dataset.color));$('playStartBtn').onclick=startPlayGame;$('playResumeBtn').onclick=resumePlayGame;$('playSetupBack').onclick=returnHomeFromPlay;$('playBackBtn').onclick=returnHomeFromPlay;$('playOptionsBtn').onclick=showPlayOptions;$('playUndoBtn').onclick=undo;$('playHintBtn').onclick=hint;$('playResignBtn').onclick=resign;$('playNotationToggle').onclick=()=>{playNotationVisible=!playNotationVisible;$('playNotationPanel').hidden=!playNotationVisible;$('playNotationToggle').textContent=playNotationVisible?'隐藏':'显示';};
 
   document.addEventListener('keydown', e => {
     if (document.querySelector('.veil') || editorWindowOpen && e.key!=='Escape' || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
@@ -1006,7 +1031,10 @@ function boot() {
   applyTheme();
   applyMusic();
   const requestedView = new URLSearchParams(location.search).get('view') || document.body.dataset.page || 'analysis';
+  playKind=store.get('playKind','ai')==='local'?'local':'ai';
   playDifficulty=Math.max(1,Math.min(5,Number(store.get('playDifficulty',5))||5));
+  playColor=['red','black','random'].includes(store.get('playColor','random'))?store.get('playColor','random'):'random';
+  if(typeof AppState!=='undefined')AppState.dispatch('SET_PLAY_SETTINGS',{kind:playKind,difficulty:playDifficulty,color:playColor});
   if (requestedView === 'play') {
     // A saved unfinished game is detected from the game state, not the page-navigation flag.
     gamePageActive = !!(board.game && board.game.steps() > 0 && !board.game.over());
