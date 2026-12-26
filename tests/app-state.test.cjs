@@ -63,3 +63,11 @@ test('worker reset invalidates active task metadata and advances generation',()=
  const s=state.getState();assert.equal(s.engine.generation,2);assert.equal(s.engine.status,'idle');
  assert.equal(s.engine.activeTaskId,null);assert.equal(s.engine.purpose,null);
 });
+
+test('workspace panel widths are part of the normalized shared state',()=>{
+ const state=create();state.dispatch('SET_WORKSPACE_LAYOUT',{analysisPanelWidth:420,enginePanelWidth:100});
+ const w=state.getState().workspace;
+ assert.equal(w.analysisPanelWidth,360);assert.equal(w.enginePanelWidth,220);
+ state.dispatch('SET_WORKSPACE_LAYOUT',{analysisPanelWidth:210,enginePanelWidth:330});
+ const next=state.getState().workspace;assert.equal(next.analysisPanelWidth,210);assert.equal(next.enginePanelWidth,330);
+});

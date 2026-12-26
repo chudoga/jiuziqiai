@@ -434,3 +434,32 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 #playGame>.play-game-header>#playBackBtn:hover{background:transparent!important;opacity:.72}
 #playGame>.play-game-header>#playBackBtn:active{transform:scale(.94)!important}
+
+
+/* 1.17 analysis workspace: desktop panels can be resized independently. */
+@media(min-width:901px) and (orientation:landscape){
+  #app{
+    --analysis-panel-width:240px;
+    --engine-panel-width:280px;
+    grid-template-columns:64px minmax(180px,var(--analysis-panel-width)) 10px minmax(280px,1fr) 10px minmax(220px,var(--engine-panel-width));
+  }
+  #homeToolbar{grid-column:2/7}
+  #analysisSide{grid-column:2;grid-row:2;position:relative}
+  #analysisResizeHandle{grid-column:3;grid-row:2}
+  #mainArea{grid-column:4;grid-row:2}
+  #engineResizeHandle{grid-column:5;grid-row:2}
+  #side{grid-column:6;grid-row:2}
+  .workspace-resizer{
+    display:flex;align-items:center;justify-content:center;min-width:10px;
+    cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;
+    position:relative;z-index:8;border-radius:8px;outline-offset:-2px;
+  }
+  .workspace-resizer::before{content:"";width:2px;height:42px;border-radius:4px;background:var(--border);transition:background .15s,height .15s}
+  .workspace-resizer:hover::before,.workspace-resizer:active::before,.workspace-resizer:focus-visible::before{height:64px;background:var(--accent)}
+  .workspace-resizer:focus-visible{outline:2px solid var(--accent)}
+}
+.workspace-resizer{display:none}
+body.workspace-resizing,body.workspace-resizing *{cursor:col-resize!important;user-select:none!important;-webkit-user-select:none!important}
+@media(pointer:coarse) and (min-width:901px) and (orientation:landscape){
+  .workspace-resizer{min-width:16px}
+}

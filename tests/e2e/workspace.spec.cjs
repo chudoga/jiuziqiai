@@ -267,3 +267,35 @@ test('pointer cancellation is isolated and touch-like taps remain responsive',as
   });
   expect(errors).toEqual([]);
 });
+
+test('desktop analysis and engine panels resize independently and retain their widths',async({page})=>{
+  const errors=await openWorkspace(page,'/analysis.html');
+  if(await page.evaluate(()=>innerWidth<=900))test.skip();
+  const initial=await page.evaluate(()=>({
+    analysis:document.querySelector('#analysisSide').getBoundingClientRect().width,
+    engine:document.querySelector('#side').getBoundingClientRect().width
+  }));
+  await expect(page.locator('#analysisResizeHandle')).toBeVisible();
+  await expect(page.locator('#engineResizeHandle')).toBeVisible();
+  const left=await page.locator('#analysisResizeHandle').boundingBox();
+  await page.mouse.move(left.x+left.width/2,left.y+left.height/2);await page.mouse.down();
+  await page.mouse.move(left.x+left.width/2+44,left.y+left.height/2,{steps:5});await page.mouse.up();
+  const middle=await page.evaluate(()=>document.querySelector('#analysisSide').getBoundingClientRect().width);
+  expect(middle).toBeGreaterThan(initial.analysis+20);
+  const right=await page.locator('#engineResizeHandle').boundingBox();
+  await page.mouse.move(right.x+right.width/2,right.y+right.height/2);await page.mouse.down();
+  await page.mouse.move(right.x+right.width/2-38,right.y+right.height/2,{steps:5});await page.mouse.up();
+  const resized=await page.evaluate(()=>({
+    analysis:document.querySelector('#analysisSide').getBoundingClientRect().width,
+    engine:document.querySelector('#side').getBoundingClientRect().width
+  }));
+  expect(resized.engine).toBeGreaterThan(initial.engine+20);
+  await page.reload();await waitWorkspaceReady(page);
+  const restored=await page.evaluate(()=>({
+    analysis:document.querySelector('#analysisSide').getBoundingClientRect().width,
+    engine:document.querySelector('#side').getBoundingClientRect().width
+  }));
+  expect(Math.abs(restored.analysis-resized.analysis)).toBeLessThan(3);
+  expect(Math.abs(restored.engine-resized.engine)).toBeLessThan(3);
+  expect(errors).toEqual([]);
+});
