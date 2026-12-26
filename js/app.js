@@ -28,7 +28,7 @@ const woodPattern = (() => {
 
 
 const $ = id => document.getElementById(id);
-let board, mode = 0, campaign = false, puzzle = -1, aiSide = 0, aiMask = 0;
+let board, mode = 0, campaign = false, puzzle = -1, aiSide = 0, aiMask = 0, homeAiMask = 0;
 let playKind='ai',playDifficulty=5,playColor='random',gamePageActive=false,playNotationVisible=true;
 let worker = null, hinter = null, thinking = false, generation = 0, hintFor = -1;
 let engineReady = false;
@@ -722,8 +722,8 @@ function setMode(which, asCampaign) {
   restart();
 }
 
-function syncMasterAiButtons(){const mask=Number(store.get('homeAiMask',aiMask))&3,red=!!(mask&1),black=!!(mask&2);$('aiRedBtn').classList.toggle('selected',red);$('aiBlackBtn').classList.toggle('selected',black);$('aiRedBtn').setAttribute('aria-pressed',String(red));$('aiBlackBtn').setAttribute('aria-pressed',String(black));}
-function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();aiMask^=(1<<(color-1));store.set('homeAiMask',aiMask);mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;if(typeof AppState!=='undefined')AppState.dispatch('SET_AI_MASK',{mask:aiMask});if(researchMode.active&&researchMode.phase!=='editing')researchMode.phase=aiMask?'play':'analysis';SessionState.commit({mode,campaign,aiSide,aiMask,researchMode});syncMasterAiButtons();refresh();toast(aiMask===3?'大师 AI 对战大师 AI':aiMask===1?'大师 AI 执红；黑方由你执棋':aiMask===2?'大师 AI 执黑；红方由你执棋':'已切换为本地双人；当前局面保留');}
+function syncMasterAiButtons(){const red=!!(homeAiMask&1),black=!!(homeAiMask&2);$('aiRedBtn').classList.toggle('selected',red);$('aiBlackBtn').classList.toggle('selected',black);$('aiRedBtn').setAttribute('aria-pressed',String(red));$('aiBlackBtn').setAttribute('aria-pressed',String(black));}
+function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();homeAiMask^=(1<<(color-1));store.set('homeAiMask',homeAiMask);aiMask=homeAiMask;mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;if(typeof AppState!=='undefined')AppState.dispatch('SET_AI_MASK',{mask:aiMask});if(researchMode.active&&researchMode.phase!=='editing')researchMode.phase=aiMask?'play':'analysis';SessionState.commit({mode,campaign,aiSide,aiMask,researchMode});syncMasterAiButtons();refresh();toast(aiMask===3?'大师 AI 对战大师 AI':aiMask===1?'大师 AI 执红；黑方由你执棋':aiMask===2?'大师 AI 执黑；红方由你执棋':'已切换为本地双人；当前局面保留');}
 function chooseColor(then) {
   choices('选择先后手', [['执红(先手)', board.bottomColor === 1], ['执黑(后手)', board.bottomColor === 2]], i => {
     board.bottomColor = i + 1;
@@ -1033,9 +1033,9 @@ function boot() {
   applyTheme();
   applyMusic();
   const requestedView = new URLSearchParams(location.search).get('view') || document.body.dataset.page || 'analysis';
+  homeAiMask=Number.isFinite(Number(store.get('homeAiMask',aiMask)))?(Math.trunc(Number(store.get('homeAiMask',aiMask)))&3):0;
   if(requestedView==='analysis'||requestedView==='editor'){
-    const savedHomeMask=store.get('homeAiMask',aiMask);
-    aiMask=Number.isFinite(Number(savedHomeMask))?(Math.trunc(Number(savedHomeMask))&3):0;
+    aiMask=homeAiMask;
     mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;
     SessionState.commit({mode,campaign,aiMask,aiSide});
   }
