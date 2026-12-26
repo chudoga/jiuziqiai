@@ -616,7 +616,7 @@ function chooseTime() {
 
 
 function setActivePage(name){for(const [key,id] of [['analysis','analysisPanelBtn'],['play','modeBtn'],['puzzles','puzzleBtn']]){const button=$(id);if(button)button.classList.toggle('active',key===name);}}
-function hasUnfinishedPlayGame(){return !!(gamePageActive&&board.game&&board.game.steps()>0&&!board.game.over());}
+function hasUnfinishedPlayGame(){return !!(board&&board.game&&puzzle<0&&!board.editorMode&&!mainLineSave&&board.game.steps()>0&&!board.game.over());}
 function openPlayPage(){
   setActivePage('play');
   $('playPage').hidden=false;
@@ -769,7 +769,7 @@ function boot() {
   $('layoutResetBtn').onclick=()=>{store.set('boardAlign','center');store.set('showChart',true);store.set('showEngine',true);store.set('showNotation',true);applyLayoutSettings();};
   document.querySelectorAll('[data-board-align]').forEach(btn=>btn.onclick=()=>{store.set('boardAlign',btn.dataset.boardAlign);applyLayoutSettings();});
   $('layoutEngineToggle').onclick=()=>togglePanel('showEngine');$('layoutChartToggle').onclick=()=>togglePanel('showChart');$('layoutNotationToggle').onclick=()=>togglePanel('showNotation');
-  applyLayoutSettings();$('analysisPanelBtn').dataset.icon='▤';$('modeBtn').dataset.icon='⚖';$('puzzleBtn').dataset.icon='▦';$('pendingBtn').dataset.icon='☰';$('settingsBtn').dataset.icon='⚙';$('playKindAI').onclick=()=>selectPlayKind('ai');$('playKindLocal').onclick=()=>selectPlayKind('local');document.querySelectorAll('[data-level]').forEach(b=>{b.classList.toggle('selected',Number(b.dataset.level)===playDifficulty);b.onclick=()=>{playDifficulty=Number(b.dataset.level);document.querySelectorAll('[data-level]').forEach(x=>x.classList.toggle('selected',x===b));};});document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{playColor=b.dataset.color;document.querySelectorAll('[data-color]').forEach(x=>x.classList.toggle('selected',x===b));});$('playStartBtn').onclick=startPlayGame;$('playResumeBtn').onclick=resumePlayGame;$('playSetupBack').onclick=returnHomeFromPlay;$('playBackBtn').onclick=returnHomeFromPlay;$('playOptionsBtn').onclick=showPlayOptions;$('playUndoBtn').onclick=undo;$('playHintBtn').onclick=hint;$('playResignBtn').onclick=resign;$('playNotationToggle').onclick=()=>{playNotationVisible=!playNotationVisible;$('playNotationPanel').hidden=!playNotationVisible;$('playNotationToggle').textContent=playNotationVisible?'隐藏':'显示';};
+  applyLayoutSettings();$('analysisPanelBtn').dataset.icon='▤';$('modeBtn').dataset.icon='⚖';$('puzzleBtn').dataset.icon='▦';$('pendingBtn').dataset.icon='☰';$('settingsBtn').dataset.icon='⚙';$('playKindAI').onclick=()=>selectPlayKind('ai');$('playKindLocal').onclick=()=>selectPlayKind('local');document.querySelectorAll('[data-level]').forEach(b=>{b.classList.toggle('selected',Number(b.dataset.level)===playDifficulty);b.setAttribute('aria-pressed',String(Number(b.dataset.level)===playDifficulty));b.onclick=()=>{playDifficulty=Math.max(1,Math.min(5,Number(b.dataset.level)||5));store.set('playDifficulty',playDifficulty);document.querySelectorAll('[data-level]').forEach(x=>{const selected=x===b;x.classList.toggle('selected',selected);x.setAttribute('aria-pressed',String(selected));});};});document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{playColor=b.dataset.color;document.querySelectorAll('[data-color]').forEach(x=>x.classList.toggle('selected',x===b));});$('playStartBtn').onclick=startPlayGame;$('playResumeBtn').onclick=resumePlayGame;$('playSetupBack').onclick=returnHomeFromPlay;$('playBackBtn').onclick=returnHomeFromPlay;$('playOptionsBtn').onclick=showPlayOptions;$('playUndoBtn').onclick=undo;$('playHintBtn').onclick=hint;$('playResignBtn').onclick=resign;$('playNotationToggle').onclick=()=>{playNotationVisible=!playNotationVisible;$('playNotationPanel').hidden=!playNotationVisible;$('playNotationToggle').textContent=playNotationVisible?'隐藏':'显示';};
 
   document.addEventListener('keydown', e => {
     if (document.querySelector('.veil') || editorWindowOpen && e.key!=='Escape' || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
@@ -822,9 +822,10 @@ function boot() {
   applyTheme();
   applyMusic();
   const requestedView = new URLSearchParams(location.search).get('view') || document.body.dataset.page || 'analysis';
+  playDifficulty=Math.max(1,Math.min(5,Number(store.get('playDifficulty',5))||5));
   if (requestedView === 'play') {
-    // Resume only a genuinely saved game; otherwise show the setup and difficulty selector.
-    gamePageActive = !!(gamePageActive && board.game && board.game.steps() > 0);
+    // A saved unfinished game is detected from the game state, not the page-navigation flag.
+    gamePageActive = !!(board.game && board.game.steps() > 0 && !board.game.over());
     puzzle = -1;
     toggleLiveAnalyze(false);
     openPlayPage();
