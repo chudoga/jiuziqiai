@@ -155,8 +155,9 @@ function tick() {
 function side(color) {
   const s = color === 1 ? '红方' : '黑方';
   if (puzzle >= 0) return s + (color === 1 ? '(你)' : '(守方)');
+  const difficulty = LEVELS[Math.max(0, Math.min(4, Number(mode) - 1))] || '大师';
   if (aiMask === 3) return s + '(大师)';
-  if (aiMask) return color === aiSide ? s + '(大师)' : s + '(你)';
+  if (aiMask) return color === aiSide ? s + '(' + difficulty + ')' : s + '(你)';
   return s;
 }
 
