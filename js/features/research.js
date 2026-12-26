@@ -32,7 +32,8 @@ function applyCompleteSave(data) {
     branchOriginStep:Number.isInteger(data.branchOriginStep)?data.branchOriginStep:-1,
     researchMode:nextResearch,gamePageActive:!!data.gamePageActive&&document.body.dataset.page==='play',editorWindowOpen:false});
   researchMode=nextResearch;board.bottomColor=Number(data.bottomColor)===2?2:1;store.set('bottom',board.bottomColor);
-  board.lastMove=Number.isInteger(data.lastMove)?data.lastMove:-1;reset();
+  reset();
+  board.lastMove=Number.isInteger(data.lastMove)?data.lastMove:-1;
   mainLineSave=restoredMain;branchReturnSnapshot=restoredBranch||restoredMain;
   activeStep=Number.isInteger(data.activeStep)?data.activeStep:-1;
   branchOriginStep=Number.isInteger(data.branchOriginStep)?data.branchOriginStep:-1;

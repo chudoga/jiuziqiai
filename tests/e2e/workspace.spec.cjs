@@ -1,7 +1,11 @@
 const {test,expect}=require('@playwright/test');
+async function waitWorkspaceReady(page){
+  await page.waitForFunction(()=>typeof board!=='undefined'&&!!board&&!!board.game&&typeof board.layout==='function',{},{timeout:20000});
+}
 async function openWorkspace(page,path){
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(path);
   await expect(page.locator('#leftNav')).toBeVisible();await expect(page.locator('#board')).toBeVisible();
+  await waitWorkspaceReady(page);
   await page.waitForFunction(()=>{const c=document.querySelector('#board');return c&&c.width>0&&c.height>0&&c.getBoundingClientRect().width>0&&c.getBoundingClientRect().height>0;});
   return errors;
 }
@@ -9,12 +13,24 @@ async function clickBoardPoint(page,index){
   const point=await page.evaluate(i=>{board.layout();return{x:board.x(i),y:board.y(i)};},index);
   await page.locator('#board').click({position:point});
 }
+async function closeAllDialogs(page){
+  for(let i=0;i<6;i++){
+    const veil=page.locator('.veil').last();
+    if(await veil.count()===0)break;
+    const close=veil.getByRole('button',{name:'关闭'});
+    if(await close.count())await close.click();
+    else{
+      const cancel=veil.getByRole('button',{name:'取消'});
+      if(await cancel.count())await cancel.click();else break;
+    }
+  }
+}
 async function openMenu(page){await page.locator('#pendingBtn').click();return page.locator('.veil').last();}
 
 test('analysis defaults off and play navigation retains the navigation rail',async({page})=>{
   const errors=await openWorkspace(page,'/analysis.html');
   await expect(page.locator('#analysisModeBtn')).toHaveAttribute('aria-pressed','false');
-  await page.locator('#modeBtn').click();await expect(page).toHaveURL(/\/play\.html$/);
+  await page.locator('#modeBtn').click();await expect(page).toHaveURL(/\/play\.html$/);await waitWorkspaceReady(page);
   await expect(page.locator('#leftNav')).toBeVisible();await expect(page.locator('#playSetup')).toBeVisible();
   await expect(page.locator('[data-level]')).toHaveCount(5);
   await page.locator('#playKindLocal').click();await expect(page.locator('#localSetupOptions')).toBeVisible();
@@ -23,7 +39,8 @@ test('analysis defaults off and play navigation retains the navigation rail',asy
 
 test('puzzle page renders unique position previews and starts a chosen puzzle',async({page})=>{
   const errors=await openWorkspace(page,'/puzzles.html');
-  const previews=page.locator('#puzzleCards canvas.puzzle-preview');expect(await previews.count()).toBeGreaterThan(1);
+  await page.waitForFunction(()=>document.querySelectorAll('#puzzleCards canvas.puzzle-preview').length>1);
+  const previews=page.locator('#puzzleCards canvas.puzzle-preview');
   const images=await previews.evaluateAll(nodes=>nodes.slice(0,6).map(n=>n.toDataURL()));
   expect(new Set(images).size).toBeGreaterThan(1);
   await page.locator('#puzzleCards .puzzle-card button').first().click();
@@ -37,7 +54,7 @@ test('editor alternates red and black placements and completes a legal setup',as
   await expect(page.locator('#editorPanel')).toBeVisible();
   await clickBoardPoint(page,0);await clickBoardPoint(page,8);
   await expect.poll(()=>page.evaluate(()=>[board.game.count(1),board.game.count(2)])).toEqual([1,1]);
-  await page.locator('#edComplete').click();await expect(page).toHaveURL(/\/analysis\.html$/);
+  await page.locator('#edComplete').click();await expect(page).toHaveURL(/\/analysis\.html$/);await waitWorkspaceReady(page);
   await expect.poll(()=>page.evaluate(()=>[board.game.count(1),board.game.count(2)])).toEqual([1,1]);
   expect(errors).toEqual([]);
 });
@@ -56,10 +73,11 @@ test('local play supports moves, notation, undo, return and resume',async({page}
   await expect(page.locator('#moveTable .move-cell')).toHaveCount(2);
   await page.locator('#playUndoBtn').click();await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(1);
   await expect.poll(()=>page.evaluate(()=>board.game.count(2))).toBe(0);
-  await page.locator('#playBackBtn').click();await expect(page).toHaveURL(/\/analysis\.html$/);
-  await page.locator('#modeBtn').click();await expect(page.locator('#playResumeBtn')).toBeVisible();
-  await page.locator('#playResumeBtn').click();await expect(page.locator('#playGame')).toBeVisible();
-  await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(1);expect(errors).toEqual([]);
+  await page.locator('#playBackBtn').click();await expect(page).toHaveURL(/\/analysis\.html$/);await waitWorkspaceReady(page);
+  await page.locator('#modeBtn').click();await expect(page).toHaveURL(/\/play\.html$/);await waitWorkspaceReady(page);
+  await expect(page.locator('#playResumeBtn')).toBeVisible();await page.locator('#playResumeBtn').click();
+  await expect(page.locator('#playGame')).toBeVisible();await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(1);
+  expect(errors).toEqual([]);
 });
 
 test('AI returns a legal response to a human opening move',async({page})=>{
@@ -87,10 +105,11 @@ test('research archive and branches are reachable and restore a complete board s
   await page.locator('.veil').last().getByRole('button',{name:'保存当前局'}).click();
   await page.locator('.veil').last().locator('input').fill('E2E研究存档');
   await page.locator('.veil').last().getByRole('button',{name:'保存'}).click();
+  await closeAllDialogs(page);
   await expect.poll(()=>page.evaluate(()=>store.get('researchArchives',[]).length)).toBe(1);
   menu=await openMenu(page);await menu.getByRole('button',{name:'保存研究分支'}).click();
   await page.locator('.veil').last().locator('input').fill('E2E研究分支');
-  await page.locator('.veil').last().getByRole('button',{name:'保存分支'}).click();
+  await page.locator('.veil').last().getByRole('button',{name:'保存分支'}).click();await closeAllDialogs(page);
   await expect.poll(()=>page.evaluate(()=>store.get('researchBranches',[]).length)).toBe(1);
   await page.evaluate(()=>board.play(16,false));await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(3);
   menu=await openMenu(page);await menu.getByRole('button',{name:'研究分支管理'}).click();
