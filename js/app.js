@@ -408,7 +408,7 @@ function think() {
   if (puzzle >= 0) {
     const job = { type: 'puzzle', kind: 'defend', ...masks(), left: PUZZLES[puzzle][2] - g.turnsBy(1) };
     worker = compute(job, m => {
-      if (gen !== generation) return;
+      if (gen !== generation || found == null) return;
       after(() => {
         if (removing) removeByAi(-1);
         else if (m >= 0) moveByAi({ from: moveFrom(m), to: moveTo(m), remove: moveRemoved(m) });
@@ -598,7 +598,7 @@ function offerDraw() {
     const gen = generation;
     toast(LEVELS[mode - 1] + '正在分析局面…');
     compute({ type: 'eval', save: g.serialize(), depth: 12, millis: 1000 }, r => {
-      if (gen !== generation || g !== board.game || g.over()) return;
+      if (gen !== generation || g !== board.game || g.over() || !r) return;
       if (-r.score > 60) toast(LEVELS[mode - 1] + '认为自己占优,不同意和棋');
       else confirmBox(LEVELS[mode - 1] + '同意和棋,确定结束本局吗?', agree);
     });
