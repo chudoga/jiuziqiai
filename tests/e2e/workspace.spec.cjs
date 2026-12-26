@@ -326,7 +326,7 @@ test('home engine color selections stay isolated from play mode and survive retu
   await page.locator('#aiRedBtn').click();
   await expect(page.locator('#aiRedBtn')).toHaveAttribute('aria-pressed','true');
   await page.locator('#modeBtn').click();await expect(page).toHaveURL(/play\\.html$/);await waitWorkspaceReady(page);
-  await page.locator('#playKindAI').click();await page.locator('[data-color="black"]').click();await page.locator('#playStartBtn').click();
+  await page.locator('#playKindAI').click();await page.locator('[data-color="red"]').click();await page.locator('#playStartBtn').click();
   await expect(page.locator('#playGame')).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>aiMask)).toBe(1);
   await page.goto('/analysis.html');await waitWorkspaceReady(page);
