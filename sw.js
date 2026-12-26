@@ -1,4 +1,4 @@
-const CACHE = 'jiuziqi-pwa-play-hint-1.11';
+const CACHE = 'jiuziqi-pwa-play-hint-1.12';
 
 const SHELL = [
   './',
