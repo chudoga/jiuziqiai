@@ -4,6 +4,12 @@ function setEvalBar(red) {
 }
 
 function updateBar() {
+  if (gamePageActive) {
+    if (evalWorker) evalWorker.cancel();
+    evalWorker = null;
+    evalKey = '';
+    return;
+  }
   const g = board.game, show = store.get('bar') && puzzle < 0;
   $('bar').hidden = !show;
   if (!show) return;
