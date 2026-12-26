@@ -1,0 +1,1 @@
+import{aC as s,S as a,T as c,Y as o}from"shared-fQC-rvCI.js";const r={},t={class:"record-viewed-tag"};function n(e,_){return a(),c("span",t,o(e.$t("records.viewed")),1)}const i=s(r,[["render",n],["__scopeId","data-v-7f71328f"]]);export{i as V};
