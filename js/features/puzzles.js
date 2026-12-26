@@ -156,6 +156,7 @@ function startPuzzle(index,resumeSaved=false) {
   board.bottomColor = 1;
   store.set('lastPuzzle',index);
   reset();
+  if(restored){const saved=store.get('puzzleSession',{});board.lastMove=Number.isInteger(saved.lastMove)?saved.lastMove:-1;}
   refresh();
 }
 

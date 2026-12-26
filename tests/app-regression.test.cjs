@@ -103,3 +103,23 @@ test('new-game state action does not reset AI control selections',()=>{
   assert.ok(app.includes("AppState.dispatch('NEW_GAME')"));
   assert.ok(app.includes("AppState.dispatch('SET_AI_MASK'"));
 });
+
+test('puzzle page preserves the last analysis workspace and uses a separate resumable session',()=>{
+ const app=read('js/app.js'),puzzles=read('js/features/puzzles.js');
+ assert.ok(app.includes('if(puzzle>=0){savePuzzleSession();return;}'));
+ assert.ok(app.includes("if (puzzle >= 0) { savePuzzleSession(); return; }"));
+ assert.ok(puzzles.includes("store.set('puzzleSession'"));
+ assert.ok(puzzles.includes('function resumePuzzleSession()'));
+});
+test('puzzle failure and hint usage are recorded separately from solved progress',()=>{
+ const app=read('js/app.js'),puzzles=read('js/features/puzzles.js');
+ assert.ok(app.includes('recordPuzzleFailure(puzzle)'));
+ assert.ok(app.includes('recordPuzzleHint(puzzle)'));
+ assert.ok(puzzles.includes("'puzzleWrong' + index"));
+ assert.ok(puzzles.includes("'puzzleHints' + index"));
+});
+test('research complete-save metadata identifies the current 1.17 version',()=>{
+ const research=read('js/features/research.js');
+ assert.ok(research.includes("appVersion:'1.17.0'"));
+ assert.ok(research.includes('jiuziqi-1.17.0-save-'));
+});
