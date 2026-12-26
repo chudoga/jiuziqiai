@@ -27,7 +27,9 @@ class Board {
       canvas.addEventListener('pointerdown', e => this.down(e));
       canvas.addEventListener('pointermove', e => this.move(e));
       canvas.addEventListener('pointerup', e => this.up(e));
-      canvas.addEventListener('pointercancel', () => this.cancelDrag());
+      canvas.addEventListener('pointercancel', e => this.cancelDrag(e.pointerId));
+      canvas.addEventListener('lostpointercapture', e => this.cancelDrag(e.pointerId));
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
       canvas.addEventListener('pointerleave', () => { this.hoverPoint = -1; this.invalidate(); });
     }
     if (window.ResizeObserver) {
@@ -298,7 +300,17 @@ class Board {
     const i = this.pointAt(px, py);
     return i >= 0 && game.board[i] === game.turn ? i : NONE;
   }
-  cancelDrag() { this.dragging = false; this.pressed = false; this.source = NONE; this.invalidate(); }
+  cancelDrag(pointerId) {
+    // A secondary touch may be cancelled while the primary pointer is still active.
+    if (pointerId != null && this.pressed && pointerId !== this.pointer) return false;
+    this.dragging = false;
+    this.pressed = false;
+    this.pointer = null;
+    this.pointerType = null;
+    this.source = NONE;
+    this.invalidate();
+    return true;
+  }
   where(e) { const r = this.canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   down(e) {
     if (e.button > 0 || this.pressed) return;
@@ -307,9 +319,11 @@ class Board {
     if(this.editorMode){const trayColor=this.traySlotAt(px,py);if(trayColor&&this.onEditorTrayTap){this.onEditorTrayTap(trayColor);return;}const pt=this.pointAt(px,py);if(pt>=0&&this.onEditorTap)this.onEditorTap(pt);return;}
     if(this.returning)return;
     if (this.locked || this.game.over()) return;
-    this.pressed = true; this.pointer = e.pointerId;
+    this.pressed = true; this.pointer = e.pointerId; this.pointerType = e.pointerType || 'mouse';
     this.downX = px; this.downY = py; this.dragging = false;
+    this.dragThreshold = Math.max(8, this.cell * (this.pointerType === 'touch' ? .16 : .1));
     this.source = this.dragSource(px, py);
+    if (e.cancelable) e.preventDefault();
     try { this.canvas.setPointerCapture(e.pointerId); } catch (x) {}
   }
   move(e) {
@@ -322,7 +336,8 @@ class Board {
       this.invalidate();
     }
     if (!this.pressed || e.pointerId !== this.pointer) return;
-    if (this.source !== NONE && !this.dragging && Math.hypot(px - this.downX, py - this.downY) > 8) {
+    if (e.cancelable) e.preventDefault();
+    if (this.source !== NONE && !this.dragging && Math.hypot(px - this.downX, py - this.downY) > (this.dragThreshold || 8)) {
       this.dragging = true;
       if (this.source >= 0) this.game.selected = this.source;
     }
@@ -330,6 +345,7 @@ class Board {
   }
   up(e) {
     if (!this.pressed || e.pointerId !== this.pointer) return;
+    if (e.cancelable) e.preventDefault();
     const [px, py] = this.where(e), was = this.dragging;
     this.cancelDrag();
     if (this.locked || this.game.over()) return;
