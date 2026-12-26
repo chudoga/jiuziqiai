@@ -328,3 +328,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #playGame #playNotationPanel{display:flex!important}
 #playGame #playNotationSlot{display:block!important;flex:1 1 auto!important;min-height:80px!important}
 #playGame #playNotationSlot #notationSection{display:flex!important;visibility:visible!important}
+
+
+/* v1.16.5: dialogs must appear above full-screen workspaces; keep puzzle navigation visible. */
+.veil{z-index:300!important}
+#puzzlePage{left:64px!important;right:0!important;width:auto!important;z-index:180!important}
+#leftNav{position:relative!important;z-index:220!important}
+@media(max-width:900px){#puzzlePage{left:54px!important}}
+@media(max-width:580px){#puzzlePage{left:44px!important}}
+@media(max-width:420px){#puzzlePage{left:38px!important}}
