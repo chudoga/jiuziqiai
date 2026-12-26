@@ -16,7 +16,7 @@ const SessionState = {
     if (has('aiMask')) {
       const value=Number(patch.aiMask); aiMask=Number.isFinite(value)?(Math.trunc(value)&3):0;
       aiSide=aiMask===1?1:aiMask===2?2:0;
-    } else if (has('aiSide')) { const value=Number(patch.aiSide); aiSide=value===1||value===2?value:0; }
+    } else if (has('aiSide')) { const value=Number(patch.aiSide); aiSide=value===1||value===2?value:0; aiMask=aiSide ? (1 << (aiSide-1)) : 0; }
     if (has('activeStep')) activeStep=Number.isInteger(patch.activeStep)?Math.max(-1,patch.activeStep):-1;
     if (has('branchOriginStep')) branchOriginStep=Number.isInteger(patch.branchOriginStep)?Math.max(-1,patch.branchOriginStep):-1;
     if (has('mainLineSave')) {

@@ -47,3 +47,10 @@ test('Multi-PV failures clear stale cards, arrows and reset the retry key',()=>{
   assert.ok(analysis.includes("$('pvList').innerHTML=''"));
   assert.ok(analysis.includes('分析失败'));
 });
+
+test('complete-save import validates branch references and board metadata before applying state',()=>{
+  assert.ok(research.includes("nextLastMove=integerField(data.lastMove,-1,-1,23"));
+  assert.ok(research.includes("当前棋谱定位与主线记录不匹配"));
+  assert.ok(research.includes("研究主线锚点与主线记录不匹配"));
+  assert.ok(research.indexOf('const restored=Game.deserialize(data.game)')<research.indexOf('stopAi();if(editorWindowOpen)toggleEditor(false)'));
+});

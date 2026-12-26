@@ -15,30 +15,55 @@ function currentCompleteSave() {
 }
 function applyCompleteSave(data) {
   if(!data||typeof data!=='object'||data.format!=='jiuziqi-complete-save'||![1,2,3,4].includes(Number(data.formatVersion))||typeof data.game!=='string')throw new Error('完整存档格式或版本不受支持');
+
+  // Validate every serialized game and every cross-reference before touching
+  // the live session. A malformed import must never leave a half-restored game.
   const restored=Game.deserialize(data.game);
   let restoredMain=null,restoredBranch=null;
-  if(typeof data.mainLineSave==='string'&&data.mainLineSave){Game.deserialize(data.mainLineSave);restoredMain=data.mainLineSave;}
-  if(typeof data.branchReturnSnapshot==='string'&&data.branchReturnSnapshot){Game.deserialize(data.branchReturnSnapshot);restoredBranch=data.branchReturnSnapshot;}
-  const nextMode=Number.isInteger(Number(data.mode))?Math.max(0,Math.min(MODES.length-1,Number(data.mode))):0;
-  const nextMask=Number.isFinite(Number(data.aiMask))?(Math.trunc(Number(data.aiMask))&3):0;
-  const nextPuzzle=Number.isInteger(data.puzzle)&&data.puzzle>=0&&data.puzzle<PUZZLES.length?data.puzzle:-1;
+  if(typeof data.mainLineSave==='string'&&data.mainLineSave)restoredMain=Game.deserialize(data.mainLineSave);
+  if(typeof data.branchReturnSnapshot==='string'&&data.branchReturnSnapshot)restoredBranch=Game.deserialize(data.branchReturnSnapshot);
+
+  const integerField=(value,fallback,min,max,label)=>{
+    if(value===undefined||value===null)return fallback;
+    const n=Number(value);
+    if(!Number.isInteger(n)||n<min||n>max)throw new Error(label+'超出有效范围');
+    return n;
+  };
+  const nextMode=integerField(data.mode,0,0,MODES.length-1,'对弈模式');
+  const nextMask=integerField(data.aiMask,0,0,3,'引擎执子设置');
+  const nextPuzzle=integerField(data.puzzle,-1,-1,PUZZLES.length-1,'题目编号');
+  const nextLastMove=integerField(data.lastMove,-1,-1,23,'最后一步位置');
+  const nextBottomColor=integerField(data.bottomColor,1,1,2,'棋盘方向');
+  const nextActiveStep=integerField(data.activeStep,-1,-1,10000,'当前棋谱步数');
+  const nextBranchOrigin=integerField(data.branchOriginStep,-1,-1,10000,'研究主线锚点');
+  if(nextActiveStep>=0&&(!restoredMain||nextActiveStep>restoredMain.steps()))throw new Error('当前棋谱定位与主线记录不匹配');
+  if(nextBranchOrigin>=0&&(!restoredMain||nextBranchOrigin>restoredMain.steps()))throw new Error('研究主线锚点与主线记录不匹配');
+  const nextPlayMillis=data.playMillis===undefined?0:Number(data.playMillis);
+  if(!Number.isFinite(nextPlayMillis)||nextPlayMillis<0||nextPlayMillis>604800000)throw new Error('对局计时数据无效');
+  let nextClock=[0,0,0];
+  if(Array.isArray(data.clock)){
+    if(data.clock.length<3||data.clock.slice(0,3).some(v=>!Number.isFinite(Number(v))||Number(v)<0||Number(v)>604800))throw new Error('棋钟数据无效');
+    nextClock=data.clock.slice(0,3).map(Number);
+  }
   const request=data.researchMode;
   const nextResearch=request&&request.active&&['editing','analysis','play'].includes(request.phase)?{active:true,phase:request.phase==='editing'?'analysis':request.phase}:{active:false,phase:'inactive'};
+
   stopAi();if(editorWindowOpen)toggleEditor(false);
   board.game=restored;board.editorMode=false;$('editorPanel').hidden=true;editorWindowOpen=false;$('editorVeil').hidden=true;
   SessionState.commit({mode:nextMode,campaign:!!data.campaign&&nextMode>0,puzzle:nextPuzzle,
     aiMask:nextMask,aiSide:nextMask===1?1:nextMask===2?2:0,
-    activeStep:Number.isInteger(data.activeStep)?data.activeStep:-1,mainLineSave:restoredMain,
-    branchOriginStep:Number.isInteger(data.branchOriginStep)?data.branchOriginStep:-1,
-    researchMode:nextResearch,gamePageActive:!!data.gamePageActive&&document.body.dataset.page==='play',editorWindowOpen:false});
-  researchMode=nextResearch;board.bottomColor=Number(data.bottomColor)===2?2:1;store.set('bottom',board.bottomColor);
+    activeStep:nextActiveStep,mainLineSave:restoredMain?data.mainLineSave:null,
+    branchOriginStep:nextBranchOrigin,researchMode:nextResearch,
+    gamePageActive:!!data.gamePageActive&&document.body.dataset.page==='play',editorWindowOpen:false});
+  researchMode=nextResearch;board.bottomColor=nextBottomColor;store.set('bottom',board.bottomColor);
   reset();
-  board.lastMove=Number.isInteger(data.lastMove)?data.lastMove:-1;
-  mainLineSave=restoredMain;branchReturnSnapshot=restoredBranch||restoredMain;
-  activeStep=Number.isInteger(data.activeStep)?data.activeStep:-1;
-  branchOriginStep=Number.isInteger(data.branchOriginStep)?data.branchOriginStep:-1;
-  playMillis=Number.isFinite(data.playMillis)&&data.playMillis>=0?data.playMillis:0;
-  clock=Array.isArray(data.clock)&&data.clock.length>=3?data.clock.slice(0,3).map(v=>Math.max(0,Number(v)||0)):[0,0,0];
+  board.lastMove=nextLastMove;
+  mainLineSave=restoredMain?data.mainLineSave:null;
+  branchReturnSnapshot=restoredBranch?data.branchReturnSnapshot:mainLineSave;
+  activeStep=nextActiveStep;
+  branchOriginStep=nextBranchOrigin;
+  playMillis=nextPlayMillis;
+  clock=nextClock;
   assisted=!!data.assisted;recorded=!!data.recorded;announced=restored.over();
   if(researchMode.active)syncResearchInputs();updateResearchDisplay();refresh();saveWorkspaceState();
 }
