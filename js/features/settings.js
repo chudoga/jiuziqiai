@@ -132,6 +132,14 @@ function settings() {
 
 function decorateButton(button){
   if(button.dataset.iconDone==='1')return;
+  if(button.id==='playBackBtn'){
+    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"></path></svg>';
+    button.dataset.iconDone='1';
+    button.removeAttribute('data-icon');
+    button.title='返回主页';
+    button.setAttribute('aria-label','返回主页');
+    return;
+  }
   const label=(button.textContent||'').trim(),key=button.id+' '+label;
   const rules=[
     [/undo|悔棋/,'↶','撤销上一步棋'],[/hint|提示/,'✦','获取当前局面的走棋提示'],[/restart|新局|重开/,'⟳','结束当前对局并开始新局'],[/drawerToggle|面板/,'▤','展开或收起侧边面板'],[/menu|菜单/,'☰','打开更多功能菜单'],

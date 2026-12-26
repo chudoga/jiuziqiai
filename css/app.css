@@ -414,3 +414,23 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 /* Standard stroked chevron icon for the play-page back button. */
 #playGame>.play-game-header>#playBackBtn>svg{display:block!important;width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:2.4!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important}
+
+
+/* Minimal icon-only back control. Keep its offset clear of the persistent left rail. */
+#playGame>.play-game-header>#playBackBtn{
+  display:grid!important;place-items:center!important;
+  width:40px!important;height:40px!important;min-width:40px!important;
+  padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  color:var(--text)!important;font-size:0!important;
+  appearance:none!important;-webkit-appearance:none!important;
+}
+#playGame>.play-game-header>#playBackBtn::before,
+#playGame>.play-game-header>#playBackBtn::after{content:none!important;display:none!important}
+#playGame>.play-game-header>#playBackBtn>svg{
+  display:block!important;width:23px!important;height:23px!important;
+  fill:none!important;stroke:currentColor!important;stroke-width:2.4!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important;
+}
+#playGame>.play-game-header>#playBackBtn:hover{background:transparent!important;opacity:.72}
+#playGame>.play-game-header>#playBackBtn:active{transform:scale(.94)!important}

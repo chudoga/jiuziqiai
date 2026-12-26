@@ -926,6 +926,11 @@ function boot() {
     $('chartSection').hidden = true;
     openPuzzlePage();
   } else {
+    // A saved puzzle challenge belongs to the puzzle workspace, never the analysis home.
+    // Without this reset, aiColor() treats the next black turn as the puzzle defender,
+    // causing the home board to move automatically while the AI-side buttons are off.
+    puzzle = -1;
+    SessionState.commit({ puzzle: -1, gamePageActive: false });
     gamePageActive = false;
     $('analysisSide').hidden = false;
     $('pane-engine').hidden = false;

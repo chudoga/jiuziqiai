@@ -54,3 +54,29 @@ test('complete-save import validates branch references and board metadata before
   assert.ok(research.includes("研究主线锚点与主线记录不匹配"));
   assert.ok(research.indexOf('const restored=Game.deserialize(data.game)')<research.indexOf('stopAi();if(editorWindowOpen)toggleEditor(false)'));
 });
+
+
+test('home new-game action preserves engine-side selection',()=>{
+  const puzzles=read('js/features/puzzles.js');
+  const start=puzzles.indexOf('function askRestart');
+  const body=puzzles.slice(start);
+  assert.ok(body.includes("confirmBox('确定开始新局吗？',restart)"));
+  assert.equal(body.includes('aiMask:0'),false);
+  assert.equal(body.includes('syncMasterAiButtons();'),false);
+});
+test('analysis workspace clears a saved puzzle mode before the home refresh',()=>{
+  const marker=app.indexOf("const requestedView");
+  const analysisBranch=app.slice(app.indexOf("} else {",app.indexOf("requestedView === 'puzzles'",marker)));
+  assert.ok(analysisBranch.indexOf('puzzle = -1;')>=0);
+  assert.ok(analysisBranch.indexOf('SessionState.commit({ puzzle: -1, gamePageActive: false });')>=0);
+  assert.ok(analysisBranch.indexOf('puzzle = -1;')<analysisBranch.indexOf('refresh();'));
+});
+test('play back button uses one simple stroked chevron without extra decoration',()=>{
+  assert.ok(settings.includes("button.id==='playBackBtn'"));
+  assert.ok(settings.includes('<path d="M14.5 5.5 8 12l6.5 6.5"></path>'));
+  assert.ok(settings.includes("button.removeAttribute('data-icon')"));
+  const css=read('css/app.css');
+  assert.ok(css.includes('stroke-linecap:round!important'));
+  assert.ok(css.includes('#playGame>.play-game-header>#playBackBtn::before'));
+  assert.ok(css.includes('content:none!important;display:none!important'));
+});
