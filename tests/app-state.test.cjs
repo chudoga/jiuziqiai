@@ -43,3 +43,23 @@ test('state subscribers receive immutable snapshots and can unsubscribe',()=>{
  state.dispatch('SET_AI_MASK',{mask:1});assert.equal(state.getState().control.aiMask,1);
  off();state.dispatch('SET_AI_MASK',{mask:2});assert.equal(calls,1);
 });
+
+test('new games advance a stable session identifier for engine task isolation',()=>{
+ const state=create();state.dispatch('NEW_GAME');state.dispatch('NEW_GAME');
+ const s=state.getState();assert.equal(s.game.revision,2);assert.equal(s.game.sessionId,2);
+});
+test('engine state records task purpose, session and position then ignores stale completion',()=>{
+ const state=create();
+ state.dispatch('ENGINE_TASK_STARTED',{taskId:11,generation:3,purpose:'live-analysis',sessionId:8,positionKey:'k8'});
+ let s=state.getState();assert.equal(s.engine.status,'running');assert.equal(s.engine.sessionId,8);
+ assert.equal(s.engine.positionKey,'k8');assert.equal(s.engine.purpose,'live-analysis');
+ state.dispatch('ENGINE_TASK_FINISHED',{taskId:10});assert.equal(state.getState().engine.activeTaskId,11);
+ state.dispatch('ENGINE_TASK_FINISHED',{taskId:11,workerReady:true});
+ s=state.getState();assert.equal(s.engine.status,'ready');assert.equal(s.engine.activeTaskId,null);
+});
+test('worker reset invalidates active task metadata and advances generation',()=>{
+ const state=create();state.dispatch('ENGINE_TASK_STARTED',{taskId:2,generation:1,purpose:'ai'});
+ state.dispatch('ENGINE_WORKER_RESET',{generation:2});
+ const s=state.getState();assert.equal(s.engine.generation,2);assert.equal(s.engine.status,'idle');
+ assert.equal(s.engine.activeTaskId,null);assert.equal(s.engine.purpose,null);
+});

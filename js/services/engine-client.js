@@ -14,6 +14,14 @@ let nextTaskOrder = 1;
 let engineGeneration = 0;
 const ENGINE_READY_TIMEOUT = 8000;
 
+function publishEngineAction(action, payload) {
+  if (typeof AppState !== 'undefined') { try { AppState.dispatch(action, payload); } catch (error) {} }
+}
+function finishPublishedTask(task, workerReadyAfter = false) {
+  if (!task || !task.statePublished) return;
+  task.statePublished = false;
+  publishEngineAction('ENGINE_TASK_FINISHED', { taskId: task.id, workerReady: workerReadyAfter });
+}
 function clearTaskTimer(task) {
   if (task && task.timer) {
     clearTimeout(task.timer);
@@ -25,6 +33,7 @@ function resetEngineWorker(reason) {
   const old = engineWorker;
   const rejectPending = rejectEngineReady;
   engineGeneration++;
+  publishEngineAction('ENGINE_WORKER_RESET', { generation: engineGeneration });
   engineWorker = null;
   workerReady = false;
   workerReadyPromise = null;
@@ -103,6 +112,7 @@ function ensureEngineWorker() {
 
       clearTaskTimer(task);
       activeTask = null;
+      finishPublishedTask(task, true);
       try {
         task.done(data.error ? null : data.result, data.error ? new Error(String(data.error)) : null);
       } catch (error) {}
@@ -161,6 +171,9 @@ function pumpEngineQueue() {
   ensureEngineWorker().then(instance => {
     if (activeTask !== task || task.cancelled || engineWorker !== instance) return;
     task.generation = engineGeneration;
+    task.statePublished = true;
+    publishEngineAction('ENGINE_TASK_STARTED', { taskId: task.id, generation: task.generation,
+      purpose: task.context.purpose, sessionId: task.context.sessionId, positionKey: task.context.positionKey });
     task.timer = setTimeout(() => {
       if (activeTask !== task) return;
       activeTask = null;
@@ -198,13 +211,20 @@ function prepareEngine() {
   return ensureEngineWorker().then(() => true);
 }
 
-function compute(job, done, progress) {
+function compute(job, done, progress, context = {}) {
+  const taskContext = context && typeof context === 'object' ? context : {};
   const task = {
     id: nextTaskId++,
     order: nextTaskOrder++,
     job,
     done: typeof done === 'function' ? done : () => {},
     progress,
+    context: {
+      purpose: typeof taskContext.purpose === 'string' ? taskContext.purpose : String(job && job.type || 'engine'),
+      sessionId: typeof taskContext.sessionId === 'string' || Number.isFinite(taskContext.sessionId) ? taskContext.sessionId : null,
+      positionKey: typeof taskContext.positionKey === 'string' ? taskContext.positionKey.slice(0, 4096) : null
+    },
+    statePublished: false,
     priority: taskPriority(job),
     cancelled: false,
     generation: -1,

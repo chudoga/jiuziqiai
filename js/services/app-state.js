@@ -7,14 +7,14 @@
 const AppState = (() => {
   const listeners = new Set();
   const initial = () => ({
-    game: { revision: 0, positionKey: null },
+    game: { revision: 0, sessionId: 0, positionKey: null },
     control: { mode: 0, campaign: false, aiMask: 0, aiSide: 0 },
     workspace: { page: 'analysis', gamePageActive: false, editorWindowOpen: false },
     analysis: { enabled: false, live: false, activeStep: -1 },
     play: { kind: 'ai', difficulty: 5, color: 'random' },
     puzzle: { index: -1 },
     research: { active: false, phase: 'inactive', mainLineSave: null, branchOriginStep: -1 },
-    engine: { generation: 0, activeTaskId: null, purpose: null }
+    engine: { generation: 0, activeTaskId: null, purpose: null, sessionId: null, positionKey: null, status: 'idle' }
   });
   let state = initial();
 
@@ -45,6 +45,9 @@ const AppState = (() => {
       ? Math.max(-1, next.research.branchOriginStep) : -1;
     if (typeof next.research.mainLineSave !== 'string') next.research.mainLineSave = null;
     next.engine.generation = Math.max(0, Number(next.engine.generation) || 0);
+    next.engine.status = ['idle', 'running', 'ready'].includes(next.engine.status) ? next.engine.status : 'idle';
+    if (next.engine.sessionId !== null && typeof next.engine.sessionId !== 'string' && !Number.isFinite(next.engine.sessionId)) next.engine.sessionId = null;
+    if (typeof next.engine.positionKey !== 'string') next.engine.positionKey = null;
     if (!Number.isInteger(next.game.revision) || next.game.revision < 0) next.game.revision = 0;
     return next;
   }
@@ -91,15 +94,20 @@ const AppState = (() => {
       case 'SET_RESEARCH':
         return hydrate({ research: data });
       case 'NEW_GAME':
-        return hydrate({ game: { revision: state.game.revision + 1, positionKey: null } });
+        return hydrate({ game: { revision: state.game.revision + 1, sessionId: state.game.sessionId + 1, positionKey: null } });
       case 'GAME_POSITION_CHANGED':
         return hydrate({ game: { positionKey: typeof data.positionKey === 'string' ? data.positionKey : null } });
+      case 'ENGINE_WORKER_RESET':
+        return hydrate({ engine: { generation: data.generation ?? state.engine.generation + 1,
+          activeTaskId: null, purpose: null, sessionId: null, positionKey: null, status: 'idle' } });
       case 'ENGINE_TASK_STARTED':
         return hydrate({ engine: { activeTaskId: data.taskId ?? null, purpose: data.purpose ?? null,
-          generation: data.generation ?? state.engine.generation } });
+          sessionId: data.sessionId ?? null, positionKey: data.positionKey ?? null,
+          generation: data.generation ?? state.engine.generation, status: 'running' } });
       case 'ENGINE_TASK_FINISHED':
         if (data.taskId !== undefined && data.taskId !== state.engine.activeTaskId) return getState();
-        return hydrate({ engine: { activeTaskId: null, purpose: null } });
+        return hydrate({ engine: { activeTaskId: null, purpose: null, sessionId: null,
+          positionKey: null, status: data.workerReady ? 'ready' : 'idle' } });
       case 'RESET':
         state = initial(); publish(); return getState();
       default:

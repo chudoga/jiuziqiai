@@ -113,3 +113,33 @@ test('task timeout terminates a stuck Worker and retries on a clean instance', a
   assert.equal(recovered, 'eval');
   assert.equal(FakeWorker.instances.length, 2);
 });
+
+test('engine task metadata is published to AppState and cleared after completion', async () => {
+  const actions = [];
+  const { context } = createEngineContext();
+  context.AppState = { dispatch: (action, payload) => actions.push({ action, payload }) };
+  const compute = vm.runInContext('compute', context);
+  const result = await new Promise(resolve => compute(
+    { type: 'multipv' }, resolve, null,
+    { purpose: 'live-analysis', sessionId: 12, positionKey: 'board-key-12' }
+  ));
+  assert.equal(result, 'multipv');
+  const started = actions.find(x => x.action === 'ENGINE_TASK_STARTED');
+  const finished = actions.find(x => x.action === 'ENGINE_TASK_FINISHED');
+  assert.equal(started.payload.purpose, 'live-analysis');
+  assert.equal(started.payload.sessionId, 12);
+  assert.equal(started.payload.positionKey, 'board-key-12');
+  assert.equal(started.payload.taskId, finished.payload.taskId);
+  assert.equal(finished.payload.workerReady, true);
+});
+test('cancelling a running task resets the published engine generation', async () => {
+  const actions = [];
+  const { context } = createEngineContext();
+  context.AppState = { dispatch: (action, payload) => actions.push({ action, payload }) };
+  const compute = vm.runInContext('compute', context);
+  const handle = compute({ type: 'review' }, () => {}, null,
+    { purpose: 'review', sessionId: 4, positionKey: 'review-position' });
+  await wait(10);handle.cancel();
+  assert.ok(actions.some(x => x.action === 'ENGINE_TASK_STARTED'));
+  assert.ok(actions.some(x => x.action === 'ENGINE_WORKER_RESET'));
+});

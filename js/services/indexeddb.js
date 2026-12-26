@@ -7,6 +7,8 @@ window.JiuziqiPersistence = (() => {
   let opening = null;
   let lastError = null;
   let database = null;
+  let writeQueue = Promise.resolve();
+  let pendingWrites = 0;
 
   function open() {
     if (!('indexedDB' in window)) return Promise.resolve(null);
@@ -66,8 +68,9 @@ window.JiuziqiPersistence = (() => {
     return opening;
   }
 
-  async function put(key, value) {
-    try {
+function put(key, value) {
+    pendingWrites++;
+    const write = writeQueue.then(async () => {
       const db = await open();
       if (!db) return false;
       await new Promise((resolve, reject) => {
@@ -79,11 +82,12 @@ window.JiuziqiPersistence = (() => {
       });
       lastError = null;
       return true;
-    } catch (error) {
-      lastError = error;
-      return false;
-    }
+    }).catch(error => { lastError = error; return false; })
+      .finally(() => { pendingWrites = Math.max(0, pendingWrites - 1); });
+    writeQueue = write.catch(() => false);
+    return write;
   }
+  function flush() { return writeQueue.then(() => pendingWrites === 0); }
 
   async function restore(targetStore) {
     try {
@@ -114,9 +118,10 @@ window.JiuziqiPersistence = (() => {
     return {
       available: 'indexedDB' in window,
       opened: !!database,
+      pendingWrites,
       lastError: lastError ? String(lastError.message || lastError) : null
     };
   }
 
-  return { put, restore, diagnostics };
+  return { put, restore, flush, diagnostics };
 })();
