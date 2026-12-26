@@ -85,9 +85,10 @@
 
 ```sh
 npm test
+npm run test:e2e
 ```
 
-测试覆盖规则/FEN/成三与悔棋、Worker 优先级抢占和复用、活动任务取消，以及本次修复的题库回调和摆局校验回归。
+测试覆盖规则/FEN/成三与悔棋、Worker 优先级抢占和复用、状态与存储迁移、对弈流程、题库练习恢复、研究存档、Chromium 桌面、WebKit iPhone/iPad 尺寸，以及 Service Worker 离线缓存。
 
 ## 部署与兼容性
-GitHub Actions 在 Pull Request 和 main 推送时执行自动化测试；只有测试通过后才部署 Pages。真实 iPad Safari、iPhone Safari、Android Chrome 和 Windows 浏览器测试仍需在相应实体设备上完成，CI 不会将模拟测试冒充真实设备验证。
+GitHub Actions 在 Pull Request 和 main 推送时执行 Node 与浏览器自动化测试；只有测试通过后才部署 Pages。自动化包含 iPad 尺寸 WebKit 模拟和 PWA 离线测试。真实 iPad Safari、iPhone Safari、Android Chrome 和 Windows 浏览器测试仍需在相应实体设备上完成，CI 不会将模拟测试冒充真实设备验证。
