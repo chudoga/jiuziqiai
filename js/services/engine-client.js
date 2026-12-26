@@ -130,6 +130,13 @@ function compute(job, done, progress) {
     cancelled: false
   };
   taskQueue.push(task);
+  // A newly requested higher-priority task interrupts lower-priority work.
+  // This avoids making a move or hint wait behind a full-game review.
+  if (activeTask && task.priority > activeTask.priority) {
+    activeTask.cancelled = true;
+    activeTask = null;
+    resetEngineWorker();
+  }
   pumpEngineQueue();
 
   return {
