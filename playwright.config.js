@@ -17,22 +17,22 @@ module.exports = defineConfig({
   projects: [
     {
       name: 'chromium',
-      testMatch: /workspace\.spec\\.cjs/,
+      testMatch: /workspace\.spec\.cjs/,
       use: { ...devices['Desktop Chrome'] }
     },
     {
       name: 'webkit-iphone',
-      testMatch: /workspace\.spec\\.cjs/,
+      testMatch: /workspace\.spec\.cjs/,
       use: { ...devices['iPhone 13'], browserName: 'webkit' }
     },
     {
       name: 'webkit-ipad',
-      testMatch: /workspace\.spec\\.cjs/,
+      testMatch: /workspace\.spec\.cjs/,
       use: { ...devices['iPad Pro 11'], browserName: 'webkit' }
     },
     {
       name: 'pwa-offline',
-      testMatch: /pwa\.spec\\.cjs/,
+      testMatch: /pwa\.spec\.cjs/,
       use: { ...devices['Desktop Chrome'], serviceWorkers: 'allow' }
     }
   ],
