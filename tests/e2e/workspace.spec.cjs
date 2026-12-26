@@ -354,6 +354,7 @@ test('puzzle filters, favorites and wrong-answer views reflect practice progress
 test('an unfinished puzzle session resumes without overwriting the analysis workspace',async({page})=>{
   const errors=await openWorkspace(page,'/puzzles.html');
   const saved=await page.evaluate(()=>{
+    saveWorkspaceState();
     const home=store.get('workspaceState',null);
     startPuzzle(0);savePuzzleSession();
     return{game:board.game.serialize(),homeGame:home&&home.game};
