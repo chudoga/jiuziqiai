@@ -30,6 +30,10 @@ const SessionState = {
     if (has('gamePageActive')) gamePageActive=!!patch.gamePageActive;
     if (has('editorWindowOpen')) editorWindowOpen=!!patch.editorWindowOpen;
     store.set('mode',mode); store.set('campaign',campaign);
+    if (typeof AppState !== 'undefined') AppState.dispatch('SYNC_SESSION', {
+      mode, campaign, aiMask, puzzle, activeStep, mainLineSave, branchOriginStep,
+      researchMode, gamePageActive, editorWindowOpen
+    });
     return this.snapshot();
   },
   restore(saved={}) {

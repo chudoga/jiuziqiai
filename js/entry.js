@@ -9,6 +9,7 @@
   document.body.dataset.page = view;
 
   const scripts = [
+    './js/services/app-state.js',
     './js/core.js',
     './js/sound.js',
     './js/board.js',
