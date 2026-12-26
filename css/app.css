@@ -349,3 +349,39 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #playGame>.play-game-header{position:relative!important;display:flex!important;justify-content:center!important;align-items:center!important;width:100%!important;min-height:44px!important;box-sizing:border-box!important}
 #playGame>.play-game-header>#playBackBtn{position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%)!important;z-index:2!important;margin:0!important;justify-self:auto!important}
 #playGame>.play-game-header>#playTitle{display:block!important;max-width:calc(100% - 120px)!important;margin:0!important;text-align:center!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+
+
+/* v1.16.8: animated victory, defeat and draw result screens for play mode. */
+.play-result-overlay{position:fixed;inset:0;z-index:420;display:grid;place-items:center;overflow:hidden;padding:22px;background:rgba(13,18,29,.78);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);animation:result-backdrop-in .38s ease-out both}
+.play-result-card{position:relative;z-index:2;width:min(440px,100%);padding:34px 26px 24px;text-align:center;border:1px solid rgba(255,255,255,.2);border-radius:24px;background:linear-gradient(155deg,rgba(255,255,255,.98),rgba(244,240,230,.96));box-shadow:0 24px 90px rgba(0,0,0,.35);animation:result-card-in .62s cubic-bezier(.18,.85,.25,1.18) both}
+.result-caption{font-size:11px;font-weight:900;letter-spacing:.34em;opacity:.55}
+.result-emblem{width:104px;height:104px;margin:16px auto 14px;display:grid;place-items:center;border-radius:50%;font-size:58px;font-weight:900;animation:result-emblem-in .8s cubic-bezier(.2,1.4,.4,1) both}
+.result-headline{margin:8px 0;font-size:clamp(24px,6vw,32px);font-weight:900;letter-spacing:.06em}
+.result-detail{margin:10px 0 24px;font-size:13px;line-height:1.7;color:#5d625f;white-space:pre-wrap}
+.result-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.result-actions button{min-height:44px;border:0;border-radius:12px;font-weight:750;cursor:pointer}
+.result-primary{color:white;background:#8b5a2b}
+.result-secondary{color:#51402f;background:#eee5d8}
+.result-tertiary{grid-column:1/3;color:#656565;background:transparent;min-height:34px!important}
+.result-win .play-result-card{border-color:#e6c46d;background:linear-gradient(155deg,#fffdf3,#fff0c7)}
+.result-win .result-emblem{color:#80520a;background:radial-gradient(circle,#fff7cb 0 42%,#f5d77b 43% 66%,rgba(232,180,55,.12) 67%);box-shadow:0 0 0 9px rgba(238,190,76,.13),0 0 55px rgba(255,207,84,.42)}
+.result-win .result-caption{color:#9b6a12}
+.result-lose .play-result-card{border-color:#c5a5a5;background:linear-gradient(155deg,#fffafa,#f0e5e5)}
+.result-lose .result-emblem{color:#9b3434;background:radial-gradient(circle,#fff 0 42%,#e6baba 43% 66%,rgba(151,58,58,.12) 67%);box-shadow:0 0 0 9px rgba(160,75,75,.1),0 0 45px rgba(160,75,75,.2)}
+.result-lose .result-caption{color:#984b4b}
+.result-draw .play-result-card{border-color:#a9bdc8;background:linear-gradient(155deg,#fbfeff,#e6f0f5)}
+.result-draw .result-emblem{color:#426579;background:radial-gradient(circle,#fff 0 42%,#c7dce7 43% 66%,rgba(81,132,157,.12) 67%);box-shadow:0 0 0 9px rgba(90,139,164,.1),0 0 45px rgba(90,139,164,.22)}
+.result-draw .result-caption{color:#52798d}
+.result-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.result-particles i{position:absolute;left:calc(50% + (var(--particle) - 9)*4.5%);top:48%;width:7px;height:14px;border-radius:2px;background:var(--particle-color,#e6c46d);opacity:0;animation:result-confetti 1.8s ease-out calc(var(--particle)*.025s) both}
+.result-win .result-particles i{--particle-color:#f2cf67}
+.result-lose .result-particles i{--particle-color:#b87b7b;width:3px;height:32px;animation-name:result-fade-fall}
+.result-draw .result-particles i{--particle-color:#8eb2c4;width:5px;height:5px;border-radius:50%;animation-name:result-orbit}
+@keyframes result-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes result-card-in{from{opacity:0;transform:translateY(28px) scale(.86)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes result-emblem-in{0%{opacity:0;transform:scale(.2) rotate(-25deg)}65%{opacity:1;transform:scale(1.16) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes result-confetti{0%{opacity:0;transform:translate3d(0,0,0) rotate(0)}15%{opacity:1}100%{opacity:0;transform:translate3d(calc((var(--particle) - 9)*9px),-48vh,0) rotate(520deg)}}
+@keyframes result-fade-fall{0%{opacity:0;transform:translateY(-8vh) rotate(0)}20%{opacity:.8}100%{opacity:0;transform:translateY(38vh) rotate(30deg)}}
+@keyframes result-orbit{0%{opacity:0;transform:translateY(0) scale(.4)}30%{opacity:.9}100%{opacity:0;transform:translateY(-24vh) scale(1.5)}}
+@media(max-width:520px){.play-result-card{padding:28px 18px 18px;border-radius:20px}.result-emblem{width:88px;height:88px;font-size:48px}}
+@media(prefers-reduced-motion:reduce){.play-result-overlay,.play-result-card,.result-emblem,.result-particles i{animation:none!important}}
