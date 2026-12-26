@@ -1,4 +1,4 @@
-const CACHE = 'jiuziqi-pwa-analysis-home-1.00';
+const CACHE = 'jiuziqi-pwa-ipad-stability-1.01';
 
 const SHELL = [
   './',
