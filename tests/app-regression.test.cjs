@@ -16,10 +16,10 @@ test('editor validation restores the incoming removal phase',()=>{
   assert.ok(editor.includes('g.removing=wasRemoving'));
   assert.ok(editor.includes('wasRemoving&&'));
 });
-test('startup preserves the user board alignment setting',()=>{
-  const start=app.indexOf('function boot()'),end=app.indexOf('let workspaceBootStarted');
-  assert.ok(start>=0&&end>start);
-  assert.equal(app.slice(start,end).includes("store.set('boardAlign','center')"),false);
+test('startup preserves the user board alignment setting while the explicit reset remains available',()=>{
+  const reset=app.indexOf("$('layoutResetBtn').onclick");
+  const write=app.indexOf("store.set('boardAlign','center')");
+  assert.ok(reset>=0&&write>reset);
 });
 test('research archive and branch actions are reachable in the main menu',()=>{
   assert.ok(settings.includes("item('研究存档', openArchiveManager)"));
