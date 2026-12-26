@@ -9,7 +9,7 @@ const AppState = (() => {
   const initial = () => ({
     game: { revision: 0, sessionId: 0, positionKey: null },
     control: { mode: 0, campaign: false, aiMask: 0, aiSide: 0 },
-    workspace: { page: 'analysis', gamePageActive: false, editorWindowOpen: false },
+    workspace: { page: 'analysis', gamePageActive: false, editorWindowOpen: false, analysisPanelWidth: 240, enginePanelWidth: 280 },
     analysis: { enabled: false, live: false, activeStep: -1 },
     play: { kind: 'ai', difficulty: 5, color: 'random' },
     puzzle: { index: -1 },
@@ -31,6 +31,8 @@ const AppState = (() => {
       ? next.workspace.page : 'analysis';
     next.workspace.gamePageActive = !!next.workspace.gamePageActive;
     next.workspace.editorWindowOpen = !!next.workspace.editorWindowOpen;
+    next.workspace.analysisPanelWidth = Math.max(180, Math.min(360, Number(next.workspace.analysisPanelWidth) || 240));
+    next.workspace.enginePanelWidth = Math.max(220, Math.min(380, Number(next.workspace.enginePanelWidth) || 280));
     next.analysis.enabled = !!next.analysis.enabled;
     next.analysis.live = !!next.analysis.live;
     next.analysis.activeStep = Number.isInteger(next.analysis.activeStep)
@@ -89,6 +91,8 @@ const AppState = (() => {
         return hydrate({ play: data });
       case 'NAVIGATE_PAGE':
         return hydrate({ workspace: { page: data.page } });
+      case 'SET_WORKSPACE_LAYOUT':
+        return hydrate({ workspace: { analysisPanelWidth: data.analysisPanelWidth, enginePanelWidth: data.enginePanelWidth } });
       case 'SET_PUZZLE':
         return hydrate({ puzzle: { index: data.index } });
       case 'SET_RESEARCH':
