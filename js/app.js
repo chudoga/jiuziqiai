@@ -480,8 +480,8 @@ function hint() {
     return;
   }
   if (mode !== 0 && !mainLineSave) assisted = true;
-  const hintLevel = Math.max(0, Math.min(4, mode > 0 ? mode - 1 : 4));
-  setStatusText(LEVELS[hintLevel] + '引擎分析中…');
+  const hintLevel = 4;
+  setStatusText(LEVELS[mode > 0 ? Math.max(0, Math.min(4, mode - 1)) : 4] + '思考中…');
   const removing = g.removing, flying = g.flying(g.turn);
   hinter = compute({ type: 'ai', save: g.serialize(), level: hintLevel, timeScale: .6 }, m => {
     if (gen !== generation) return;
