@@ -27,7 +27,14 @@ test('analysis mode computes Multi-PV without automatically changing the game', 
   await page.goto('/#/analysis');
   await page.getByRole('button', { name: '分析模式' }).click();
 
+  const mobilePanels = page.locator('.mobile-panel-tabs');
+  if (await mobilePanels.isVisible()) {
+    await mobilePanels.getByRole('button', { name: '引擎' }).click();
+  }
   await expect(page.getByText('PV 1', { exact: true })).toBeVisible({ timeout: 15000 });
+  if (await mobilePanels.isVisible()) {
+    await mobilePanels.getByRole('button', { name: '棋盘' }).click();
+  }
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await expect(page.getByText('分析模式：开启')).toBeVisible();
 });
