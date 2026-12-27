@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useAnalysisStore } from '../../../src/stores/analysisStore';
 import { useEngineRuntimeStore } from '../../../src/stores/engineRuntimeStore';
-import { useGameStore } from '../../../src/stores/gameStore';
+import { useGameDomainStore, useGameStore } from '../../../src/stores/gameStore';
 import { useHomeEngineStore } from '../../../src/stores/homeEngineStore';
 import { usePlayStore } from '../../../src/stores/playStore';
 import { usePuzzleStore } from '../../../src/stores/puzzleStore';
@@ -94,6 +94,37 @@ describe('2.0 Pinia state domains', () => {
     expect(game.snapshot.board[0]).toBe(0);
     expect(game.snapshot.turn).toBe(1);
     expect(game.canUndo).toBe(false);
+  });
+
+
+  it('isolates board positions across analysis, play, puzzle, editor and research domains', () => {
+    const analysis = useGameDomainStore('analysis');
+    const play = useGameDomainStore('play');
+    const puzzle = useGameDomainStore('puzzle');
+    const editor = useGameDomainStore('editor');
+    const research = useGameDomainStore('research');
+
+    analysis.place(0);
+    play.place(1);
+    puzzle.place(2);
+    editor.place(3);
+    research.place(4);
+
+    expect(analysis.snapshot.board[0]).toBe(1);
+    expect(play.snapshot.board[1]).toBe(1);
+    expect(puzzle.snapshot.board[2]).toBe(1);
+    expect(editor.snapshot.board[3]).toBe(1);
+    expect(research.snapshot.board[4]).toBe(1);
+
+    expect(play.snapshot.board[0]).toBe(0);
+    expect(puzzle.snapshot.board[0]).toBe(0);
+    expect(editor.snapshot.board[0]).toBe(0);
+    expect(research.snapshot.board[0]).toBe(0);
+
+    play.newGame();
+    expect(play.snapshot.board.every((cell) => cell === 0)).toBe(true);
+    expect(analysis.snapshot.board[0]).toBe(1);
+    expect(puzzle.snapshot.board[2]).toBe(1);
   });
 
   it('loads and exports only the new 2.0 save format', () => {
