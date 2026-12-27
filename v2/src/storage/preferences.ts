@@ -11,14 +11,27 @@ export class LocalPreferencesRepository {
   private readonly prefix: string;
 
   constructor(storage?: StorageLike, prefix = 'jiuziqi.v2.') {
-    this.storage = storage ?? globalThis.localStorage;
+    if (storage) {
+      this.storage = storage;
+    } else {
+      try {
+        this.storage = globalThis.localStorage;
+      } catch {
+        this.storage = undefined;
+      }
+    }
     this.prefix = prefix;
   }
 
   get<T>(key: string, fallback: T): T {
     const storage = this.requireStorage();
     const storageKey = this.keyFor(key);
-    const raw = storage.getItem(storageKey);
+    let raw: string | null;
+    try {
+      raw = storage.getItem(storageKey);
+    } catch {
+      return fallback;
+    }
     if (raw === null) return fallback;
 
     try {
