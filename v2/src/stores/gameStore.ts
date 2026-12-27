@@ -2,9 +2,19 @@ import { computed, markRaw, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
 import { Game } from '../domain/game';
 import type { Color, GamePhase, GameResult, GameSnapshot, MoveOption, RulesConfig } from '../domain/types';
+import { readUiPreferences } from '../services/uiPreferences';
+
+function rulesWithPreferences(config: Partial<RulesConfig> = {}): Partial<RulesConfig> {
+  const preferences = readUiPreferences();
+  return {
+    ...config,
+    flyAllowed: config.flyAllowed ?? preferences.flyAllowed,
+    quietLimit: config.quietLimit ?? preferences.quietLimit,
+  };
+}
 
 export const useGameStore = defineStore('game', () => {
-  let game: Game = markRaw(new Game());
+  let game: Game = markRaw(new Game(rulesWithPreferences()));
   const snapshot = shallowRef<GameSnapshot>(game.snapshot);
   const revision = ref(0);
   const canUndo = ref(game.canUndo);
@@ -59,7 +69,7 @@ export const useGameStore = defineStore('game', () => {
   const isOver = computed(() => snapshot.value.winner !== null || snapshot.value.draw);
 
   function newGame(config: Partial<RulesConfig> = {}): void {
-    game = markRaw(new Game(config));
+    game = markRaw(new Game(rulesWithPreferences(config)));
     publish();
   }
 
