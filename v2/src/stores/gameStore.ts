@@ -13,7 +13,7 @@ function rulesWithPreferences(config: Partial<RulesConfig> = {}): Partial<RulesC
   };
 }
 
-export const useGameStore = defineStore('game', () => {
+function createGameState() {
   let game: Game = markRaw(new Game(rulesWithPreferences()));
   const snapshot = shallowRef<GameSnapshot>(game.snapshot);
   const revision = ref(0);
@@ -181,4 +181,24 @@ export const useGameStore = defineStore('game', () => {
     serialize,
     getPositionKey,
   };
-});
+}
+
+
+export type GameDomain = 'analysis' | 'play' | 'puzzle' | 'editor' | 'research';
+
+const gameStores = {
+  analysis: defineStore('game-analysis', createGameState),
+  play: defineStore('game-play', createGameState),
+  puzzle: defineStore('game-puzzle', createGameState),
+  editor: defineStore('game-editor', createGameState),
+  research: defineStore('game-research', createGameState),
+};
+
+export function useGameDomainStore(domain: GameDomain) {
+  return gameStores[domain]();
+}
+
+// Backward-compatible name for callers that belong to the analysis workspace.
+export function useGameStore() {
+  return useGameDomainStore('analysis');
+}
