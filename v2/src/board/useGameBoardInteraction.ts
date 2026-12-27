@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from '../stores/gameStore';
+import { AudioService } from '../services/audio';
 
 export function useGameBoardInteraction() {
   const game = useGameStore();
@@ -57,7 +58,22 @@ export function useGameBoardInteraction() {
     selectedPoint.value = null;
   }
 
-  watch(revision, clearSelection);
+  let previousSnapshot = snapshot.value;
+  watch(revision, () => {
+    const next = snapshot.value;
+    const previousPieces = previousSnapshot.board.filter((cell) => cell !== 0).length;
+    const nextPieces = next.board.filter((cell) => cell !== 0).length;
+    if (previousSnapshot.winner === null && next.winner !== null) {
+      AudioService.playEffect('win');
+    } else if (nextPieces < previousPieces) {
+      AudioService.playEffect('capture');
+    } else if (nextPieces > previousPieces) {
+      AudioService.playEffect('place');
+    }
+    AudioService.vibrate();
+    previousSnapshot = next;
+    clearSelection();
+  });
 
   return {
     game,
