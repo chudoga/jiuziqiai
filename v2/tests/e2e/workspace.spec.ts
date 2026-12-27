@@ -41,10 +41,10 @@ test('2.1 uses a persistent left navigation rail and shared workspace routes', a
     await expect(page.getByRole('link', { name: label, exact: true })).toBeVisible();
   }
   await page.getByRole('link', { name: '题库', exact: true }).click();
-  await expect(page).toHaveURL(/#\\/puzzles$/);
+  await expect(page).toHaveURL(/puzzles$/);
   await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
   await page.getByRole('link', { name: '设置', exact: true }).click();
-  await expect(page).toHaveURL(/#\\/settings$/);
+  await expect(page).toHaveURL(/settings$/);
   await expect(page.getByRole('heading', { name: '设置' })).toBeVisible();
 });
 

@@ -62,7 +62,7 @@ test('normal play can save a match and open its replay', async ({ page }) => {
   await expect(page.getByLabel('已保存对局')).toContainText('保存的正式对局');
 });
 
-test('settings can create and restore an independent 2.0 backup', async ({ page }) => {
+test('settings can create and restore an independent 2.1 backup', async ({ page }) => {
   await page.goto('/#/settings');
   await page.getByRole('button', { name: '创建内部备份' }).click();
   await expect(page.locator('p[role="status"]')).toContainText('内部备份已创建');
