@@ -7,6 +7,7 @@ import { usePlayStore } from '../../stores/playStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
 import { useUiPreferences } from '../../services/uiPreferences';
+import { useGamePersistence } from '../../services/useGamePersistence';
 
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
   useGameBoardInteraction();
@@ -15,6 +16,7 @@ const workspace = useWorkspaceStore();
 const { difficulty, mode, aiMask } = storeToRefs(play);
 const { boardFlipped } = storeToRefs(workspace);
 const { preferences } = useUiPreferences();
+const { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay } = useGamePersistence('对弈棋局');
 const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
 const shouldPlayAiMove = computed(
   () =>
@@ -66,6 +68,10 @@ function updateAiMask(event: Event): void {
         <div class="analysis-toolbar">
           <button type="button" @click="game.newGame()">新局</button>
           <button type="button" @click="workspace.flipBoard()">翻转棋盘</button>
+          <label>棋局名称 <input v-model="saveName" maxlength="60" /></label>
+          <button type="button" :disabled="saving" @click="saveCurrentGame(game.serialize())">保存棋局</button>
+          <button v-if="savedGameId" type="button" @click="openSavedReplay">查看棋谱</button>
+          <span role="status">{{ saveMessage }}</span>
         </div>
         <BoardCanvas
           :snapshot="snapshot"
