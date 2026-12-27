@@ -1,0 +1,41 @@
+{
+  "name": "jiuziqi-v2",
+  "private": true,
+  "version": "2.0.0-alpha.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run lint && npm run typecheck && npm run test:unit"
+  },
+  "dependencies": {
+    "pinia": "4.1.1",
+    "vue": "3.5.48",
+    "vue-router": "5.7.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.5",
+    "@vitejs/plugin-vue": "6.1.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-vue": "10.14.0",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "vue-eslint-parser": "10.5.1",
+    "vue-tsc": "3.4.5"
+  }
+}
