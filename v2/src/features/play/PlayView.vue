@@ -129,7 +129,6 @@ function updateAiMask(event: Event): void {
       </aside>
       <section class="board-region" aria-label="对弈棋盘">
         <div class="analysis-toolbar">
-          <button type="button" @click="startNewGame">新局</button>
           <button type="button" @click="workspace.flipBoard()">翻转棋盘</button>
           <label>棋局名称 <input v-model="saveName" maxlength="60" /></label>
           <button type="button" :disabled="saving" @click="saveCurrentGame(game.serialize())">保存棋局</button>
