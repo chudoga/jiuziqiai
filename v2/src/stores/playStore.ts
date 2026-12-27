@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import type { PieceColor } from './homeEngineStore';
 
-export type PlayDifficulty = 'beginner' | 'intermediate' | 'master';
+export type PlayDifficulty = 'beginner' | 'novice' | 'intermediate' | 'advanced' | 'master';
 export type PlayMode = 'ai' | 'local-two-player';
 
 interface PlayState {
