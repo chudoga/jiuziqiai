@@ -52,7 +52,7 @@ test('2.1 uses persistent top navigation and shared workspace routes', async ({ 
 test('2.1 mobile analysis switches between board, move list and engine panels', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/analysis');
-  await expect(page.locator('.side-rail')).toBeVisible();
+  await expect(page.locator('.top-navigation')).toBeVisible();
   const tabs = page.locator('.mobile-panel-tabs');
   await expect(tabs).toBeVisible();
   await tabs.getByRole('button', { name: '棋谱' }).click();
