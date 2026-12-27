@@ -37,6 +37,12 @@ export default tseslint.config(
       // Prettier owns template whitespace and attribute wrapping.
       'vue/max-attributes-per-line': 'off',
       'vue/singleline-html-element-content-newline': 'off',
+      'vue/multiline-html-element-content-newline': 'off',
+      'vue/first-attribute-linebreak': 'off',
+      'vue/html-indent': 'off',
+      'vue/html-closing-bracket-newline': 'off',
+      'vue/html-self-closing': 'off',
+      'vue/attributes-order': 'off',
     },
   },
 );
