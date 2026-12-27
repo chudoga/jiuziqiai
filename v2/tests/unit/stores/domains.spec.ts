@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { useAnalysisStore } from '../../src/stores/analysisStore';
-import { useEngineRuntimeStore } from '../../src/stores/engineRuntimeStore';
-import { useGameStore } from '../../src/stores/gameStore';
-import { useHomeEngineStore } from '../../src/stores/homeEngineStore';
-import { usePlayStore } from '../../src/stores/playStore';
-import { usePuzzleStore } from '../../src/stores/puzzleStore';
-import { useResearchStore } from '../../src/stores/researchStore';
-import { useWorkspaceStore } from '../../src/stores/workspaceStore';
-import { EngineClient, type WorkerLike } from '../../src/engine/client';
-import type { EngineWorkerRequest, EngineWorkerResponse } from '../../src/engine/protocol';
+import { useAnalysisStore } from '../../../src/stores/analysisStore';
+import { useEngineRuntimeStore } from '../../../src/stores/engineRuntimeStore';
+import { useGameStore } from '../../../src/stores/gameStore';
+import { useHomeEngineStore } from '../../../src/stores/homeEngineStore';
+import { usePlayStore } from '../../../src/stores/playStore';
+import { usePuzzleStore } from '../../../src/stores/puzzleStore';
+import { useResearchStore } from '../../../src/stores/researchStore';
+import { useWorkspaceStore } from '../../../src/stores/workspaceStore';
+import { EngineClient, type WorkerLike } from '../../../src/engine/client';
+import type { EngineWorkerRequest, EngineWorkerResponse } from '../../../src/engine/protocol';
 
 class ImmediateWorker implements WorkerLike {
   onmessage: ((event: MessageEvent<EngineWorkerResponse>) => void) | null = null;
