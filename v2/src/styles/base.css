@@ -115,25 +115,45 @@ h2 { font-size: 1.05rem; }
   font-size: 0.8rem;
 }
 
-.analysis-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 320px); gap: 1rem; }
-.board-placeholder, .engine-panel, .settings-card { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
-
-.board-placeholder {
+.analysis-layout, .play-layout {
   display: grid;
-  min-height: min(65vh, 620px);
-  place-items: center;
-  background-image:
-    linear-gradient(rgb(214 179 106 / 5%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(214 179 106 / 5%) 1px, transparent 1px);
-  background-size: 32px 32px;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 320px);
+  align-items: start;
+  gap: 1rem;
 }
 
-.board-inner { display: grid; justify-items: center; gap: 0.8rem; color: var(--muted); text-align: center; }
-.board-inner strong { color: #e8edf3; }
-.board-symbol { width: 58px; height: 58px; font-size: 1.5rem; }
+.board-region {
+  width: 100%;
+  min-width: 0;
+  max-width: min(78vh, 760px);
+  justify-self: center;
+}
+
+.engine-panel, .settings-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
 .engine-panel { align-self: start; padding: 1.1rem; }
 .preference-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.analysis-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+.board-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.board-status strong { color: #f0d9a5; }
+.engine-status { display: grid; gap: 0.65rem; margin: 1rem 0; }
+.engine-status div { display: flex; justify-content: space-between; gap: 1rem; }
+.engine-status dt { color: var(--muted); }
+.engine-status dd { margin: 0; color: #e8edf3; font-variant-numeric: tabular-nums; }
 .settings-card { display: grid; max-width: 560px; gap: 1rem; padding: 1.2rem; }
+.play-layout .settings-card { max-width: none; align-self: start; }
 .settings-card label { display: grid; gap: 0.45rem; color: var(--muted); }
 .settings-card select {
   min-height: 42px;
@@ -148,6 +168,7 @@ h2 { font-size: 1.05rem; }
   .topbar { flex-wrap: wrap; gap: 0.65rem; }
   .main-nav { order: 3; width: 100%; justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; }
   .build-label { margin-left: auto; }
-  .analysis-layout { grid-template-columns: minmax(0, 1fr); }
-  .board-placeholder { min-height: 55vw; }
+  .analysis-layout, .play-layout { grid-template-columns: minmax(0, 1fr); }
+  .board-region { max-width: min(100%, 76vh); }
+  .play-layout .settings-card { max-width: none; }
 }
