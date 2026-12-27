@@ -96,3 +96,10 @@ test('replay starts from a saved custom FEN position', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.locator('canvas[role="grid"]')).toBeVisible();
 });
+
+test('2.1 loads the warm light theme consistently from the workspace shell', async ({ page }) => {
+  await page.goto('/#/analysis');
+  await expect.poll(() => page.locator('html').getAttribute('data-theme')).toBe('light');
+  const background = await page.locator('body').evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(background).toBe('rgb(255, 246, 229)');
+});
