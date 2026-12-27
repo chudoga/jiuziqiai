@@ -64,3 +64,14 @@ test('2.1 mobile analysis switches between board, move list and engine panels', 
   await expect(page.locator('.analysis-layout')).toHaveAttribute('data-panel', 'board');
   await expect(page.locator('canvas[role="grid"]')).toBeVisible();
 });
+
+test('2.1 tablet workspace exposes the same panel switcher when the three-column layout collapses', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 1180 });
+  await page.goto('/#/analysis');
+  const tabs = page.locator('.mobile-panel-tabs');
+  await expect(tabs).toBeVisible();
+  await tabs.getByRole('button', { name: '棋谱' }).click();
+  await expect(page.locator('.move-panel')).toBeVisible();
+  await tabs.getByRole('button', { name: '引擎' }).click();
+  await expect(page.locator('.engine-panel')).toBeVisible();
+});
