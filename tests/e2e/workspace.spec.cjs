@@ -350,7 +350,7 @@ test('AI play never becomes the homepage engine and a new home game stays manual
   await expect.poll(()=>page.evaluate(()=>({aiMask,aiSide,homeAiMask}))).toEqual({aiMask:1,aiSide:1,homeAiMask:0});
 
   await page.locator('#playBackBtn').click();
-  await expect(page).toHaveURL(/analysis\\.html$/);
+  await expect(page).toHaveURL(url=>url.pathname.endsWith('/analysis.html'));
   await waitWorkspaceReady(page);
   await expect.poll(()=>page.evaluate(()=>({aiMask,aiSide,homeAiMask}))).toEqual({aiMask:0,aiSide:0,homeAiMask:0});
 
