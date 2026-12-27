@@ -15,7 +15,7 @@ export interface UiPreferences {
 }
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
-  theme: 'dark',
+  theme: 'light',
   sound: true,
   soundVolume: 70,
   music: false,
