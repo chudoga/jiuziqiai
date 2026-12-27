@@ -22,7 +22,8 @@ const shouldPlayAiMove = computed(
 const aiLevel = computed(() =>
   difficulty.value === 'beginner' ? 0 : difficulty.value === 'intermediate' ? 2 : 4,
 );
-const autoTurn = useAutoEngineTurn(shouldPlayAiMove, aiLevel);
+const { isThinking: playIsThinking, error: playEngineError, retry: retryPlayEngine } =
+  useAutoEngineTurn(shouldPlayAiMove, aiLevel);
 const turnLabel = computed(() => (snapshot.value.turn === 1 ? '红方行棋' : '黑方行棋'));
 const phaseLabel = computed(() => {
   if (phase.value === 'placing') return '摆子阶段';
@@ -99,9 +100,9 @@ function updateAiMask(event: Event): void {
             <option :value="3">双方 AI</option>
           </select>
         </label>
-        <p v-if="autoTurn.isThinking" class="muted" aria-live="polite">引擎思考中…</p>
-        <p v-if="autoTurn.error" class="error-text">{{ autoTurn.error }}</p>
-        <button v-if="autoTurn.error" type="button" @click="autoTurn.retry()">重试引擎</button>
+        <p v-if="playIsThinking" class="muted" aria-live="polite">引擎思考中…</p>
+        <p v-if="playEngineError" class="error-text">{{ autoTurn.error }}</p>
+        <button v-if="autoTurn.error" type="button" @click="retryPlayEngine()">重试引擎</button>
         <p class="muted">当前设置只影响对弈会话，不会改写主页引擎偏好。</p>
       </aside>
     </div>
