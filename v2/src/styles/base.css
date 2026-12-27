@@ -264,3 +264,26 @@ h2 { font-size: 1.05rem; }
   .feature-toolbar label { flex-wrap: wrap; }
   .branch-list li span { flex-basis: 100%; }
 }
+
+
+.pwa-update-banner {
+  position: fixed;
+  z-index: 1000;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  max-width: min(92vw, 440px);
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  color: inherit;
+  background: var(--surface-raised);
+  box-shadow: 0 12px 36px #0005;
+}
+.pwa-update-banner span { flex: 1; }
+.pwa-update-banner button { flex: 0 0 auto; }
+@media (max-width: 480px) {
+  .pwa-update-banner { left: 0.75rem; right: 0.75rem; max-width: none; }
+}
