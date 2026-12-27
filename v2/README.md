@@ -36,4 +36,4 @@ Playwright 当前覆盖桌面 Chromium、iPhone WebKit 视口和 iPad WebKit 视
 
 ## 技术版本基线
 
-工程初始化时选用当前稳定发布线：Vue 3.5、Vue Router 5、Pinia 4、Vite 8、TypeScript 7、Vitest 5、Playwright 1.66。版本写入 package.json，CI 将验证依赖兼容性；若工具链出现兼容问题，优先锁定兼容稳定版本，不追逐 beta/alpha。
+工程初始化时选用当前稳定发布线：Vue 3.5、Vue Router 5、Pinia 4、Vite 8、TypeScript 6（与 ESLint 工具链兼容）、Vitest 5、Playwright 1.66。版本写入 package.json，CI 将验证依赖兼容性；若工具链出现兼容问题，优先锁定兼容稳定版本，不追逐 beta/alpha。
