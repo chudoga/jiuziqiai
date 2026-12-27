@@ -120,7 +120,7 @@ h3 { font-size: .95rem; }
   margin-top: .65rem; color: var(--muted); font-size: .77rem;
 }
 .board-status strong { color: #a13c2d; }
-.engine-panel { grid-area: engine; align-self: start; padding: .85rem; }
+.engine-panel { display: flex; grid-area: engine; flex-direction: column; align-self: start; gap: .6rem; padding: .85rem; }
 .engine-panel > h2 { margin-bottom: .25rem; }
 .engine-panel > .muted { font-size: .78rem; }
 .engine-status { display: grid; gap: .5rem; margin: .75rem 0; padding: .65rem 0; border-top: 1px solid #eee3d5; border-bottom: 1px solid #eee3d5; }
