@@ -2,12 +2,12 @@
 const CACHE_PREFIX = 'jiuziqi-v2-';
 const SHELL_CACHE = CACHE_PREFIX + 'shell-1';
 const RUNTIME_CACHE = CACHE_PREFIX + 'runtime-1';
-const SCOPE_ROOT = new URL('./', globalThis.registration.scope).toString();
+const SCOPE_ROOT = new globalThis.URL('./', globalThis.registration.scope).toString();
 const SHELL_ASSETS = [
   SCOPE_ROOT,
-  new URL('manifest.webmanifest', SCOPE_ROOT).toString(),
-  new URL('icons/icon-192.svg', SCOPE_ROOT).toString(),
-  new URL('icons/icon-512.svg', SCOPE_ROOT).toString(),
+  new globalThis.URL('manifest.webmanifest', SCOPE_ROOT).toString(),
+  new globalThis.URL('icons/icon-192.svg', SCOPE_ROOT).toString(),
+  new globalThis.URL('icons/icon-512.svg', SCOPE_ROOT).toString(),
 ];
 
 globalThis.addEventListener('install', (event) => {
@@ -37,7 +37,7 @@ globalThis.addEventListener('message', (event) => {
 globalThis.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
-  const url = new URL(request.url);
+  const url = new globalThis.URL(request.url);
   if (url.origin !== globalThis.location.origin) return;
 
   if (request.mode === 'navigate') {
@@ -52,7 +52,7 @@ globalThis.addEventListener('fetch', (event) => {
       } catch {
         const cache = await globalThis.caches.open(SHELL_CACHE);
         return (await cache.match(request)) || (await cache.match(SCOPE_ROOT)) ||
-          new Response('Offline: application shell is not cached yet.', {
+          new globalThis.Response('Offline: application shell is not cached yet.', {
             status: 503,
             headers: { 'Content-Type': 'text/plain; charset=utf-8' },
           });
