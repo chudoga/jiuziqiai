@@ -290,7 +290,12 @@ export class EngineClient {
     }
 
     const task = this.active;
-    if (!task || task.id !== message.id || generation !== this.generation) return;
+    if (
+      !task ||
+      task.id !== message.id ||
+      message.generation !== generation ||
+      generation !== this.generation
+    ) return;
     if (message.type === 'started') return;
     if (message.type === 'progress') {
       try {
