@@ -17,7 +17,7 @@ const index = ref(0);
 const selectedGameId = ref('');
 const error = ref('');
 const isPlaying = ref(false);
-let playbackTimer: ReturnType<typeof setInterval> | null = null;
+let playbackTimer: ReturnType<typeof globalThis.setInterval> | null = null;
 const current = computed(() => frames.value[index.value] ?? null);
 
 function stopPlayback(): void {
