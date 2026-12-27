@@ -27,7 +27,7 @@ function createEngineContext({ readyTimeoutMs = 8000 } = {}) {
     }
     postMessage(message) {
       this.messages.push(message);
-      const delay = message.job.type === 'review' ? 40 : 2;
+      const delay = message.job.type === 'ai' ? 80 : message.job.type === 'review' ? 40 : 2;
       setTimeout(() => {
         if (!this.terminated && this.onmessage) {
           this.onmessage({ data: {
@@ -195,17 +195,17 @@ test('messageerror releases the active task and allows a fresh Worker to recover
 test('queued tasks can be cancelled without disturbing the active task', async () => {
   const { context, FakeWorker } = createEngineContext();
   const compute = vm.runInContext('compute', context);
-  const first = new Promise(resolve => compute({ type: 'review' }, resolve));
+  const first = new Promise(resolve => compute({ type: 'ai' }, resolve));
   await wait(10);
   let cancelledCallbackCalled = false;
   const cancelled = compute({ type: 'eval' }, () => { cancelledCallbackCalled = true; });
-  const retained = new Promise(resolve => compute({ type: 'multipv' }, resolve));
+  const retained = new Promise(resolve => compute({ type: 'review' }, resolve));
   cancelled.cancel();
 
-  assert.equal(await first, 'review');
-  assert.equal(await retained, 'multipv');
+  assert.equal(await first, 'ai');
+  assert.equal(await retained, 'review');
   assert.equal(cancelledCallbackCalled, false);
-  assert.deepEqual(FakeWorker.instances[0].messages.map(x => x.job.type), ['review', 'multipv']);
+  assert.deepEqual(FakeWorker.instances[0].messages.map(x => x.job.type), ['ai', 'review']);
   assert.equal(vm.runInContext('getEngineDiagnostics().queuedTasks', context), 0);
 });
 
@@ -213,19 +213,19 @@ test('equal-priority queued tasks preserve FIFO order and stale duplicate replie
   const { context, FakeWorker } = createEngineContext();
   const compute = vm.runInContext('compute', context);
   const results = [];
-  const first = new Promise(resolve => compute({ type: 'review' }, value => { results.push(value); resolve(value); }));
+  const first = new Promise(resolve => compute({ type: 'ai' }, value => { results.push(value); resolve(value); }));
   await wait(10);
   const second = new Promise(resolve => compute({ type: 'eval' }, value => { results.push(value); resolve(value); }));
   const third = new Promise(resolve => compute({ type: 'eval' }, value => { results.push(value); resolve(value); }));
 
-  assert.equal(await first, 'review');
+  assert.equal(await first, 'ai');
   assert.equal(await second, 'eval');
   assert.equal(await third, 'eval');
-  assert.deepEqual(results, ['review', 'eval', 'eval']);
+  assert.deepEqual(results, ['ai', 'eval', 'eval']);
   const worker = FakeWorker.instances[0];
   const lastMessage = worker.messages[worker.messages.length - 1];
   worker.onmessage({ data: { id: lastMessage.id, generation: lastMessage.generation, result: 'duplicate' } });
   worker.onmessage({ data: { id: lastMessage.id + 100, generation: lastMessage.generation - 1, result: 'stale' } });
-  assert.deepEqual(results, ['review', 'eval', 'eval']);
+  assert.deepEqual(results, ['ai', 'eval', 'eval']);
   assert.deepEqual(worker.messages.map(x => x.job.type), ['review', 'eval', 'eval']);
 });
