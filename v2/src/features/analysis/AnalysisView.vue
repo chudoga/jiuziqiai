@@ -280,7 +280,9 @@ function formatScore(score: number): string {
       <button type="button" :disabled="lines.length < 2" @click="switchCandidate">换着</button>
       <button type="button" @click="workspace.flipBoard()">翻转</button>
       <button type="button" @click="importFen">导入</button>
+      <label>棋局名称 <input v-model="saveName" maxlength="60" /></label>
       <button type="button" :disabled="saving" @click="saveCurrentGame(game.serialize())">保存</button>
+      <button v-if="savedGameId" type="button" @click="openSavedReplay">查看棋谱</button>
       <button type="button" @click="shareFen">分享/FEN</button>
       <button type="button" @click="router.push('/editor')">摆局</button>
       <span role="status">{{ saveMessage }} {{ moveNowMessage }}</span>
