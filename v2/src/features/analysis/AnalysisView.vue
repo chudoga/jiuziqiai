@@ -262,6 +262,7 @@ function formatScore(score: number): string {
 
 <template>
   <section class="workspace-page" aria-labelledby="analysis-title">
+    <output data-testid="home-ai-mask" hidden>{{ aiMask }}</output>
     <div class="page-heading">
       <div>
         <p class="eyebrow">九子棋 AI / 分析</p>
@@ -276,7 +277,7 @@ function formatScore(score: number): string {
       <button type="button" :aria-pressed="Boolean(aiMask & 1)" @click="homeEngine.setColorEnabled('red', !(aiMask & 1))">引擎执红</button>
       <button type="button" :aria-pressed="Boolean(aiMask & 2)" @click="homeEngine.setColorEnabled('black', !(aiMask & 2))">引擎执黑</button>
       <button type="button" :aria-pressed="enabled" @click="analysis.setEnabled(!enabled)">分析模式</button>
-      <button type="button" :disabled="game.isOver || homeIsThinking || Boolean(moveTask)" @click="moveNow">立即出着</button>
+      <button type="button" :disabled="game.isOver || homeIsThinking || Boolean(moveTask.value)" @click="moveNow">立即出着</button>
       <button type="button" :disabled="lines.length < 2" @click="switchCandidate">换着</button>
       <button type="button" @click="workspace.flipBoard()">翻转</button>
       <button type="button" @click="importFen">导入</button>
