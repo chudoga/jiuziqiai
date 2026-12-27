@@ -29,7 +29,7 @@ jobs:
       - name: Lint, typecheck and unit tests
         run: npm run check
       - name: Build production assets
-        run: npm run build
+        run: VITE_ENABLE_E2E=true npm run build
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
       - name: Run browser E2E
