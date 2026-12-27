@@ -437,3 +437,45 @@ h3 { font-size: .95rem; }
   .top-nav-link .nav-label { font-size: 11px; }
   .main-content { padding-inline: 7px; }
 }
+
+
+/* Analysis evaluation and candidate selection */
+.evaluation-summary {
+  display: grid;
+  gap: .4rem;
+  padding: .8rem;
+  border: 1px solid #e7d5bd;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fffaf0, #f4e8d4);
+}
+.evaluation-summary > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+.evaluation-summary span {
+  color: var(--muted);
+  font-size: .76rem;
+}
+.evaluation-summary strong {
+  color: #9f392b;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.evaluation-summary p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .72rem;
+  line-height: 1.5;
+}
+.engine-panel .analysis-line {
+  width: 100%;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.engine-panel .analysis-line[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--active);
+}
