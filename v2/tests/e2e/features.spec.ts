@@ -50,3 +50,28 @@ test('saved setup is visible in replay library without importing legacy records'
   await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
   await expect(page.getByLabel('已保存对局')).toContainText('回放测试局');
 });
+
+
+test('normal play can save a match and open its replay', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByLabel('棋局名称').fill('保存的正式对局');
+  await page.getByRole('button', { name: '保存棋局' }).click();
+  await expect(page.getByRole('status')).toContainText('棋局已保存');
+  await page.getByRole('button', { name: '查看棋谱' }).click();
+  await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
+  await expect(page.getByLabel('已保存对局')).toContainText('保存的正式对局');
+});
+
+test('settings can create and restore an independent 2.0 backup', async ({ page }) => {
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: '创建内部备份' }).click();
+  await expect(page.getByRole('status')).toContainText('内部备份已创建');
+  await expect(page.getByText('九子棋 AI 2.0 备份')).toBeVisible();
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: '恢复' }).click();
+  await expect(page.getByRole('status')).toContainText('备份已恢复');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: '导出 JSON 备份' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^jiuziqi-v2-backup-.*\.json$/);
+});
