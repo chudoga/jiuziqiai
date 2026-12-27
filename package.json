@@ -5,7 +5,7 @@
   "description": "九子棋模块化工作区与引擎测试",
   "scripts": {
     "test": "node --test tests/*.test.cjs && npm run audit:static",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --config=playwright.config.js",
     "audit:static": "node scripts/audit-static-dependencies.cjs"
   },
   "devDependencies": {
