@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { onMounted, reactive, watch } from 'vue';
+import { onMounted, reactive, ref, watch } from 'vue';
 import { LocalPreferencesRepository } from '../../storage/preferences';
 import { AudioService } from '../../services/audio';
+import { BackupService } from '../../storage/backup';
+import { useStorageDatabase } from '../../storage/injection';
+import type { ArchiveRecord } from '../../storage/types';
 
 interface Preferences {
   theme: 'dark' | 'light' | 'green';
@@ -16,18 +19,102 @@ interface Preferences {
   quietLimit: number;
 }
 const repository = new LocalPreferencesRepository();
+const backupService = new BackupService(useStorageDatabase());
 const preferences = reactive<Preferences>({
   theme: 'dark', sound: true, soundVolume: 70, music: false, musicVolume: 35,
   vibration: false, coordinates: false, threatWarning: true, flyAllowed: true, quietLimit: 100,
 });
+const archives = ref<ArchiveRecord[]>([]);
+const backupMessage = ref('');
+const importing = ref(false);
+const fileInput = ref<HTMLInputElement | null>(null);
+
 function applyTheme(): void {
   globalThis.document.documentElement.dataset.theme = preferences.theme;
 }
-onMounted(() => {
+async function refreshArchives(): Promise<void> {
+  archives.value = await backupService.listArchives();
+}
+async function createBackup(): Promise<void> {
+  try {
+    const id = 'archive-' + Date.now().toString(36);
+    await backupService.createArchive(id, '九子棋 AI 2.0 备份');
+    await refreshArchives();
+    backupMessage.value = '内部备份已创建。';
+  } catch (error) {
+    backupMessage.value = error instanceof Error ? error.message : '创建备份失败。';
+  }
+}
+async function restoreArchive(id: string): Promise<void> {
+  if (!globalThis.confirm('恢复备份会覆盖当前 2.0 数据，是否继续？')) return;
+  try {
+    await backupService.restoreArchive(id);
+    await refreshArchives();
+    backupMessage.value = '备份已恢复。';
+  } catch (error) {
+    backupMessage.value = error instanceof Error ? error.message : '恢复备份失败。';
+  }
+}
+async function deleteArchive(id: string): Promise<void> {
+  try {
+    await backupService.deleteArchive(id);
+    await refreshArchives();
+    backupMessage.value = '备份已删除。';
+  } catch (error) {
+    backupMessage.value = error instanceof Error ? error.message : '删除备份失败。';
+  }
+}
+async function exportBackup(): Promise<void> {
+  try {
+    const text = await backupService.exportText();
+    const blob = new globalThis.Blob([text], { type: 'application/json' });
+    const url = globalThis.URL.createObjectURL(blob);
+    const anchor = globalThis.document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'jiuziqi-v2-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    anchor.click();
+    globalThis.URL.revokeObjectURL(url);
+    backupMessage.value = '备份文件已导出。';
+  } catch (error) {
+    backupMessage.value = error instanceof Error ? error.message : '导出备份失败。';
+  }
+}
+function chooseBackupFile(): void {
+  fileInput.value?.click();
+}
+async function importBackup(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  if (file.size > 10_000_000) {
+    backupMessage.value = '备份文件超过 10 MB 安全限制。';
+    input.value = '';
+    return;
+  }
+  if (!globalThis.confirm('导入会覆盖当前 2.0 数据，是否继续？')) {
+    input.value = '';
+    return;
+  }
+  importing.value = true;
+  try {
+    await backupService.importText(await file.text());
+    await refreshArchives();
+    backupMessage.value = '备份文件已导入并恢复。';
+  } catch (error) {
+    backupMessage.value = error instanceof Error ? error.message : '备份文件无效或恢复失败。';
+  } finally {
+    importing.value = false;
+    input.value = '';
+  }
+}
+onMounted(async () => {
   const saved = repository.get<Partial<Preferences>>('ui', {});
   Object.assign(preferences, saved);
   applyTheme();
   if (preferences.music) AudioService.setMusic(true, preferences.musicVolume);
+  try { await refreshArchives(); } catch (error) {
+    backupMessage.value = error instanceof Error ? error.message : '无法读取备份列表。';
+  }
 });
 watch(preferences, (value) => {
   repository.set('ui', { ...value });
@@ -71,6 +158,26 @@ function previewMusic(): void {
         <select v-model.number="preferences.quietLimit"><option :value="60">60 半回合</option><option :value="100">100 半回合</option><option :value="150">150 半回合</option></select>
       </label>
     </div>
-    <p class="muted">音效与背景音乐由 Web Audio 合成，无需下载音频文件。坐标、威胁预警、飞子和限步选项已保存，尚需在各业务视图接入后生效。</p>
+
+    <section class="settings-card backup-panel">
+      <div class="page-heading"><div><h2>数据备份与恢复</h2>
+        <p class="muted">仅备份和恢复九子棋 AI 2.0 数据，不会读取或转换 1.17 旧存档。</p></div></div>
+      <div class="card-actions">
+        <button type="button" @click="createBackup">创建内部备份</button>
+        <button type="button" @click="exportBackup">导出 JSON 备份</button>
+        <button type="button" :disabled="importing" @click="chooseBackupFile">导入 JSON 备份</button>
+        <input ref="fileInput" class="visually-hidden" type="file" accept="application/json,.json" @change="importBackup" />
+      </div>
+      <p role="status">{{ backupMessage }}</p>
+      <ul class="branch-list">
+        <li v-for="archive in archives" :key="archive.id">
+          <span>{{ archive.name }} · {{ new Date(archive.createdAt).toLocaleString() }}</span>
+          <button type="button" @click="restoreArchive(archive.id)">恢复</button>
+          <button type="button" @click="deleteArchive(archive.id)">删除</button>
+        </li>
+      </ul>
+      <p v-if="archives.length === 0" class="muted">暂无内部备份。</p>
+    </section>
+    <p class="muted">音效与背景音乐由 Web Audio 合成，无需下载音频文件。坐标、威胁预警、飞子和限步选项已应用到棋盘与新局配置。</p>
   </section>
 </template>
