@@ -8,6 +8,7 @@ import {
   low,
   MAX_MOVES,
   MAX_PLY,
+  LINE,
   moveFrom,
   moveRemoved,
   moveTo,
@@ -96,7 +97,7 @@ export class AlphaBetaEngine {
     const opponentFly = this.flying && opponentHand === 0 && theirs === 3;
 
     for (let index = 0; index < 16; index += 1) {
-      const line = (awaitLine(index));
+      const line = LINE[index] ?? 0;
       const mineOnLine = own & line;
       const opponentOnLine = opponent & line;
 
@@ -666,9 +667,3 @@ export class AlphaBetaEngine {
   }
 }
 
-function awaitLine(index: number): number {
-  // LINE is a fixed 16-element bit-mask table generated from the domain mills.
-  return (LINE_MASKS[index] ?? 0);
-}
-
-import { LINE as LINE_MASKS } from './bitboard';
