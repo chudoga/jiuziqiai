@@ -1,4 +1,4 @@
-/* Jiuziqi AI 2.0 service worker. Cache names are versioned with the app shell. */
+/* Jiuziqi AI 2.1 service worker. Cache names are versioned with the app shell. */
 const CACHE_PREFIX = 'jiuziqi-v2-';
 const CACHE_VERSION = '2.1.0';
 const SHELL_CACHE = CACHE_PREFIX + 'shell-' + CACHE_VERSION;
