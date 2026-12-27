@@ -27,7 +27,7 @@ function stopPlayback(): void {
 }
 function buildFrames(serialized: string): GameSnapshot[] {
   const saved = Game.deserialize(serialized);
-  const replay = new Game();
+  const replay = Game.fromSnapshot(saved.initialSnapshot);
   const result: GameSnapshot[] = [replay.snapshot];
   for (const record of saved.records) {
     const changed = record.kind === 'place'
