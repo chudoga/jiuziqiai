@@ -82,3 +82,46 @@ test('analysis toolbar can request an immediate legal engine move without changi
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 20000 });
   await expect(page.getByTestId('home-ai-mask')).toHaveText('0');
 });
+
+
+test('analysis, play, puzzle and editor keep independent board positions', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const analysisCanvas = page.locator('canvas[role="grid"]');
+  const analysisBounds = await analysisCanvas.boundingBox();
+  if (!analysisBounds) throw new Error('Analysis board is not laid out');
+  await analysisCanvas.click({ position: { x: analysisBounds.width * 0.09, y: analysisBounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.goto('/#/play');
+  await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  const playCanvas = page.locator('canvas[role="grid"]');
+  const playBounds = await playCanvas.boundingBox();
+  if (!playBounds) throw new Error('Play board is not laid out');
+  await playCanvas.click({ position: { x: playBounds.width * 0.09, y: playBounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.goto('/#/analysis');
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await page.goto('/#/editor');
+  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await page.goto('/#/analysis');
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+});
+
+test('play automatically saves and restores an unfinished game', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByLabel('对弈模式').selectOption('local-two-player');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.reload();
+  const continueButton = page.getByRole('button', { name: '继续上一局' });
+  await expect(continueButton).toBeEnabled({ timeout: 10000 });
+  await continueButton.click();
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await expect(page.getByText('已从自动存档恢复上一局。')).toBeVisible();
+});
