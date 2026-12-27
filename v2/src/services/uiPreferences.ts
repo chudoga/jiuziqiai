@@ -1,0 +1,45 @@
+import { onMounted, ref } from 'vue';
+import { LocalPreferencesRepository } from '../storage/preferences';
+
+export interface UiPreferences {
+  theme: 'dark' | 'light' | 'green';
+  sound: boolean;
+  soundVolume: number;
+  music: boolean;
+  musicVolume: number;
+  vibration: boolean;
+  coordinates: boolean;
+  threatWarning: boolean;
+  flyAllowed: boolean;
+  quietLimit: number;
+}
+
+export const DEFAULT_UI_PREFERENCES: UiPreferences = {
+  theme: 'dark',
+  sound: true,
+  soundVolume: 70,
+  music: false,
+  musicVolume: 35,
+  vibration: false,
+  coordinates: false,
+  threatWarning: true,
+  flyAllowed: true,
+  quietLimit: 100,
+};
+
+export function readUiPreferences(): UiPreferences {
+  try {
+    const stored = new LocalPreferencesRepository().get<Partial<UiPreferences>>('ui', {});
+    return { ...DEFAULT_UI_PREFERENCES, ...stored };
+  } catch {
+    return { ...DEFAULT_UI_PREFERENCES };
+  }
+}
+
+export function useUiPreferences() {
+  const preferences = ref<UiPreferences>(readUiPreferences());
+  onMounted(() => {
+    preferences.value = readUiPreferences();
+  });
+  return { preferences };
+}
