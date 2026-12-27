@@ -3,11 +3,11 @@ import { expect, test } from '@playwright/test';
 test('puzzle workspace exposes the migrated 30-puzzle catalog and progress filters', async ({ page }) => {
   await page.goto('/#/puzzles');
   await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
-  await expect(page.locator('.puzzle-grid article')).toHaveCount(30);
+  await expect(page.locator('.puzzle-list button[data-puzzle-id]')).toHaveCount(30);
   await page.getByLabel('筛选').selectOption('favorites');
   await expect(page.getByText('当前筛选没有题目。')).toBeVisible();
   await page.getByLabel('筛选').selectOption('all');
-  await page.getByRole('button', { name: '开始挑战' }).first().click();
+  await page.locator('.puzzle-list button[data-puzzle-id]').first().click();
   await expect(page.getByRole('heading', { name: /挑战中/ })).toBeVisible();
   await expect(page.locator('canvas[role="grid"]')).toBeVisible();
 });
