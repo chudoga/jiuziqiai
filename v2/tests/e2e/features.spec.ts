@@ -56,7 +56,7 @@ test('normal play can save a match and open its replay', async ({ page }) => {
   await page.goto('/#/play');
   await page.getByLabel('棋局名称').fill('保存的正式对局');
   await page.getByRole('button', { name: '保存棋局' }).click();
-  await expect(page.locator('span[role="status"]')).toContainText('棋局已保存');
+  await expect(page.locator('.analysis-toolbar [role="status"]')).toContainText('棋局已保存');
   await page.getByRole('button', { name: '查看棋谱' }).click();
   await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
   await expect(page.getByLabel('已保存对局')).toContainText('保存的正式对局');
