@@ -63,5 +63,5 @@ test('play AI controls only the configured side and applies its Worker move', as
   await page.getByLabel('对弈 AI 控制位').selectOption('1');
 
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText('黑方行棋')).toBeVisible();
+  await expect(page.getByText('黑方行棋', { exact: true })).toBeVisible();
 });
