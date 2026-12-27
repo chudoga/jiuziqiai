@@ -2,14 +2,7 @@ import { Game } from '../domain/game';
 import type { GameSnapshot } from '../domain/types';
 import { adjacent, MILLS, otherColor } from '../domain/rules';
 import type { Cell, Color } from '../domain/types';
-import {
-  generateMoves,
-  MAX_MOVES,
-  moveFrom,
-  moveRemoved,
-  moveTo,
-  toBitboards,
-} from './bitboard';
+import { toBitboards } from './bitboard';
 import { AlphaBetaEngine, type AnalysisLine, type AnalysisProgress, type EngineMove } from './search';
 import { EndgameSolver } from './solver';
 
@@ -48,39 +41,6 @@ function getPastLookup(
           : '0';
     }
     return positionHistory.reduce((count, current) => count + Number(current === key), 0);
-  };
-}
-
-function randomMove(game: Game): EngineMove | null {
-  if (game.isOver) return null;
-  const snapshot = game.snapshot;
-  if (snapshot.removing) {
-    const removals = game.getLegalRemovals();
-    if (removals.length === 0) return null;
-    return { from: -1, to: -1, remove: removals[Math.floor(Math.random() * removals.length)] ?? -1 };
-  }
-
-  const { own, opponent } = toBitboards(snapshot.board, snapshot.turn);
-  const moves = new Int32Array(MAX_MOVES);
-  const count = generateMoves(own, opponent, snapshot.inHand[snapshot.turn], moves, snapshot.flyAllowed);
-  if (count === 0) return null;
-
-  const captures: number[] = [];
-  for (let index = 0; index < count; index += 1) {
-    const move = moves[index] ?? 0;
-    if (moveRemoved(move) >= 0) captures.push(move);
-  }
-  let selected: number;
-  if (captures.length > 0 && Math.random() < 0.5) {
-    selected = captures[Math.floor(Math.random() * captures.length)] ?? moves[0] ?? 0;
-  } else {
-    selected = moves[Math.floor(Math.random() * count)] ?? moves[0] ?? 0;
-  }
-
-  return {
-    from: moveFrom(selected),
-    to: moveTo(selected),
-    remove: moveRemoved(selected),
   };
 }
 
