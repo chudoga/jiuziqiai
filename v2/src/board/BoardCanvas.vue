@@ -40,6 +40,7 @@ const emit = defineEmits<{
 
 const canvas = ref<HTMLCanvasElement | null>(null);
 const focusedPoint = ref(0);
+const isFocused = ref(false);
 let resizeObserver: ResizeObserver | null = null;
 let fallbackResize: (() => void) | null = null;
 
@@ -188,6 +189,8 @@ function draw(): void {
   const removableTargets = new Set(props.legalRemovals);
   const threats = new Set(props.threatPoints);
 
+  for (const arrow of props.arrows) drawArrow(context, arrow.from, arrow.to, size);
+
   for (let point = 0; point < 24; point += 1) {
     const position = boardPointPosition(point, size, 0.09, props.flipped);
 
@@ -214,7 +217,7 @@ function draw(): void {
       context.fill();
     }
 
-    if (props.selectedPoint === point || focusedPoint.value === point) {
+    if (props.selectedPoint === point || (isFocused.value && focusedPoint.value === point)) {
       context.beginPath();
       context.arc(
         position.x,
@@ -238,7 +241,6 @@ function draw(): void {
     }
   }
 
-  for (const arrow of props.arrows) drawArrow(context, arrow.from, arrow.to, size);
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -258,6 +260,7 @@ function onPointerDown(event: PointerEvent): void {
   );
   if (point === null) return;
   focusedPoint.value = point;
+  element.focus();
   emit('pointClick', point);
   draw();
 }
@@ -341,6 +344,8 @@ watch(
       :aria-disabled="disabled"
       @pointerdown="onPointerDown"
       @keydown="onKeyDown"
+      @focus="isFocused = true"
+      @blur="isFocused = false"
     />
   </div>
 </template>
