@@ -13,6 +13,7 @@ const repository = new GameRepository(useStorageDatabase());
 const { preferences } = useUiPreferences();
 const savedGames = ref<Awaited<ReturnType<GameRepository['list']>>>([]);
 const frames = ref<GameSnapshot[]>([]);
+const records = ref<ReturnType<typeof Game.deserialize>['records']>([]);
 const index = ref(0);
 const selectedGameId = ref('');
 const error = ref('');
@@ -44,14 +45,16 @@ function buildFrames(serialized: string): GameSnapshot[] {
 async function loadSelected(): Promise<void> {
   stopPlayback();
   error.value = '';
-  if (!selectedGameId.value) { frames.value = []; return; }
+  if (!selectedGameId.value) { frames.value = []; records.value = []; return; }
   try {
     const saved = await repository.load(selectedGameId.value);
     if (!saved) throw new Error('找不到该棋谱。');
     frames.value = buildFrames(saved.serialize());
+    records.value = saved.records;
     index.value = 0;
   } catch (cause) {
     frames.value = [];
+    records.value = [];
     error.value = cause instanceof Error ? cause.message : '棋谱加载失败。';
   }
 }
@@ -101,14 +104,28 @@ onBeforeUnmount(stopPlayback);
     </div>
     <p v-if="error" class="error-text" role="alert">{{ error }}</p>
     <div v-if="current" class="replay-layout">
-      <BoardCanvas :snapshot="current" :disabled="true" :show-coordinates="preferences.coordinates" />
-      <div class="card-actions">
-        <button type="button" @click="goTo(0)" :disabled="index === 0">开局</button>
-        <button type="button" @click="goTo(index - 1)" :disabled="index === 0">上一步</button>
-        <button type="button" @click="goTo(index + 1)" :disabled="index >= frames.length - 1">下一步</button>
-        <button type="button" @click="togglePlayback" :disabled="frames.length < 2">{{ isPlaying ? '暂停' : '自动播放' }}</button>
-        <button type="button" @click="goTo(frames.length - 1)" :disabled="index >= frames.length - 1">终局</button>
-      </div>
+      <section class="board-region replay-board-panel">
+        <BoardCanvas :snapshot="current" :disabled="true" :show-coordinates="preferences.coordinates" />
+        <div class="card-actions replay-controls">
+          <button type="button" @click="goTo(0)" :disabled="index === 0">开局</button>
+          <button type="button" @click="goTo(index - 1)" :disabled="index === 0">上一步</button>
+          <button type="button" @click="goTo(index + 1)" :disabled="index >= frames.length - 1">下一步</button>
+          <button type="button" @click="togglePlayback" :disabled="frames.length < 2">{{ isPlaying ? '暂停' : '自动播放' }}</button>
+          <button type="button" @click="goTo(frames.length - 1)" :disabled="index >= frames.length - 1">终局</button>
+        </div>
+      </section>
+      <aside class="feature-card replay-move-panel">
+        <div class="card-heading"><h2>着法记录</h2><span>{{ records.length }} 步</span></div>
+        <button type="button" class="replay-start-row" :aria-pressed="index === 0" @click="goTo(0)">初始局面</button>
+        <div class="replay-move-list">
+          <button v-for="(record, moveIndex) in records" :key="moveIndex" type="button"
+            :aria-pressed="index === moveIndex + 1" @click="goTo(moveIndex + 1)">
+            <span>{{ moveIndex + 1 }}.</span>
+            <strong>{{ record.kind === 'place' ? '落子 ' + (record.to + 1) : (Number(record.from) + 1) + ' → ' + (record.to + 1) }}</strong>
+            <small>{{ index === moveIndex + 1 ? '当前' : '' }}</small>
+          </button>
+        </div>
+      </aside>
     </div>
     <p v-else-if="!error" class="muted">请先在对弈或分析页面保存一局含有棋谱记录的棋局。</p>
   </section>
