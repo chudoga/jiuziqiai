@@ -9,7 +9,7 @@ import {
 } from '../../../src/domain';
 import { createInitialSnapshot } from '../../../src/domain/position';
 
-describe('Nine Men's Morris rules', () => {
+describe("Nine Men's Morris rules", () => {
   it('defines all 16 mills and the 24-point adjacency graph', () => {
     expect(MILLS).toHaveLength(16);
     expect(adjacent(0, 1)).toBe(true);
