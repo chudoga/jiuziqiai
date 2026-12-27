@@ -9,7 +9,7 @@ test('production build exposes a standalone PWA manifest and app icons', async (
     start_url: string;
     icons: { src: string; sizes: string }[];
   };
-  expect(manifest.name).toBe('九子棋 AI 2.0');
+  expect(manifest.name).toBe('九子棋 AI 2.1');
   expect(manifest.display).toBe('standalone');
   expect(manifest.start_url).toContain('#/analysis');
   expect(manifest.icons.length).toBeGreaterThanOrEqual(2);

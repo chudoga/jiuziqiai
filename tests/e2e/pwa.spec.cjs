@@ -1,12 +1,13 @@
 'use strict';
 const {test,expect}=require('@playwright/test');
 
-test('root homepage opens 1.17 analysis by default and exposes 2.0 as a backup',async({page})=>{
+test('root homepage opens 1.17 analysis by default and exposes 2.1 as a backup',async({page})=>{
   await page.goto('/');
   await expect(page).toHaveURL(url=>url.pathname.endsWith('/analysis.html'));
   await expect(page.locator('#leftNav')).toBeVisible();
   await expect(page.locator('#board')).toBeVisible();
   await expect(page.locator('#v2BackupLink')).toHaveAttribute('href','./v2/');
+  await expect(page.locator('#v2BackupLink')).toHaveAttribute('aria-label','2.1备用入口');
   await expect(page.locator('#v2BackupLink')).toHaveAttribute('target','_blank');
 });
 

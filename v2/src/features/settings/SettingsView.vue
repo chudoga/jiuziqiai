@@ -21,7 +21,7 @@ interface Preferences {
 const repository = new LocalPreferencesRepository();
 const backupService = new BackupService(useStorageDatabase());
 const preferences = reactive<Preferences>({
-  theme: 'dark', sound: true, soundVolume: 70, music: false, musicVolume: 35,
+  theme: 'light', sound: true, soundVolume: 70, music: false, musicVolume: 35,
   vibration: false, coordinates: false, threatWarning: true, flyAllowed: true, quietLimit: 100,
 });
 const archives = ref<ArchiveRecord[]>([]);
@@ -38,7 +38,7 @@ async function refreshArchives(): Promise<void> {
 async function createBackup(): Promise<void> {
   try {
     const id = 'archive-' + Date.now().toString(36);
-    await backupService.createArchive(id, '九子棋 AI 2.0 备份');
+    await backupService.createArchive(id, '九子棋 AI 2.1 备份');
     await refreshArchives();
     backupMessage.value = '内部备份已创建。';
   } catch (error) {
@@ -46,7 +46,7 @@ async function createBackup(): Promise<void> {
   }
 }
 async function restoreArchive(id: string): Promise<void> {
-  if (!globalThis.confirm('恢复备份会覆盖当前 2.0 数据，是否继续？')) return;
+  if (!globalThis.confirm('恢复备份会覆盖当前 2.1 数据，是否继续？')) return;
   try {
     await backupService.restoreArchive(id);
     await refreshArchives();
@@ -71,7 +71,7 @@ async function exportBackup(): Promise<void> {
     const url = globalThis.URL.createObjectURL(blob);
     const anchor = globalThis.document.createElement('a');
     anchor.href = url;
-    anchor.download = 'jiuziqi-v2-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    anchor.download = 'jiuziqi-2.1-backup-' + new Date().toISOString().slice(0, 10) + '.json';
     anchor.click();
     globalThis.setTimeout(() => globalThis.URL.revokeObjectURL(url), 1000);
     backupMessage.value = '备份文件已导出。';
@@ -91,7 +91,7 @@ async function importBackup(event: Event): Promise<void> {
     input.value = '';
     return;
   }
-  if (!globalThis.confirm('导入会覆盖当前 2.0 数据，是否继续？')) {
+  if (!globalThis.confirm('导入会覆盖当前 2.1 数据，是否继续？')) {
     input.value = '';
     return;
   }
@@ -135,7 +135,7 @@ function previewMusic(): void {
 <template>
   <section class="workspace-page feature-page">
     <div class="page-heading"><div><p class="eyebrow">WORKSPACE / SETTINGS</p><h1>设置</h1>
-      <p class="muted">偏好保存在独立的 2.0 localStorage 命名空间中，不读取 1.17 设置。</p></div></div>
+      <p class="muted">偏好与棋局数据保存在独立的 2.1 数据空间中，不读取或覆盖 1.17 设置。</p></div></div>
     <div class="settings-card preferences-grid">
       <label>界面主题
         <select v-model="preferences.theme"><option value="dark">深色</option><option value="light">浅色</option><option value="green">青绿</option></select>
@@ -161,7 +161,7 @@ function previewMusic(): void {
 
     <section class="settings-card backup-panel">
       <div class="page-heading"><div><h2>数据备份与恢复</h2>
-        <p class="muted">仅备份和恢复九子棋 AI 2.0 数据，不会读取或转换 1.17 旧存档。</p></div></div>
+        <p class="muted">仅备份和恢复九子棋 AI 2.1 数据，不会读取或转换 1.17 旧存档。</p></div></div>
       <div class="card-actions">
         <button type="button" @click="createBackup">创建内部备份</button>
         <button type="button" @click="exportBackup">导出 JSON 备份</button>
