@@ -1,7 +1,7 @@
 'use strict';
 const {test,expect}=require('@playwright/test');
 
-test('root homepage opens 1.17 analysis by default and exposes 2.0 as a backup',async({page})=>{
+test('root homepage opens 1.17 analysis by default and exposes 2.1 as a backup',async({page})=>{
   await page.goto('/');
   await expect(page).toHaveURL(url=>url.pathname.endsWith('/analysis.html'));
   await expect(page.locator('#leftNav')).toBeVisible();

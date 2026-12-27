@@ -43,4 +43,4 @@
 
 - 1.17：仓库根目录，运行根目录 `npm test` 和 `npm run test:e2e`。
 - 2.1：进入 `v2/`，执行 `npm install`、`npm run check`、`npm run build`、`npm run build:pages` 和 `npm run test:e2e`。
-- GitHub Pages 只在默认分支的 1.17 与 2.0 自动化测试全部通过后部署。
+- GitHub Pages 只在默认分支的 1.17 与 2.1 自动化测试全部通过后部署。
