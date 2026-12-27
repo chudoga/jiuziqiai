@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
+import { useRouter } from 'vue-router';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { Game } from '../../domain/game';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
@@ -9,11 +10,12 @@ import { useHomeEngineStore } from '../../stores/homeEngineStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { useEngineRuntimeStore } from '../../stores/engineRuntimeStore';
 import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
-import type { AnalysisLine } from '../../engine/search';
+import type { AnalysisLine, EngineMove } from '../../engine/search';
 import type { TaskHandle } from '../../engine/client';
 import { useUiPreferences } from '../../services/uiPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
 
+const router = useRouter();
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
   useGameBoardInteraction();
 const homeEngine = useHomeEngineStore();
@@ -37,6 +39,8 @@ const visibleThreatPoints = computed(() => preferences.value.threatWarning ? thr
 const { status: engineStatus } = storeToRefs(runtime);
 const { revision } = storeToRefs(game);
 const activePanel = ref<'board' | 'moves' | 'engine'>('board');
+const activeLineIndex = ref(0);
+const moveNowMessage = ref('');
 const moveRecords = computed(() => Game.deserialize(game.serialize()).records);
 const moveRows = computed(() => {
   const records = moveRecords.value;
@@ -46,6 +50,7 @@ const moveRows = computed(() => {
     black: records[index * 2 + 1] ?? null,
   }));
 });
+const selectedLine = computed(() => lines.value[activeLineIndex.value] ?? lines.value[0] ?? null);
 
 const phaseLabel = computed(() => {
   if (phase.value === 'placing') return '摆子阶段';
@@ -63,14 +68,15 @@ const masterLevel = computed(() => 4);
 const { isThinking: homeIsThinking, error: homeEngineError, retry: retryHomeEngine } =
   useAutoEngineTurn(shouldHomeMove, masterLevel);
 const arrows = computed(() =>
-  showArrows.value
-    ? (lines.value[0]?.pv ?? [])
+  showArrows.value && enabled.value
+    ? (selectedLine.value?.pv ?? [])
         .filter((move) => move.from >= 0 && move.to >= 0)
         .map((move) => ({ from: move.from, to: move.to }))
     : [],
 );
 
 let analysisTask: TaskHandle<AnalysisLine[]> | null = null;
+let moveTask: TaskHandle<EngineMove | null> | null = null;
 
 function cancelAnalysis(): void {
   const task = analysisTask;
@@ -83,6 +89,7 @@ function runAnalysis(): void {
   cancelAnalysis();
   if (!enabled.value || game.isOver) {
     analysis.clear();
+    activeLineIndex.value = 0;
     return;
   }
 
@@ -127,10 +134,15 @@ const stopAnalysisWatch = watch(
   runAnalysis,
   { immediate: true },
 );
+watch(() => lines.value.length, (length) => {
+  if (activeLineIndex.value >= length) activeLineIndex.value = 0;
+});
 
 onBeforeUnmount(() => {
   stopAnalysisWatch();
   cancelAnalysis();
+  moveTask?.cancel();
+  moveTask = null;
 });
 
 function updateMultiPV(event: Event): void {
@@ -147,6 +159,83 @@ function updateTimeBudget(event: Event): void {
 
 function updateArrows(event: Event): void {
   analysis.setShowArrows((event.target as HTMLInputElement).checked);
+}
+
+function startNewGame(): void {
+  if (game.steps > 0 && !globalThis.confirm('当前分析棋局尚有着法。开始新局将清除当前未保存局面，已保存棋谱不会受影响。确定继续吗？')) {
+    return;
+  }
+  game.newGame();
+  moveNowMessage.value = '';
+}
+
+function switchCandidate(): void {
+  if (lines.value.length < 2) return;
+  activeLineIndex.value = (activeLineIndex.value + 1) % lines.value.length;
+}
+
+function selectCandidate(index: number): void {
+  activeLineIndex.value = index;
+}
+
+function applyEngineMove(move: EngineMove): boolean {
+  if (move.from < 0 && move.to < 0 && move.remove >= 0) return game.remove(move.remove);
+  const moved = move.from < 0 ? game.place(move.to) : game.move(move.from, move.to);
+  if (!moved) return false;
+  return move.remove < 0 || game.remove(move.remove);
+}
+
+function moveNow(): void {
+  if (game.isOver || homeIsThinking.value || moveTask) return;
+  moveNowMessage.value = '引擎正在计算着法…';
+  const expectedRevision = revision.value;
+  const task = runtime.submit<EngineMove | null>({
+    type: 'ai',
+    save: game.serialize(),
+    level: 4,
+  });
+  moveTask = task;
+  void task.promise
+    .then((move) => {
+      if (moveTask?.id !== task.id) return;
+      moveTask = null;
+      if (revision.value !== expectedRevision) {
+        moveNowMessage.value = '棋局已变化，已取消过期着法。';
+        return;
+      }
+      if (!move || !applyEngineMove(move)) {
+        moveNowMessage.value = '引擎未能返回有效着法。';
+        return;
+      }
+      moveNowMessage.value = '已执行引擎着法。';
+    })
+    .catch((error: unknown) => {
+      if (moveTask?.id !== task.id) return;
+      moveTask = null;
+      if (error instanceof Error && error.name === 'AbortError') return;
+      moveNowMessage.value = error instanceof Error ? error.message : '引擎计算失败。';
+    });
+}
+
+function importFen(): void {
+  const fen = globalThis.prompt('粘贴九子棋 FEN 局面');
+  if (fen === null || !fen.trim()) return;
+  try {
+    game.loadFEN(fen.trim());
+    moveNowMessage.value = 'FEN 局面已载入。';
+  } catch (error) {
+    moveNowMessage.value = error instanceof Error ? error.message : 'FEN 格式无效。';
+  }
+}
+
+async function shareFen(): Promise<void> {
+  const fen = game.toFEN();
+  try {
+    await globalThis.navigator.clipboard.writeText(fen);
+    moveNowMessage.value = '当前局面 FEN 已复制。';
+  } catch {
+    globalThis.prompt('复制当前局面 FEN', fen);
+  }
 }
 
 function formatMove(record: (typeof moveRecords.value)[number] | null | undefined): string {
@@ -175,29 +264,32 @@ function formatScore(score: number): string {
   <section class="workspace-page" aria-labelledby="analysis-title">
     <div class="page-heading">
       <div>
-        <p class="eyebrow">九子棋 AI / 2.1 WORKSPACE</p>
-        <h1 id="analysis-title">分析主页</h1>
-        <p class="muted">棋局、着法记录与实时分析集中在同一工作区。</p>
+        <p class="eyebrow">九子棋 AI / 分析</p>
+        <h1 id="analysis-title">棋局分析</h1>
+        <p class="muted">棋谱、局势评估与引擎候选着法集中显示。</p>
       </div>
-      <span class="state-chip">分析模式：{{ enabled ? '开启' : '关闭' }}</span>
+      <span class="state-chip">{{ turnLabel }} · {{ phaseLabel }}</span>
     </div>
 
     <div class="analysis-toolbar" aria-label="棋局操作">
-      <button type="button" @click="game.newGame()">新局</button>
+      <button type="button" @click="startNewGame">新局</button>
       <button type="button" :aria-pressed="Boolean(aiMask & 1)" @click="homeEngine.setColorEnabled('red', !(aiMask & 1))">引擎执红</button>
       <button type="button" :aria-pressed="Boolean(aiMask & 2)" @click="homeEngine.setColorEnabled('black', !(aiMask & 2))">引擎执黑</button>
       <button type="button" :aria-pressed="enabled" @click="analysis.setEnabled(!enabled)">分析模式</button>
+      <button type="button" :disabled="game.isOver || homeIsThinking || Boolean(moveTask)" @click="moveNow">立即出着</button>
+      <button type="button" :disabled="lines.length < 2" @click="switchCandidate">换着</button>
       <button type="button" @click="workspace.flipBoard()">翻转</button>
-      <label>棋局名称 <input v-model="saveName" maxlength="60" /></label>
+      <button type="button" @click="importFen">导入</button>
       <button type="button" :disabled="saving" @click="saveCurrentGame(game.serialize())">保存</button>
-      <button v-if="savedGameId" type="button" @click="openSavedReplay">查看棋谱</button>
-      <span role="status">{{ saveMessage }}</span>
+      <button type="button" @click="shareFen">分享/FEN</button>
+      <button type="button" @click="router.push('/editor')">摆局</button>
+      <span role="status">{{ saveMessage }} {{ moveNowMessage }}</span>
     </div>
 
     <nav class="mobile-panel-tabs" aria-label="分析工作区面板">
       <button type="button" :aria-pressed="activePanel === 'board'" @click="activePanel = 'board'">棋盘</button>
       <button type="button" :aria-pressed="activePanel === 'moves'" @click="activePanel = 'moves'">棋谱</button>
-      <button type="button" :aria-pressed="activePanel === 'engine'" @click="activePanel = 'engine'">引擎</button>
+      <button type="button" :aria-pressed="activePanel === 'engine'" @click="activePanel = 'engine'">局势/引擎</button>
     </nav>
 
     <div class="analysis-layout" :data-panel="activePanel">
@@ -241,15 +333,33 @@ function formatScore(score: number): string {
       </section>
 
       <aside class="engine-panel">
-        <div class="panel-heading"><h2>引擎</h2><span>{{ engineStatus }}</span></div>
-        <p class="muted">主页执子设置独立于对弈会话。</p>
-        <dl class="engine-status">
-          <div><dt>引擎状态</dt><dd>{{ engineStatus }}</dd></div>
-          <div><dt>主页偏好掩码</dt><dd data-testid="home-ai-mask">{{ aiMask }}</dd></div>
-          <div><dt>当前局面步数</dt><dd>{{ game.steps }}</dd></div>
-        </dl>
+        <div class="panel-heading"><h2>局势与引擎</h2><span>{{ engineStatus }}</span></div>
+        <section class="evaluation-summary" aria-label="局势评估">
+          <div><span>当前评估</span><strong>{{ selectedLine ? formatScore(selectedLine.score) : '等待分析' }}</strong></div>
+          <p>{{ selectedLine ? '搜索深度 ' + selectedLine.depth + ' · ' + selectedLine.nodes.toLocaleString() + ' 节点' : '开启分析模式以获取候选着法和局势评估。' }}</p>
+        </section>
         <section class="analysis-controls">
-          <h3>实时分析</h3>
+          <h3>候选着法</h3>
+          <p v-if="!enabled" class="muted">分析模式当前关闭。</p>
+          <p v-else-if="isAnalyzing && lines.length === 0" class="muted">引擎分析中…</p>
+          <p v-else-if="lines.length === 0" class="muted">暂无候选着法</p>
+          <button
+            v-for="(line, index) in lines"
+            :key="index"
+            type="button"
+            class="analysis-line"
+            :aria-pressed="activeLineIndex === index"
+            @click="selectCandidate(index)"
+          >
+            <strong>PV {{ index + 1 }}</strong>
+            <span>{{ formatScore(line.score) }}</span>
+            <span>深度 {{ line.depth }}</span>
+            <span>{{ line.nodes.toLocaleString() }} 节点</span>
+            <span class="analysis-pv">{{ formatPv(line) }}</span>
+          </button>
+        </section>
+        <section class="analysis-controls">
+          <h3>引擎设置</h3>
           <label>Multi-PV
             <select :value="multiPV" :disabled="!enabled" @change="updateMultiPV">
               <option v-for="count in [1, 2, 3, 4, 5]" :key="count" :value="count">{{ count }} 条</option>
@@ -265,17 +375,7 @@ function formatScore(score: number): string {
             <input :checked="showArrows" type="checkbox" :disabled="!enabled" @change="updateArrows">
             显示最佳变例箭头
           </label>
-        </section>
-        <section v-if="enabled" class="analysis-results" aria-live="polite">
-          <p v-if="isAnalyzing" class="muted">引擎分析中…</p>
-          <p v-else-if="lines.length === 0" class="muted">暂无分析结果</p>
-          <div v-for="(line, index) in lines" :key="index" class="analysis-line">
-            <strong>PV {{ index + 1 }}</strong>
-            <span>{{ formatScore(line.score) }}</span>
-            <span>深度 {{ line.depth }}</span>
-            <span>{{ line.nodes.toLocaleString() }} 节点</span>
-            <span class="analysis-pv">{{ formatPv(line) }}</span>
-          </div>
+          <p v-if="isAnalyzing" class="muted" aria-live="polite">实时分析中…</p>
         </section>
       </aside>
     </div>
