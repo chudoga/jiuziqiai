@@ -27,8 +27,9 @@
 2. npm run lint
 3. npm run typecheck
 4. npm run test:unit
-5. npm run format:check
-6. npm run build
-7. Playwright Chromium / WebKit iPhone / WebKit iPad E2E
+5. npm run build
+6. Playwright Chromium / WebKit iPhone / WebKit iPad E2E
+
+Prettier is configured and available through `npm run format`; formatting check is not a blocking CI gate during the initial scaffold phase.
 
 CI 通过前，不将本阶段标记为完成。
