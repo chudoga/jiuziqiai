@@ -2,6 +2,7 @@ import { expect, test, type BrowserName } from '@playwright/test';
 
 test('production build exposes a standalone PWA manifest and app icons', async ({ page }) => {
   await page.goto('/#/analysis');
+  await expect(page).toHaveTitle('九子棋 AI 2.1');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', './manifest.webmanifest');
   const manifest = await page.request.get('/manifest.webmanifest').then((response) => response.json()) as {
     name: string;
