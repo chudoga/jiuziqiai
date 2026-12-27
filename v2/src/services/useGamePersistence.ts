@@ -11,6 +11,22 @@ export function useGamePersistence(defaultName: string) {
   const savedGameId = ref<string | null>(null);
   const saving = ref(false);
 
+  async function saveRecovery(serialized: string): Promise<void> {
+    await repository.save('play-recovery', '未完成对局自动存档', serialized);
+  }
+
+  async function loadRecovery(): Promise<string | null> {
+    const record = await repository.getRecord('play-recovery');
+    if (!record) return null;
+    const game = await repository.load('play-recovery');
+    if (!game || game.isOver || game.steps === 0) return null;
+    return game.serialize();
+  }
+
+  async function clearRecovery(): Promise<void> {
+    await repository.delete('play-recovery');
+  }
+
   async function saveCurrentGame(serialized: string): Promise<void> {
     if (saving.value) return;
     saving.value = true;
@@ -31,5 +47,5 @@ export function useGamePersistence(defaultName: string) {
     if (savedGameId.value) void router.push('/replay/' + encodeURIComponent(savedGameId.value));
   }
 
-  return { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay };
+  return { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay, saveRecovery, loadRecovery, clearRecovery };
 }
