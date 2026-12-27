@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 
 test('root homepage opens 2.0 while the 1.17 legacy pages remain available',async({page})=>{
   await page.goto('/');
-  await expect(page).toHaveURL(/\\/v2\\/$/);
+  await expect(page).toHaveURL(url=>url.pathname.endsWith('/v2/'));
   await expect(page.locator('#app')).toBeVisible();
   await page.goto('/analysis.html');
   await expect(page.locator('#leftNav')).toBeVisible();
