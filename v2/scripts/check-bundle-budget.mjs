@@ -1,11 +1,11 @@
 import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const assetsDirectory = new URL('../dist/assets/', import.meta.url);
+const assetsDirectory = new globalThis.URL('../dist/assets/', import.meta.url);
 const entries = await readdir(assetsDirectory);
 const assets = await Promise.all(entries.map(async (name) => ({
   name,
-  bytes: (await stat(new URL(name, assetsDirectory))).size,
+  bytes: (await stat(new globalThis.URL(name, assetsDirectory))).size,
 })));
 const javascript = assets.filter((asset) => asset.name.endsWith('.js'));
 const stylesheets = assets.filter((asset) => asset.name.endsWith('.css'));
