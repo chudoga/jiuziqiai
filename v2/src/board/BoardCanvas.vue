@@ -1,3 +1,4 @@
+/* global window, ResizeObserver, HTMLCanvasElement, CanvasRenderingContext2D, PointerEvent, KeyboardEvent */
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { gridOf } from '../domain/notation';
