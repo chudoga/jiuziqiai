@@ -340,6 +340,10 @@ h3 { font-size: .95rem; }
 }
 .top-navigation {
   grid-area: nav;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
   min-width: 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -349,6 +353,7 @@ h3 { font-size: .95rem; }
 .top-nav-list { display: flex; min-width: max-content; align-items: center; gap: 4px; }
 .top-nav-link {
   display: inline-flex;
+  flex: 0 0 auto;
   min-height: 42px;
   align-items: center;
   justify-content: center;
