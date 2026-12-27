@@ -21,7 +21,7 @@ let playbackTimer: ReturnType<typeof setInterval> | null = null;
 const current = computed(() => frames.value[index.value] ?? null);
 
 function stopPlayback(): void {
-  if (playbackTimer) clearInterval(playbackTimer);
+  if (playbackTimer) globalThis.clearInterval(playbackTimer);
   playbackTimer = null;
   isPlaying.value = false;
 }
@@ -67,7 +67,7 @@ function togglePlayback(): void {
   if (frames.value.length < 2) return;
   if (index.value >= frames.value.length - 1) index.value = 0;
   isPlaying.value = true;
-  playbackTimer = setInterval(() => {
+  playbackTimer = globalThis.setInterval(() => {
     if (index.value >= frames.value.length - 1) stopPlayback();
     else index.value += 1;
   }, 700);
