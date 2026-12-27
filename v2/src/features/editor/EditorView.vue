@@ -11,7 +11,7 @@ import { useUiPreferences } from '../../services/uiPreferences';
 
 const router = useRouter();
 const repository = new GameRepository(useStorageDatabase());
-const { game, snapshot, selectedPoint, legalMoves, legalRemovals, threatPoints } = useGameBoardInteraction();
+const { game, snapshot, selectedPoint, legalMoves, legalRemovals, threatPoints } = useGameBoardInteraction('editor');
 const { preferences } = useUiPreferences();
 const tool = ref<'red' | 'black' | 'erase'>('red');
 const turn = ref<Color>(1);
