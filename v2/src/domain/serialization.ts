@@ -8,12 +8,15 @@ export function serializeGame(
   state: GameSnapshot,
   positionHistory: readonly string[],
   records: readonly MoveRecord[],
+  initialState: GameSnapshot = state,
 ): string {
   validateSnapshot(state);
+  validateSnapshot(initialState);
   const archive: SerializedGame = {
     format: 'jiuziqi-v2-game',
-    schemaVersion: 1,
+    schemaVersion: 2,
     state: cloneSnapshot(state),
+    initialState: cloneSnapshot(initialState),
     positionHistory: [...positionHistory],
     records: records.map((record) => ({ ...record })),
   };
@@ -35,10 +38,12 @@ export function deserializeGame(text: string): SerializedGame {
   }
 
   validateSerializedGame(parsed);
+  const initialState = parsed.schemaVersion === 2 ? parsed.initialState : parsed.state;
   return {
     format: parsed.format,
-    schemaVersion: parsed.schemaVersion,
+    schemaVersion: 2,
     state: cloneSnapshot(parsed.state),
+    initialState: cloneSnapshot(initialState),
     positionHistory: [...parsed.positionHistory],
     records: parsed.records.map((record) => ({ ...record })),
   };
