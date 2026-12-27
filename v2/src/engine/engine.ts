@@ -2,7 +2,7 @@ import { Game } from '../domain/game';
 import type { GameSnapshot } from '../domain/types';
 import { adjacent, MILLS, otherColor } from '../domain/rules';
 import type { Cell, Color } from '../domain/types';
-import { toBitboards } from './bitboard';
+import { moveFrom, moveRemoved, moveTo, toBitboards, WIN } from './bitboard';
 import { AlphaBetaEngine, type AnalysisLine, type AnalysisProgress, type EngineMove } from './search';
 import { EndgameSolver } from './solver';
 
