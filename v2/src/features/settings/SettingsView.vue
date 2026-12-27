@@ -73,7 +73,7 @@ async function exportBackup(): Promise<void> {
     anchor.href = url;
     anchor.download = 'jiuziqi-v2-backup-' + new Date().toISOString().slice(0, 10) + '.json';
     anchor.click();
-    globalThis.URL.revokeObjectURL(url);
+    globalThis.setTimeout(() => globalThis.URL.revokeObjectURL(url), 1000);
     backupMessage.value = '备份文件已导出。';
   } catch (error) {
     backupMessage.value = error instanceof Error ? error.message : '导出备份失败。';
