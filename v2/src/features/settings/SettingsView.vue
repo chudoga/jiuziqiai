@@ -141,12 +141,12 @@ function previewMusic(): void {
         <select v-model="preferences.theme"><option value="dark">深色</option><option value="light">浅色</option><option value="green">青绿</option></select>
       </label>
       <label class="toggle-setting"><input v-model="preferences.sound" type="checkbox" /> 对局音效</label>
-      <label>音效音量 <output>{{ preferences.soundVolume }}%</output>
+      <label>音效音量 <span>{{ preferences.soundVolume }}%</span>
         <input v-model.number="preferences.soundVolume" type="range" min="0" max="100" />
       </label>
       <button type="button" @click="previewSound">试听音效</button>
       <label class="toggle-setting"><input v-model="preferences.music" type="checkbox" /> 背景音乐</label>
-      <label>音乐音量 <output>{{ preferences.musicVolume }}%</output>
+      <label>音乐音量 <span>{{ preferences.musicVolume }}%</span>
         <input v-model.number="preferences.musicVolume" type="range" min="0" max="100" />
       </label>
       <button type="button" @click="previewMusic">{{ preferences.music ? '停止背景音乐' : '试听背景音乐' }}</button>
