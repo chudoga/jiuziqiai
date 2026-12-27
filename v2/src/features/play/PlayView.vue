@@ -25,6 +25,8 @@ const aiLevel = computed(() =>
 const { isThinking: playIsThinking, error: playEngineError, retry: retryPlayEngine } =
   useAutoEngineTurn(shouldPlayAiMove, aiLevel);
 const turnLabel = computed(() => (snapshot.value.turn === 1 ? '红方行棋' : '黑方行棋'));
+const redPieces = computed(() => snapshot.value.board.filter((cell) => cell === 1).length);
+const blackPieces = computed(() => snapshot.value.board.filter((cell) => cell === 2).length);
 const phaseLabel = computed(() => {
   if (phase.value === 'placing') return '摆子阶段';
   if (phase.value === 'moving') return '移动阶段';
@@ -72,6 +74,12 @@ function updateAiMask(event: Event): void {
           :disabled="phase === 'finished' || shouldPlayAiMove"
           @point-click="handlePointClick"
         />
+        <div class="board-status" aria-live="polite">
+          <strong>{{ turnLabel }}</strong>
+          <span>{{ phaseLabel }}</span>
+          <span>红 {{ redPieces }} / 黑 {{ blackPieces }}</span>
+          <span v-if="playIsThinking">引擎思考中…</span>
+        </div>
       </section>
 
       <aside class="settings-card">
