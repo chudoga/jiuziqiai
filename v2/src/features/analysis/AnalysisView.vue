@@ -180,8 +180,8 @@ function formatScore(score: number): string {
           <span>红 {{ redPieces }} / 黑 {{ blackPieces }}</span>
           <span>红手中 {{ snapshot.inHand[1] }} · 黑手中 {{ snapshot.inHand[2] }}</span>
           <span v-if="homeIsThinking">主页引擎思考中…</span>
-          <span v-if="homeEngineError" class="error-text">{{ homeTurn.error }}</span>
-          <button v-if="homeTurn.error" type="button" @click="retryHomeEngine()">重试引擎</button>
+          <span v-if="homeEngineError" class="error-text">{{ homeEngineError }}</span>
+          <button v-if="homeEngineError" type="button" @click="retryHomeEngine()">重试引擎</button>
         </div>
       </section>
 
