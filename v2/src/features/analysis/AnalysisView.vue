@@ -222,14 +222,14 @@ function formatScore(score: number): string {
           </label>
           <label>
             搜索深度
-            <input :value="depth" type="number" min="1" max="32" :disabled="!enabled" @change="updateDepth" />
+            <input :value="depth" type="number" min="1" max="32" :disabled="!enabled" @change="updateDepth">
           </label>
           <label>
             时间预算（毫秒）
-            <input :value="timeBudgetMs" type="number" min="100" max="120000" :disabled="!enabled" @change="updateTimeBudget" />
+            <input :value="timeBudgetMs" type="number" min="100" max="120000" :disabled="!enabled" @change="updateTimeBudget">
           </label>
           <label class="inline-check">
-            <input :checked="showArrows" type="checkbox" :disabled="!enabled" @change="updateArrows" />
+            <input :checked="showArrows" type="checkbox" :disabled="!enabled" @change="updateArrows">
             显示最佳变例箭头
           </label>
         </section>
