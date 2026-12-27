@@ -85,16 +85,18 @@ export class MatchRepository {
   }
 
   private isMoveRecord(value: unknown): value is MoveRecord {
-    const isPoint = (point: number): boolean =>
-      Number.isInteger(point) && point >= 0 && point < 24;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    const item = value as Record<string, unknown>;
+    const isPoint = (point: unknown): boolean =>
+      Number.isInteger(point) && Number(point) >= 0 && Number(point) < 24;
     return (
-      (value.player === 1 || value.player === 2) &&
-      (value.kind === 'place' || value.kind === 'move') &&
-      (value.from === null || isPoint(value.from)) &&
-      isPoint(value.to) &&
-      (value.remove === null || isPoint(value.remove)) &&
-      ((value.kind === 'place' && value.from === null) ||
-        (value.kind === 'move' && value.from !== null))
+      (item.player === 1 || item.player === 2) &&
+      (item.kind === 'place' || item.kind === 'move') &&
+      (item.from === null || isPoint(item.from)) &&
+      isPoint(item.to) &&
+      (item.remove === null || isPoint(item.remove)) &&
+      ((item.kind === 'place' && item.from === null) ||
+        (item.kind === 'move' && isPoint(item.from)))
     );
   }
 }
