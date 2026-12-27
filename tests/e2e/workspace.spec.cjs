@@ -175,11 +175,26 @@ test('complete-save import rejects invalid board metadata without changing the c
 });
 
 test('analysis curve review and branch navigation return to the exact live position',async({page})=>{
-  test.setTimeout(90000);
+  test.setTimeout(30000);
   const errors=await openWorkspace(page,'/analysis.html');
+  // This test verifies review UI + branch restoration, not search latency.
+  // Return a deterministic review payload so slow WebKit/iPad emulation cannot
+  // make a UI-state regression test flaky; Worker scheduling has separate tests.
+  await page.evaluate(()=>{
+    const originalCompute=window.compute;
+    window.compute=(job,done,progress,context)=>{
+      if(job&&job.type==='review'){
+        setTimeout(()=>done({turns:1,items:[],curve:[
+          {step:0,redScore:0},{step:2,redScore:40}
+        ]}),0);
+        return {cancel(){}};
+      }
+      return originalCompute(job,done,progress,context);
+    };
+  });
   await page.evaluate(()=>{toggleLiveAnalyze(false);board.play(0,false);board.play(8,false);});
   const live=await page.evaluate(()=>board.game.serialize());
-  await expect.poll(()=>page.locator('#reviewSummary').textContent(),{timeout:70000}).toContain('共');
+  await expect.poll(()=>page.locator('#reviewSummary').textContent(),{timeout:10000}).toContain('共');
   await page.locator('#moveTable .move-cell').first().click();
   await expect(page.locator('#notationReturnBtn')).toBeVisible();
   await page.locator('#notationReturnBtn').click();
