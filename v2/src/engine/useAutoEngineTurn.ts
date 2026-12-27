@@ -1,6 +1,6 @@
 import { onBeforeUnmount, ref, watch, type ComputedRef } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useGameStore } from '../stores/gameStore';
+import { useGameDomainStore, type GameDomain } from '../stores/gameStore';
 import { useEngineRuntimeStore } from '../stores/engineRuntimeStore';
 import type { EngineMove } from './search';
 import type { TaskHandle } from './client';
@@ -8,8 +8,9 @@ import type { TaskHandle } from './client';
 export function useAutoEngineTurn(
   shouldMove: ComputedRef<boolean>,
   level: ComputedRef<number>,
+  domain: GameDomain = 'analysis',
 ) {
-  const game = useGameStore();
+  const game = useGameDomainStore(domain);
   const runtime = useEngineRuntimeStore();
   const { revision } = storeToRefs(game);
   const isThinking = ref(false);
