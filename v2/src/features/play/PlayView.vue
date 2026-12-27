@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { Game } from '../../domain/game';
