@@ -336,6 +336,34 @@ test('mobile analysis tabs switch notation, chart and engine panels and persist 
   expect(errors).toEqual([]);
 });
 
+test('AI play never becomes the homepage engine and a new home game stays manual',async({page})=>{
+  test.setTimeout(60000);
+  const errors=await openWorkspace(page,'/play.html');
+  expect(await page.evaluate(()=>store.has('homeAiMask'))).toBe(false);
+  await page.locator('#playKindAI').click();
+  await page.locator('[data-level="1"]').click();
+  await page.locator('[data-color="black"]').click();
+  await page.locator('#playStartBtn').click();
+  await expect(page.locator('#playGame')).toBeVisible();
+  await expect(page.locator('#openingOverlay')).toBeHidden({timeout:6000});
+  await expect.poll(()=>page.evaluate(()=>board.game.steps()),{timeout:30000}).toBeGreaterThan(0);
+  await expect.poll(()=>page.evaluate(()=>({aiMask,aiSide,homeAiMask}))).toEqual({aiMask:1,aiSide:1,homeAiMask:0});
+
+  await page.locator('#playBackBtn').click();
+  await expect(page).toHaveURL(/analysis\\.html$/);
+  await waitWorkspaceReady(page);
+  await expect.poll(()=>page.evaluate(()=>({aiMask,aiSide,homeAiMask}))).toEqual({aiMask:0,aiSide:0,homeAiMask:0});
+
+  await page.locator('#restart').click();
+  await expect(page.locator('.veil').last()).toContainText('确定开始新局吗');
+  await page.locator('.veil').last().getByRole('button',{name:'确定'}).click();
+  await expect.poll(()=>page.evaluate(()=>board.game.steps())).toBe(0);
+  await page.waitForTimeout(1800);
+  await expect.poll(()=>page.evaluate(()=>({aiMask,homeAiMask,steps:board.game.steps()})))
+    .toEqual({aiMask:0,homeAiMask:0,steps:0});
+  expect(errors).toEqual([]);
+});
+
 test('home engine color selections stay isolated from play mode and survive returning home',async({page})=>{
   const errors=await openWorkspace(page,'/analysis.html');
   await page.locator('#aiRedBtn').click();
