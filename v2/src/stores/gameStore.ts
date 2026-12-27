@@ -7,9 +7,13 @@ export const useGameStore = defineStore('game', () => {
   let game: Game = markRaw(new Game());
   const snapshot = shallowRef<GameSnapshot>(game.snapshot);
   const revision = ref(0);
+  const canUndo = ref(game.canUndo);
+  const steps = ref(game.steps);
 
   function publish(): void {
     snapshot.value = game.snapshot;
+    canUndo.value = game.canUndo;
+    steps.value = game.steps;
     revision.value += 1;
   }
 
@@ -20,25 +24,39 @@ export const useGameStore = defineStore('game', () => {
   }
 
   const phase = computed<GamePhase>(() => {
-    revision.value;
-    return game.phase;
+    const state = snapshot.value;
+    if (state.winner !== null || state.draw) return 'finished';
+    if (state.removing) return 'removing';
+    return state.inHand[state.turn] > 0 ? 'placing' : 'moving';
   });
+
   const result = computed<GameResult | null>(() => {
-    revision.value;
-    return game.result;
+    const state = snapshot.value;
+    if (state.winner !== null) {
+      return {
+        type: 'win',
+        winner: state.winner,
+        reason:
+          state.endReason === 'resignation' || state.endReason === 'timeout'
+            ? state.endReason
+            : 'no-legal-moves',
+      };
+    }
+    if (state.draw) {
+      return {
+        type: 'draw',
+        reason:
+          state.endReason === 'agreement'
+            ? 'agreement'
+            : state.repeated
+              ? 'repetition'
+              : 'quiet-limit',
+      };
+    }
+    return null;
   });
-  const isOver = computed(() => {
-    revision.value;
-    return game.isOver;
-  });
-  const canUndo = computed(() => {
-    revision.value;
-    return game.canUndo;
-  });
-  const steps = computed(() => {
-    revision.value;
-    return game.steps;
-  });
+
+  const isOver = computed(() => snapshot.value.winner !== null || snapshot.value.draw);
 
   function newGame(config: Partial<RulesConfig> = {}): void {
     game = markRaw(new Game(config));
