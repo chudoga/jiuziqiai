@@ -45,10 +45,20 @@ export interface RulesConfig {
   timeLimit: number;
 }
 
-export interface SerializedGame {
+export interface SerializedGameBase {
   format: 'jiuziqi-v2-game';
-  schemaVersion: 1;
   state: GameSnapshot;
   positionHistory: string[];
   records: MoveRecord[];
 }
+
+export interface SerializedGameV1 extends SerializedGameBase {
+  schemaVersion: 1;
+}
+
+export interface SerializedGame extends SerializedGameBase {
+  schemaVersion: 2;
+  initialState: GameSnapshot;
+}
+
+export type SerializedGameInput = SerializedGame | SerializedGameV1;
