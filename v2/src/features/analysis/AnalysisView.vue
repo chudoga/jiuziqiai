@@ -268,7 +268,7 @@ function formatScore(score: number): string {
         <h1 id="analysis-title">棋局分析</h1>
         <p class="muted">棋谱、局势评估与引擎候选着法集中显示。</p>
       </div>
-      <span class="state-chip">{{ turnLabel }} · {{ phaseLabel }}</span>
+      <span class="state-chip">分析模式：{{ enabled ? "开启" : "关闭" }}</span>
     </div>
 
     <div class="analysis-toolbar" aria-label="棋局操作">
