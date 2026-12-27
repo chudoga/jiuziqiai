@@ -47,6 +47,10 @@ describe('2.0 Pinia state domains', () => {
     const home = useHomeEngineStore();
     const play = usePlayStore();
 
+    expect(play.mode).toBe('ai');
+    expect(play.aiMask).toBe(2);
+    expect(play.humanColor).toBe('red');
+
     home.setAiMask(1);
     play.setAiMask(2);
     play.setDifficulty('beginner');
