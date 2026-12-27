@@ -1,0 +1,153 @@
+:root {
+  font-family: 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  color: #e8edf3;
+  background: #111820;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --surface: #1b2632;
+  --surface-raised: #223140;
+  --border: #344455;
+  --muted: #9eacba;
+  --accent: #d6b36a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: radial-gradient(circle at top, #1b2937 0, #111820 55%);
+}
+
+button, select { font: inherit; }
+button, select, a { -webkit-tap-highlight-color: transparent; }
+
+button {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.65rem 0.9rem;
+  color: inherit;
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: #f4d99e;
+  background: #403823;
+}
+
+.app-shell { width: min(1440px, 100%); min-height: 100vh; margin: 0 auto; }
+
+.topbar {
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: rgb(17 24 32 / 88%);
+}
+
+.brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.65rem;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.brand small { color: var(--accent); font-size: 0.7rem; }
+
+.brand-mark, .board-symbol {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  color: var(--accent);
+}
+
+.main-nav {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.nav-link {
+  padding: 0.45rem 0.7rem;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.nav-link.router-link-active { color: #f4d99e; background: #403823; }
+.build-label { flex-shrink: 0; color: var(--muted); font-size: 0.75rem; }
+.main-content { padding: clamp(1rem, 3vw, 2.25rem); }
+.workspace-page { display: grid; gap: 1rem; }
+
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+h1, h2, p { margin-top: 0; }
+h1 { margin-bottom: 0.45rem; font-size: clamp(1.6rem, 3vw, 2.2rem); }
+h2 { font-size: 1.05rem; }
+.eyebrow { margin-bottom: 0.5rem; color: var(--accent); font-size: 0.72rem; letter-spacing: 0.12em; }
+.muted { color: var(--muted); line-height: 1.65; }
+
+.state-chip {
+  flex-shrink: 0;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.analysis-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 320px); gap: 1rem; }
+.board-placeholder, .engine-panel, .settings-card { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+
+.board-placeholder {
+  display: grid;
+  min-height: min(65vh, 620px);
+  place-items: center;
+  background-image:
+    linear-gradient(rgb(214 179 106 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(214 179 106 / 5%) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.board-inner { display: grid; justify-items: center; gap: 0.8rem; color: var(--muted); text-align: center; }
+.board-inner strong { color: #e8edf3; }
+.board-symbol { width: 58px; height: 58px; font-size: 1.5rem; }
+.engine-panel { align-self: start; padding: 1.1rem; }
+.preference-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.settings-card { display: grid; max-width: 560px; gap: 1rem; padding: 1.2rem; }
+.settings-card label { display: grid; gap: 0.45rem; color: var(--muted); }
+.settings-card select {
+  min-height: 42px;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: inherit;
+  background: #111820;
+}
+
+@media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; gap: 0.65rem; }
+  .main-nav { order: 3; width: 100%; justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; }
+  .build-label { margin-left: auto; }
+  .analysis-layout { grid-template-columns: minmax(0, 1fr); }
+  .board-placeholder { min-height: 55vw; }
+}
