@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
 
-const output = new URL('../dist-pages/', import.meta.url);
-const indexHtml = await readFile(new URL('index.html', output), 'utf8');
-const manifestText = await readFile(new URL('manifest.webmanifest', output), 'utf8');
-const serviceWorker = await readFile(new URL('sw.js', output), 'utf8');
+const output = new globalThis.URL('../dist-pages/', import.meta.url);
+const indexHtml = await readFile(new globalThis.URL('index.html', output), 'utf8');
+const manifestText = await readFile(new globalThis.URL('manifest.webmanifest', output), 'utf8');
+const serviceWorker = await readFile(new globalThis.URL('sw.js', output), 'utf8');
 const manifest = JSON.parse(manifestText);
 const basePath = '/jiuziqiai/v2/';
 const manifestHref = indexHtml.match(/<link[^>]+rel="manifest"[^>]+href="([^"]+)"/)?.[1];
