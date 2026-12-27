@@ -6,6 +6,7 @@ import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
 import { usePlayStore } from '../../stores/playStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
+import { useUiPreferences } from '../../services/uiPreferences';
 
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
   useGameBoardInteraction();
@@ -13,6 +14,8 @@ const play = usePlayStore();
 const workspace = useWorkspaceStore();
 const { difficulty, mode, aiMask } = storeToRefs(play);
 const { boardFlipped } = storeToRefs(workspace);
+const { preferences } = useUiPreferences();
+const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
 const shouldPlayAiMove = computed(
   () =>
     mode.value === 'ai' &&
@@ -67,10 +70,11 @@ function updateAiMask(event: Event): void {
         <BoardCanvas
           :snapshot="snapshot"
           :flipped="boardFlipped"
+          :show-coordinates="preferences.coordinates"
           :selected-point="selectedPoint"
           :legal-moves="legalMoves"
           :legal-removals="legalRemovals"
-          :threat-points="threatPoints"
+          :threat-points="visibleThreatPoints"
           :disabled="phase === 'finished' || shouldPlayAiMove"
           @point-click="handlePointClick"
         />
