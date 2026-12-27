@@ -3,13 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="九子棋 1.15：稳定状态管理、专业分析、残局题库与局面研究。">
-<meta name="application-name" content="九子棋 1.15">
-<meta name="theme-color" content="#FFF6E5">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icons/board-icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icons/board-icon.svg">
-<title>九子棋 1.15 · 稳定架构与研究系统版</title>
+<meta name="description" content="九子棋 1.11：人机对弈、专业引擎分析、棋谱复盘、研究分支、局面编辑与完整存档。">
+<meta name="application-name" content="九子棋 1.11">
+<title>九子棋 1.11 · 专业对弈与研究完善版</title>
 <style>
 :root { --background: #FFF6E5; --text: #3E2723; --panel: rgba(255,255,255,0.78); --panel-solid: #FFFDF8; --border: rgba(91,58,30,0.2); --accent: #D84315; --muted: rgba(0,0,0,.58); color-scheme: light; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -24,12 +20,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--backgr
 #buttons { flex: none; }
 .row { display: flex; gap: 5px; margin-top: 5px; }
 .row button { flex: 1; min-width: 0; }
-button[data-icon]::before{content:attr(data-icon);display:inline-block;margin-right:5px;font-size:.95em}
-#buttons button[data-icon]{font-size:0!important}
-#buttons button[data-icon]::before{content:attr(data-icon);display:inline-block;margin-right:5px;font-size:14px}
-#buttons button[data-icon]::after{content:attr(data-full);font-size:13px}
-@media(max-width:520px){#buttons button[data-icon]{padding-left:5px;padding-right:5px}#buttons button[data-icon]::before{font-size:13px;margin:0 3px 0 0}#buttons button[data-icon]::after{content:attr(data-short);font-size:12px}}
-@media(max-width:360px){#buttons button[data-icon]::after{content:none}#buttons button[data-icon]::before{margin:0;font-size:15px}#buttons button[data-icon]{min-width:34px}}
 button { font: inherit; font-size: 13px; padding: 8px 4px; border: 1px solid var(--border); border-radius: 7px;
   background: var(--panel); color: var(--text); cursor: pointer; transition: background .15s, transform .08s; }
 button:hover { background: rgba(255,255,255,0.95); }
@@ -62,11 +52,10 @@ button.active-tab { background: #5D4037; color: #FFF; border-color: #5D4037; fon
 #top { flex: none; text-align: center; }
 #notice { font-size: 13px; color: #E65100; min-height: 18px; font-weight: 500; }
 #info { font-size: 13px; opacity: .82; font-variant-numeric: tabular-nums; }
-#bar[hidden], #status2[hidden] { display:none!important; }
-#bar{position:absolute;left:5px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:row;align-items:center;gap:5px;font-size:11px;pointer-events:none}
-#barbox{position:relative;width:9px;height:min(34vh,220px);min-height:90px;border-radius:6px;background:#1565C0;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.24)}
-#barred{position:absolute;left:0;bottom:0;width:100%;height:50%;background:#D32F2F;transition:height .35s ease}
-#barlabel{writing-mode:vertical-rl;letter-spacing:1px;max-height:140px;text-align:center}
+#bar { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 12px; margin: 4px 0; }
+#bar[hidden], #status2[hidden] { display: none; }
+#barbox { flex: 1; max-width: 240px; height: 8px; border-radius: 4px; background: #1565C0; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.2); }
+#barred { height: 100%; width: 50%; background: #D32F2F; transition: width .35s ease; }
 #status2 { flex: none; text-align: center; font-size: 16px; transform: rotate(180deg); padding: 2px 0; }
 
 .tabs { display: flex; gap: 4px; margin: 6px 0; flex: none; }
@@ -83,10 +72,7 @@ button.active-tab { background: #5D4037; color: #FFF; border-color: #5D4037; fon
 .pv-item:hover { border-color: #8E24AA; background: rgba(255,255,255,0.98); }
 .pv-top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 13px; }
 .pv-badge { padding: 1px 6px; border-radius: 4px; font-size: 12px; color: #FFF; font-variant-numeric: tabular-nums; }
-.pv-seq { font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.pv-seq .pv-red { color:#C62828; font-weight:700; }
-.pv-seq .pv-black { color:#212121; font-weight:700; }
-@media(prefers-color-scheme:dark){.pv-seq .pv-black{color:#E0E0E0}}
+.pv-seq { font-size: 12px; opacity: 0.78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 #evalChartBox { position: relative; height: 82px; background: rgba(0,0,0,0.04); border: 1px solid var(--border);
   border-radius: 6px; flex: none; cursor: crosshair; }
@@ -103,29 +89,17 @@ button.active-tab { background: #5D4037; color: #FFF; border-color: #5D4037; fon
 .move-cell:hover { background: rgba(0,0,0,0.08); }
 .move-cell.current { background: #FFD54F; color: #212121; font-weight: 700; }
 .side-r { color: #B71C1C; }
-.side-b { color: #212121; }
+.side-b { color: #0D47A1; }
 .tag-err { color: #D32F2F; font-weight: 700; }
 .tag-warn { color: #EF6C00; font-weight: 700; }
 .tag-good { color: #2E7D32; font-weight: 700; }
 
-.editor-box[hidden]{display:none!important}.editor-box{display:flex;flex-direction:column;gap:8px;padding:8px 0;background:transparent;border:0;font-size:13px}
-.editor-tools{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px}.editor-tools button.selected,.turn-buttons button.selected{background:#8E24AA;color:#fff;border-color:#8E24AA;font-weight:700}
-.turn-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px}.turn-buttons button{padding:9px}
-#editorVeil{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:10px}
-#editorVeil[hidden]{display:none!important}.editor-dialog{width:min(980px,98vw);max-height:96dvh;overflow:auto;background:var(--panel-solid);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:9px;box-shadow:0 18px 55px rgba(0,0,0,.38)}
-.editor-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.editor-dialog-head b{font-size:17px}.editor-dialog-head span{font-size:12px;opacity:.65}
-#editorStageSlot #stage{height:min(46vh,480px);min-height:210px;flex:none;width:100%;position:relative;border-radius:10px;background:rgba(0,0,0,.025)}
-.editor-howto{border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:rgba(0,0,0,.035)}.editor-howto b{font-size:14px}.editor-howto p{margin:4px 0 0;font-size:12px;line-height:1.55}
-.editor-footer{display:flex;justify-content:flex-end;gap:8px}.editor-footer button{min-width:100px;padding:10px 16px}
-.layout-panel{display:flex;flex-direction:column;gap:8px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel-solid);font-size:12px}
-.layout-panel[hidden]{display:none!important}.layout-panel-head,.layout-position{display:flex;align-items:center;gap:6px}.layout-panel-head{justify-content:space-between}.layout-position span{margin-right:auto}.layout-position button{padding:5px 10px}.layout-position button.selected{background:#5D4037;color:white}.layout-panel label{display:flex;align-items:center;gap:6px}.layout-panel input{width:16px;height:16px}
-#analysisModeBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:64px}#analysisModeBtn::before{order:2;margin:2px 0 0;font-size:16px}#openEditorBtn{font-size:0;min-width:48px}#openEditorBtn::before{font-size:19px;margin:0}
-@media(max-width:520px){.editor-dialog{padding:9px}.editor-howto p{font-size:11px}#editorStageSlot #stage{height:40vh;min-height:190px}}
+.editor-box { display: flex; flex-direction: column; gap: 7px; padding: 8px; background: rgba(255,255,255,0.68);
+  border-radius: 8px; border: 1px solid var(--border); font-size: 13px; }
+.editor-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .editor-tools button.selected { background: #8E24AA; color: #FFF; border-color: #8E24AA; font-weight: 600; }
 .editor-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .editor-row input[type=number] { width: 50px; padding: 4px; border-radius: 4px; border: 1px solid var(--border); font: inherit; }
-.editor-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}.editor-stat{padding:7px;border:1px solid var(--border);border-radius:7px;background:rgba(0,0,0,.035);line-height:1.75;font-size:12px}.editor-stat b{display:block;margin-bottom:3px}.editor-stat input[type=number]{width:42px;padding:3px;border:1px solid var(--border);border-radius:4px;font:inherit}.editor-stat small{display:block;margin-top:2px;color:#2E7D32;font-weight:600}#researchBanner[hidden]{display:none}
-.research-play-actions{gap:6px}.research-play-button{flex:1;min-width:0;padding:11px 5px;border:0;border-radius:9px;background:linear-gradient(135deg,#7b1fa2,#512da8);color:#fff;font-size:14px;font-weight:700;box-shadow:0 4px 10px rgba(81,45,168,.28)}.research-play-button:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}.research-play-button:not(:disabled):active{transform:translateY(1px);filter:brightness(.94)}.notation-section{display:flex;flex:1;min-height:130px;flex-direction:column;gap:6px}.share-actions button{flex:1;padding:6px 4px;font-size:12px}.editor-tools{grid-template-columns:2fr 1fr 1fr}@media(max-width:360px){.editor-stats{grid-template-columns:1fr}}
 
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .grid button { padding: 12px 4px; }
@@ -161,187 +135,124 @@ textarea { resize: none; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-height: 520px) and (orientation: landscape) { #side { min-width: 260px; max-width: 360px; padding: 6px; } #status { font-size: 15px; min-height: 20px; } .tabs { margin: 3px 0; } #panelWrap { gap: 3px; } #buttons .row { margin-top: 3px; } button { padding-top: 6px; padding-bottom: 6px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
-
-#app{display:grid;grid-template-columns:66px minmax(0,1fr) minmax(245px,310px);grid-template-rows:minmax(0,1fr);gap:9px;max-width:1500px;padding:8px}
-#leftNav{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:8px;min-width:0;padding:4px 0}.nav-button{min-height:54px;padding:8px 3px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;letter-spacing:2px;font-size:13px;font-weight:650;border-radius:9px}.nav-button.active{background:#5D4037;color:#fff;border-color:#5D4037}.nav-menu{margin-top:auto}
-#mainArea{position:relative;grid-column:2;grid-row:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:5px}#top{flex:none;text-align:center}#status{font-size:16px;min-height:22px}#buttons{flex:none}#buttons .row{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin:0}#buttons .row button{min-width:0;min-height:38px;padding:5px 2px;font-size:12px;white-space:nowrap;overflow:hidden}#buttons button[data-icon]{font-size:0!important}#buttons button[data-icon]::before{font-size:13px;margin:0 3px 0 0}#buttons button[data-icon]::after{font-size:12px;content:attr(data-full)}
-#stage{flex:1;min-height:0;min-width:0;position:relative;border-radius:10px;overflow:hidden}#side{grid-column:3;grid-row:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:9px;overflow:hidden}#panelWrap{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:9px}#pane-control{display:none}.pane{display:flex;flex-direction:column;gap:6px;min-height:0}#pane-engine{flex:1;min-height:130px}#pane-engine[hidden],#chartSection[hidden],#notationSection[hidden]{display:none!important}.panel-title{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;padding:3px 2px;flex:none}.panel-title span{font-size:11px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.engine-header{padding:5px 7px}.pv-list{min-height:75px}#chartSection{display:flex;flex-direction:column;gap:5px;flex:none}#evalChartBox{height:88px;flex:none}#notationSection{display:flex;flex-direction:column;flex:1;min-height:100px}.move-table{min-height:80px}
-#layoutPanel{position:absolute;right:8px;top:52px;z-index:15;width:min(300px,calc(100vw - 90px));box-shadow:0 8px 28px rgba(0,0,0,.18)}.layout-panel .panel-toggles{display:flex;flex-direction:column;gap:8px}.panel-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:30px}.panel-toggle-row span{font-size:13px}.switch{appearance:none;-webkit-appearance:none;width:42px;height:24px;border:0;border-radius:20px;background:#aaa;position:relative;cursor:pointer;flex:none;transition:background .18s}.switch::after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0004;transition:transform .18s}.switch[aria-checked="true"]{background:#2E7D32}.switch[aria-checked="true"]::after{transform:translateX(18px)}
-#bar{position:absolute;z-index:5;display:block;pointer-events:none;left:0;top:0;transform:none;width:10px}#bar[hidden]{display:none!important}#barbox{position:absolute;inset:0;width:10px;height:100%;min-height:0;border-radius:3px;background:#242424;overflow:hidden;box-shadow:inset 0 0 2px #0008}#barred{position:absolute;left:0;bottom:0;width:100%;height:50%;background:#C62828;transition:height .35s ease}#barlabel{display:none}
-#analysisModeBtn{min-width:0;display:block}#openEditorBtn{font-size:12px!important;min-width:0}#openEditorBtn::before{font-size:13px!important}
-#editorVeil{padding:8px}.editor-dialog{width:min(1120px,99vw);max-height:98dvh;display:grid;grid-template-columns:minmax(0,1fr) 225px;grid-template-rows:auto minmax(0,1fr) auto auto;gap:8px;padding:10px}.editor-dialog-head,.editor-howto,.editor-footer{grid-column:1/-1}#editorStageSlot{grid-column:1;grid-row:2;min-width:0}#editorStageSlot #stage{height:min(62vh,650px);min-height:300px}#editorPanelSlot{grid-column:2;grid-row:2;align-self:stretch;display:flex;align-items:center}#editorPanel{width:100%;padding:8px;gap:12px}.editor-tools{display:flex;flex-direction:column;gap:8px}.editor-tools button,.turn-buttons button{min-height:42px;padding:10px 12px;font-size:13px}.turn-buttons{display:flex;flex-direction:column;gap:8px}.editor-row button{min-height:40px;padding:9px 12px}.editor-howto{grid-column:2;grid-row:3;max-height:26vh;overflow:auto}.editor-footer{grid-row:4}
-@media(orientation:portrait){#app{grid-template-columns:52px minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(120px,30vh);gap:6px}#leftNav{grid-column:1;grid-row:1/3}#mainArea{grid-column:2;grid-row:1;min-height:0}#side{grid-column:2;grid-row:2;min-height:0;padding:6px}#panelWrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;overflow:auto}#pane-engine{grid-column:1;grid-row:1/3;min-height:0}#chartSection{grid-column:2;grid-row:1;min-height:0}#evalChartBox{height:58px}#notationSection{grid-column:2;grid-row:2;min-height:0;max-height:none}#buttons .row{gap:2px}#buttons .row button{font-size:10px;padding:4px 0;min-height:34px}#buttons button[data-icon]::before{font-size:11px;margin:0}#buttons button[data-icon]::after{font-size:9px;content:attr(data-short)}#status{font-size:13px;min-height:18px}}
-@media(max-width:600px) and (orientation:portrait){#app{padding:5px;grid-template-columns:42px minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(112px,29vh);gap:5px}.nav-button{min-height:48px;font-size:12px}#buttons .row button{font-size:0!important}#buttons .row button::before{font-size:13px!important;margin:0!important}#buttons .row button::after{content:none!important}#layoutPanel{top:45px;right:5px}.editor-dialog{display:flex;flex-direction:column;overflow:auto}#editorStageSlot{order:1}#editorStageSlot #stage{height:48vh;min-height:240px}#editorPanelSlot{order:2}.editor-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.turn-buttons{display:grid;grid-template-columns:1fr 1fr}#editorPanel{padding:4px}.editor-howto{order:3}.editor-footer{order:4}.editor-tools button,.turn-buttons button{min-height:38px;padding:8px 5px}}
-@media(max-height:540px) and (orientation:landscape){#app{grid-template-columns:54px minmax(0,1fr) 245px;padding:5px}#buttons .row button{min-height:30px}#editorStageSlot #stage{height:54vh;min-height:200px}}
-
-#app{height:100dvh;max-width:none;padding:6px;display:grid;grid-template-columns:64px minmax(190px,.78fr) minmax(0,1.55fr) minmax(230px,.9fr);grid-template-rows:54px minmax(0,1fr);gap:7px;overflow:hidden}
-#leftNav{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:3px 0;min-width:0}.nav-button{writing-mode:horizontal-tb!important;white-space:normal!important;min-height:42px;width:100%;padding:5px 2px!important;border:0!important;box-shadow:none!important;background:transparent!important;border-radius:8px;font-size:11px!important;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--text)}.nav-button::before{content:attr(data-icon);font-size:17px;line-height:18px}.nav-button.active{background:var(--active)!important}.nav-bottom{margin-top:auto}
-#homeToolbar{grid-column:2/5;grid-row:1;position:relative;min-width:0;display:flex;align-items:center}#buttons{width:100%;min-width:0}#buttons .row{width:100%;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;margin:0}#buttons .row button{min-width:0;min-height:42px;padding:3px 1px!important;border:0!important;box-shadow:none!important;background:transparent!important;border-radius:8px;font-size:0!important;display:flex;align-items:center;justify-content:center;gap:4px;color:var(--text)}#buttons .row button::before{content:attr(data-icon);font-size:17px;line-height:20px}#buttons .row button::after{content:attr(data-short);font-size:11px;line-height:14px;white-space:nowrap}#buttons .row button:hover,#leftNav button:hover{background:var(--active)!important;border:1px solid var(--accent)!important;outline:1px solid var(--accent)!important;outline-offset:-1px;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent)}#buttons .row button.selected,#buttons .row button[aria-pressed="true"]{background:var(--active)!important;border:1px solid var(--accent)!important;color:var(--accent)!important;box-shadow:inset 0 0 0 1px var(--accent)}#buttons .row button:focus-visible,#leftNav button:focus-visible{outline:2px solid var(--accent)!important;outline-offset:1px}#aiRedBtn::before,#edRedFirst::before{color:#c62828}#aiBlackBtn::before,#edBlackFirst::before{color:#242424}
-#layoutPanel{position:absolute;right:0;top:49px;z-index:100;width:min(300px,calc(100vw - 78px));box-shadow:0 8px 28px #0003}
-#analysisSide{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;overflow:hidden}#notationSection{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}#notationSection .move-table{flex:1;min-height:80px;overflow:auto}#chartSection{display:flex;flex-direction:column;flex:0 0 34%;min-height:110px;overflow:hidden}#evalChartBox{height:100%;min-height:70px;flex:1}
-#mainArea{grid-column:3;grid-row:2;min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;position:relative}#top{display:none!important}#status2{display:none!important}#stage{flex:1;min-height:0;min-width:0;position:relative;border-radius:10px;overflow:hidden}
-#side{grid-column:4;grid-row:2;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel);border:0;border-radius:10px;padding:7px;overflow:hidden}#panelWrap{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}#pane-control{display:none!important}#pane-engine{display:flex;flex:1;min-height:0;flex-direction:column;gap:6px}#pvList{overflow:auto;min-height:0;flex:1}
-#playPage{position:fixed;inset:0;z-index:200;background:var(--background);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:auto}#playPage[hidden],#playSetup[hidden],#playGame[hidden],#openingOverlay[hidden]{display:none!important}.play-card{width:min(560px,100%);background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:clamp(16px,4vw,28px);display:flex;flex-direction:column;gap:18px;box-shadow:0 12px 36px #0002}.play-heading,.play-game-header{display:flex;align-items:center;justify-content:space-between;gap:12px}.play-heading h1{font-size:22px;margin:0;flex:1;text-align:center}.play-section{display:flex;flex-direction:column;gap:9px}.play-section>b{font-size:14px}.choice-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.choice-row button,.choice{min-height:42px;border:1px solid var(--border);border-radius:10px;background:var(--panel-solid);font-size:14px}.choice-row button.selected,.choice.selected{background:var(--active);border-color:var(--accent);font-weight:700}.difficulty-row{grid-template-columns:repeat(5,minmax(0,1fr))}.difficulty-row button{font-size:12px;padding:4px 2px}.muted{font-size:12px;opacity:.65;margin:0}.play-start{min-height:48px;font-size:17px;font-weight:700;background:var(--accent);color:white;border:0;border-radius:12px}
-#playGame{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;gap:8px}.play-game-header{flex:none;min-height:40px}.play-game-header strong{font-size:17px}#playStatus{text-align:center;font-size:14px;font-weight:650;min-height:22px;flex:none}#playGameGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,280px);gap:10px;flex:1;min-height:0;width:min(1250px,100%);margin:0 auto}#playBoardSlot{min-width:0;min-height:0;display:flex}#playBoardSlot #stage{width:100%;height:100%;min-height:0}#playNotationPanel{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel);border-radius:10px;padding:8px;overflow:hidden}#playNotationSlot{flex:1;min-height:0;overflow:auto}#playNotationSlot #notationSection{height:100%;min-height:0}#playNotationSlot #notationSection .move-table{max-height:none}.play-actions{display:flex;justify-content:center;gap:10px;padding:5px}.play-actions button{min-width:90px;min-height:40px}
-#openingOverlay{position:fixed;inset:0;z-index:220;background:#120e0bdc;display:grid;place-items:center;animation:openingFade 1.5s ease both}.opening-word{font-size:clamp(48px,12vw,100px);font-weight:900;letter-spacing:.25em;color:#f8dfaa;text-shadow:0 0 30px #ffb74d;animation:openingScale 1.35s ease both}@keyframes openingFade{0%,75%{opacity:1}100%{opacity:0}}@keyframes openingScale{0%{transform:scale(.35);opacity:0}20%{transform:scale(1.12);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.4);opacity:0}}
-@media(max-width:900px){#app{grid-template-columns:54px minmax(0,1fr);grid-template-rows:46px minmax(0,1fr) minmax(100px,19vh) minmax(88px,17vh)}#leftNav{grid-column:1;grid-row:1/5}#homeToolbar{grid-column:2;grid-row:1}#analysisSide{grid-column:2;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:6px}#notationSection{grid-column:1;grid-row:1}#chartSection{grid-column:2;grid-row:1;min-height:0;flex:none}#mainArea{grid-column:2;grid-row:2}#side{grid-column:2;grid-row:4;display:flex;min-height:0;padding:4px}#pane-engine{min-height:0}#pvList{max-height:80px}#buttons .row{gap:1px}#buttons .row button::before{font-size:15px}#buttons .row button::after{font-size:9px}}
-@media(max-width:580px){#app{grid-template-columns:44px minmax(0,1fr);grid-template-rows:40px minmax(0,1fr) minmax(90px,18vh) minmax(80px,16vh);gap:4px;padding:4px}.nav-button{min-height:38px;font-size:10px!important}.nav-button::before{font-size:15px}#buttons .row button::after{content:none}#buttons .row button::before{font-size:16px}#playGameGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(100px,24vh)}#playNotationPanel{min-height:0}.play-actions button{min-width:0;flex:1}.play-card{gap:14px}}
-@media(orientation:landscape) and (max-height:560px){#app{grid-template-rows:42px minmax(0,1fr) 75px 70px}#analysisSide{gap:4px}#chartSection{flex-basis:30%;min-height:70px}#buttons .row button{min-height:34px}#playPage{padding:5px}#playGameGrid{grid-template-columns:minmax(0,1fr) 230px}}
-
-/* 1.14 layout refinement */
-#app{grid-template-columns:54px minmax(145px,18vw) minmax(0,1fr) minmax(220px,260px);grid-template-rows:44px minmax(0,1fr);gap:7px}
-#leftNav{grid-column:1;grid-row:1/3}
-#homeToolbar{grid-column:2/5;grid-row:1}
-#analysisSide{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}
-#notationSection{flex:1 1 68%;min-height:0}
-#chartSection{flex:0 0 27%;min-height:76px}
-#mainArea{grid-column:3;grid-row:2;min-width:0}
-#side{grid-column:4;grid-row:2;min-width:0}
-.nav-button{writing-mode:horizontal-tb;letter-spacing:0;min-height:48px;font-size:12px}
-#buttons .row button::before{font-size:16px;line-height:20px}
-#buttons .row button::after{font-size:12px;line-height:16px}
-#analysisModeBtn{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:4px!important}
-#analysisModeBtn::before{order:0!important;margin:0!important}
-#analysisModeBtn::after{content:attr(data-full);font-size:12px;white-space:nowrap}
-#aiRedBtn::after,#aiBlackBtn::after{content:attr(data-full)!important;font-size:12px!important}
-#notationReturnBtn{padding:3px 6px;font-size:11px}
-#playPage{align-items:stretch;justify-content:stretch}
-#playGame{width:100%;max-width:none}
-#playGameGrid{width:100%;max-width:none;grid-template-columns:minmax(0,1fr) minmax(225px,285px);grid-template-rows:minmax(0,1fr);gap:12px}
-#playBoardSlot{min-width:0;min-height:0}
-#playBoardSlot #stage{width:100%;height:100%;min-height:0}
-#playNotationPanel{display:flex;flex-direction:column;gap:7px;min-height:0}
-#playStatus{order:0;text-align:left;padding:9px 10px;border-radius:9px;background:var(--panel-solid);font-weight:700;min-height:40px}
-#playNotationPanel>.panel-title{order:1;flex:none}
-#playNotationSlot{order:2;flex:1;min-height:0}
-#playNotationSlot #notationSection{min-height:0}
-#playNotationPanel>.play-actions{order:3;display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0;flex:none}
-#playNotationPanel>.play-actions button{min-width:0;min-height:42px;width:100%}
-.play-game-header{justify-content:space-between}
-@media(max-width:900px){
- #app{grid-template-columns:46px minmax(125px,25vw) minmax(0,1fr);grid-template-rows:42px minmax(0,1fr);gap:5px;padding:5px}
- #leftNav{grid-column:1;grid-row:1/3}
- #homeToolbar{grid-column:2/4;grid-row:1}
- #analysisSide{grid-column:2;grid-row:2;display:flex;flex-direction:column;min-height:0}
- #mainArea{grid-column:3;grid-row:2}
- #side{display:none!important}
- #playGameGrid{grid-template-columns:minmax(0,1fr) minmax(190px,30vw)}
-}
-@media(max-width:580px){
- #app{grid-template-columns:38px minmax(105px,28vw) minmax(0,1fr);grid-template-rows:40px minmax(0,1fr);gap:3px;padding:3px}
- .nav-button{min-height:38px;padding:5px 1px;font-size:10px!important}
- #buttons .row{grid-template-columns:repeat(9,minmax(0,1fr));gap:0}
- #buttons .row button{min-height:36px;padding:2px 0!important}
- #buttons .row button::before{font-size:14px}
- #buttons .row button::after{content:attr(data-short);font-size:8px;line-height:10px}
- #analysisModeBtn::after{content:"分析";font-size:9px}
- #aiRedBtn::after{content:"执红";font-size:9px!important}
- #aiBlackBtn::after{content:"执黑";font-size:9px!important}
- #analysisSide{gap:3px}
- #chartSection{flex-basis:25%;min-height:58px}
- #playGameGrid{grid-template-columns:minmax(0,1fr) minmax(150px,34vw);grid-template-rows:minmax(0,1fr)}
- #playNotationPanel{padding:5px}
- #playNotationPanel>.play-actions{gap:4px}
- #playNotationPanel>.play-actions button{font-size:11px;min-height:36px;padding:4px}
- #playStatus{font-size:12px;padding:6px;min-height:34px}
-}
-@media(max-width:420px){
- #app{grid-template-columns:34px minmax(0,1fr);grid-template-rows:38px minmax(0,1fr) minmax(72px,18vh)}
- #homeToolbar{grid-column:2;grid-row:1}
- #mainArea{grid-column:2;grid-row:2}
- #analysisSide{grid-column:2;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
- #notationSection{grid-column:1;grid-row:1}
- #chartSection{grid-column:2;grid-row:1;min-height:0}
- #playGameGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(130px,30vh)}
- #playNotationPanel{min-height:0}
-}
-@media(orientation:landscape) and (max-height:560px){
- #app{grid-template-rows:38px minmax(0,1fr)}
- #playGameGrid{grid-template-columns:minmax(0,1fr) 220px}
- #playNotationPanel>.play-actions button{min-height:34px}
-}
-
-/* v1.14.2 interface refinements */
-#playPage{align-items:stretch!important;justify-content:center!important;padding:12px!important;overflow:hidden!important}
-#playGame{width:min(1440px,100%)!important;height:100%!important;margin:0 auto!important}
-#playGameGrid{width:100%!important;max-width:none!important;grid-template-columns:minmax(0,1fr) 260px!important;gap:8px!important;margin:0!important}
-#playNotationPanel{margin-right:auto!important}
-#playNotationPanel>.play-actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;padding:7px 0 0!important;border-top:1px solid var(--border)}
-#playNotationPanel>.play-actions button{min-width:0!important;width:100%!important;min-height:44px!important;padding:5px 2px!important;font-size:12px!important;border-radius:9px!important}
-#playStatus{margin-bottom:2px}
-#playNotationSlot{min-height:0!important;overflow-y:auto!important}
-#editorVeil{padding:0!important;align-items:stretch!important;justify-content:stretch!important}
-.editor-dialog{width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;border:0!important;padding:10px 14px!important;overflow:hidden!important;display:grid!important;grid-template-columns:minmax(0,1fr) 270px!important;grid-template-rows:auto minmax(0,1fr) auto!important;gap:8px 14px!important}
-.editor-dialog-head{grid-column:1/3;grid-row:1}
-#editorStageSlot{grid-column:1;grid-row:2;min-width:0;min-height:0;display:flex}
-#editorStageSlot #stage{width:100%!important;height:100%!important;min-height:0!important;flex:1!important}
-.editor-howto{grid-column:2;grid-row:2;align-self:start;padding:8px!important}
-.editor-howto p{font-size:12px!important;line-height:1.5!important}
-#editorPanelSlot{grid-column:2;grid-row:2;align-self:end;min-width:0}
-#editorPanel{padding:8px 0!important}
-.editor-tools{grid-template-columns:1fr 1fr 1fr!important}
-.editor-footer{grid-column:1/3;grid-row:3;justify-content:flex-end}
-.puzzle-page-head{height:54px;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--border);flex:none}
-.puzzle-page-head strong{font-size:18px}.puzzle-page-head span{margin-left:auto;font-size:12px;opacity:.65}
-#puzzlePage{position:fixed;inset:0;z-index:250;background:var(--background);display:flex;flex-direction:column;overflow:auto;padding:0 12px 16px}
-#puzzlePage[hidden]{display:none!important}
-.puzzle-cards{flex:1;overflow:auto;max-width:1400px;width:100%;margin:0 auto}
-.puzzle-level{margin:12px 0 20px}.puzzle-level h2{font-size:15px;margin:8px 2px}
-.puzzle-level-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
-.puzzle-card{display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
-.puzzle-card>b{font-size:13px;align-self:flex-start}.puzzle-card>span{font-size:11px;opacity:.7}
-.puzzle-preview{width:100%;max-width:240px;height:auto;aspect-ratio:240/190;background:#f6e3c5;border-radius:8px}
-.puzzle-card>button{width:100%;min-height:34px;background:var(--accent);color:white;border:0;border-radius:8px}
-@media(max-width:760px){
- #playPage{padding:6px!important}#playGameGrid{grid-template-columns:minmax(0,1fr) minmax(170px,34vw)!important;gap:5px!important}
- #playNotationPanel{padding:5px}#playNotationPanel>.play-actions{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important}
- #playNotationPanel>.play-actions button{font-size:10px!important;min-height:38px!important}
- .editor-dialog{grid-template-columns:minmax(0,1fr) 210px!important;padding:7px!important;gap:6px!important}
-}
-@media(max-width:520px){
- #playGameGrid{grid-template-columns:minmax(0,1fr) 145px!important}
- #playNotationPanel>.play-actions button{font-size:9px!important;padding:3px 1px!important}
- .editor-dialog{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto auto auto!important;overflow:auto!important}
- #editorStageSlot{grid-column:1;grid-row:2}.editor-howto{grid-column:1;grid-row:3}
- #editorPanelSlot{grid-column:1;grid-row:4}.editor-footer{grid-column:1;grid-row:5}
-}
-
-#app[hidden]{display:none!important}
-@media(min-width:521px){
- .editor-dialog{grid-template-rows:auto minmax(0,1fr) auto auto!important}
- #editorStageSlot{grid-column:1;grid-row:2/4}
- .editor-howto{grid-column:2;grid-row:2}
- #editorPanelSlot{grid-column:2;grid-row:3;align-self:end}
- .editor-footer{grid-column:1/3;grid-row:4}
-}
-
-#playSetup{align-self:center!important;margin:auto!important;width:min(560px,100%)!important}
-@media(min-width:521px){.editor-howto p{max-height:none;overflow:visible}}
 </style>
 </head>
 <body>
 <noscript>请用浏览器打开本文件，并允许运行脚本。</noscript>
-<div id="app"><nav id="leftNav" aria-label="主导航"><button id="analysisPanelBtn" class="nav-button active">分析</button><button id="modeBtn" class="nav-button">对弈</button><button id="puzzleBtn" class="nav-button">题库</button><button id="pendingBtn" class="nav-button">待完善</button><button id="settingsBtn" class="nav-button nav-bottom">设置</button></nav>
-<header id="homeToolbar"><div id="buttons"><div class="row"><button id="restart">新局</button><button id="aiRedBtn">引擎执红</button><button id="aiBlackBtn">引擎执黑</button><button id="analysisModeBtn" aria-pressed="false">分析模式</button><button id="flipBtn">翻转</button><button id="importFenBtn">导入</button><button id="shareUrlBtn">分享</button><button id="openEditorBtn" aria-label="摆局">摆局</button><button id="layoutToggleBtn" aria-expanded="false">布局⌄</button></div></div>
-<div id="layoutPanel" class="layout-panel" hidden><div class="layout-panel-head"><b>布局</b><button id="layoutResetBtn">恢复默认</button></div><div class="layout-position"><span>棋盘位置</span><button data-board-align="left">靠左</button><button data-board-align="center">居中</button><button data-board-align="right">靠右</button></div><b style="font-size:12px;margin-top:3px;">显示的面板</b><div class="panel-toggles"><div class="panel-toggle-row"><span>引擎</span><button id="layoutEngineToggle" class="switch" type="button" role="switch" aria-checked="true"></button></div><div class="panel-toggle-row"><span>局势图</span><button id="layoutChartToggle" class="switch" type="button" role="switch" aria-checked="true"></button></div><div class="panel-toggle-row"><span>棋谱</span><button id="layoutNotationToggle" class="switch" type="button" role="switch" aria-checked="true"></button></div></div></div></header>
-<aside id="analysisSide"><div id="notationHomePlaceholder" hidden></div><section id="notationSection" class="panel-section"><div class="panel-title"><b>棋谱</b><span>点击棋步可定位</span><button id="notationReturnBtn" hidden onclick="exitBranch()">返回最新局面</button></div><div class="move-table" id="moveTable"></div></section><section id="chartSection" class="panel-section"><div class="panel-title"><b>局势图</b><span id="reviewSummary">走棋后自动生成局势曲线</span></div><div id="evalChartBox"><canvas id="evalChart"></canvas><div id="chartTip"></div></div></section></aside>
-<main id="mainArea"><div id="top"><div id="status"></div><div id="notice"></div><div id="info"></div></div><div id="stageHomePlaceholder" hidden></div><div id="stage"><canvas id="board"></canvas><div id="bar" hidden><div id="barbox"><div id="barred"></div></div><span id="barlabel">均势</span></div></div><div id="status2" hidden></div></main>
-<aside id="side" aria-label="引擎面板"><div id="researchBanner" hidden><b id="researchSummary"></b><span id="researchCounts"></span><button id="researchReturnBtn" hidden></button></div><div id="editorPanelPlaceholder" hidden></div><div id="panelWrap"><div class="pane" id="pane-control"><div class="branch-bar" id="branchBanner" hidden><span id="branchLabel"></span><button id="exitBranchBtn">返回</button></div></div><section class="pane active" id="pane-engine"><div class="panel-title"><b>引擎</b><span id="engMeta">待命</span></div><div class="engine-header"><span>Top 3 候选着法</span></div><div class="pv-list" id="pvList"><div style="font-size:12px;opacity:.65;text-align:center;padding:16px 8px;">等待实时分析…</div></div></section></div></aside></div>
-<div id="playPage" hidden><section id="playSetup" class="play-card"><div class="play-heading"><button id="playSetupBack">返回</button><h1>对弈设置</h1></div><div class="play-section"><b>选择对弈方式</b><div class="choice-row"><button id="playKindAI" class="choice selected">人机对弈</button><button id="playKindLocal" class="choice">本地双人</button></div></div><div id="aiSetupOptions"><div class="play-section"><b>难度等级</b><div class="choice-row difficulty-row"><button data-level="1">菜鸟</button><button data-level="2">学徒</button><button data-level="3">高手</button><button data-level="4">专家</button><button data-level="5" class="selected">大师</button></div></div><div class="play-section"><b>执子选择</b><div class="choice-row"><button data-color="red">红</button><button data-color="random" class="selected">随机</button><button data-color="black">黑</button></div><p class="muted">选择你执哪一方棋子。</p></div></div><div id="localSetupOptions" hidden><p class="muted">两位玩家轮流操作同一设备，红方先手。</p></div><button id="playStartBtn" class="play-start">下棋</button></section>
-<section id="playGame" hidden><header class="play-game-header"><button id="playBackBtn">返回主页</button><strong id="playTitle">对弈</strong></header><div id="playGameGrid"><div id="playBoardSlot"></div><aside id="playNotationPanel"><div id="playStatus">红方(你)落子</div><div class="panel-title"><b>棋谱</b><button id="playNotationToggle">隐藏</button></div><div id="playNotationSlot"></div><div class="play-actions"><button id="playOptionsBtn">选项</button><button id="playUndoBtn">悔棋</button><button id="playHintBtn">提示</button><button id="playResignBtn">认输</button></div></aside></div></section><div id="openingOverlay" hidden><div class="opening-word">开局</div></div></div>
-<div id="puzzlePage" hidden><header class="puzzle-page-head"><button id="puzzlePageBack">返回主页</button><strong>题库 · 九子棋残局挑战</strong><span id="puzzleProgress"></span></header><div id="puzzleCards" class="puzzle-cards"></div></div>
-<div id="editorVeil" hidden>
-  <div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
-    <div class="editor-dialog-head"><b id="editorTitle">摆棋</b><span>设置完成后返回主页面</span></div>
-    <div id="editorStageSlot"></div>
-    <div class="editor-howto"><b>摆局说明</b><p>点击棋盘空点放子，红黑自动交替；可用“红先 / 黑先”指定下一方。选择“擦除”后点击棋子即可移除。双方待摆数量差最多为 1。完成保存，取消恢复原局。</p></div>
-    <div id="editorPanelSlot"><div class="editor-box" id="editorPanel">
-      <div class="editor-tools" id="editorTools"><button data-tool="auto" class="selected" type="button">自动交替</button><button data-tool="0" type="button">擦除</button><button data-tool="clear" type="button">清空棋盘</button></div>
-      <div class="turn-buttons"><button id="edRedFirst" class="selected" type="button">红先</button><button id="edBlackFirst" type="button">黑先</button></div>
-      <div class="editor-row"><button id="edMirrorBtn" type="button">左右镜像</button></div>
-      <div id="edValidation" style="font-size:12px;color:#2E7D32;">红方先摆；放置后自动切换黑方。</div>
-    </div></div>
-    <div class="editor-footer"><button id="closeEditorBtn" type="button">取消</button><button id="edComplete" class="primary" type="button">完成</button></div>
+<div id="app">
+  <div id="status2" hidden></div>
+  <div id="stage"><canvas id="board"></canvas></div>
+  <div id="side">
+    <div id="top">
+      <div id="status"></div>
+      <div id="notice"></div>
+      <div id="info"></div>
+      <div id="bar" hidden><div id="barbox"><div id="barred"></div></div><span id="barlabel">均势</span></div>
+    </div>
+
+    <div class="tabs" id="sideTabs">
+      <button data-tab="control" class="active-tab">对局控制</button>
+      <button data-tab="engine">引擎分析</button>
+      <button data-tab="notation">棋谱与曲线</button>
+    </div>
+
+    <div id="panelWrap">
+      <div class="pane active" id="pane-control">
+        <div style="font-size:12px;opacity:.82;line-height:1.55;padding:5px 7px;background:rgba(0,0,0,.04);border-radius:6px;">
+          <div><b>快捷键：</b><code>Space</code> 开关分析 · <code>H</code> 提示 · <code>←/→</code> 步进 · <code>Z</code> 悔棋 · <code>E</code> 摆局</div>
+        </div>
+        <div class="branch-bar" id="branchBanner" hidden>
+          <span id="branchLabel"><b>推演分支模式</b> (不覆盖实战存档)</span>
+          <button id="exitBranchBtn" style="padding:2px 8px;font-size:12px;background:#FFF;">返回实战主线</button>
+        </div>
+        <div class="row">
+          <button id="toggleAnalyzeBtn">开启实时分析</button>
+          <button id="openEditorBtn">局面编辑器</button>
+        </div>
+        <div class="row">
+          <button id="quickReviewBtn">全盘曲线复盘</button>
+          <button id="shareUrlBtn">分享/导入FEN</button>
+        </div>
+        <div class="editor-box" id="editorPanel" hidden>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <b>摆局研究模式</b>
+            <div style="display:flex;gap:4px;">
+              <button id="edMirrorBtn" style="padding:2px 7px;font-size:12px;">左右镜像</button>
+              <button id="edImportFenBtn" style="padding:2px 7px;font-size:12px;">导入FEN</button>
+              <button id="closeEditorBtn" style="padding:2px 7px;font-size:12px;">退出</button>
+            </div>
+          </div>
+          <div class="editor-tools" id="editorTools">
+            <button data-tool="1" class="selected">放红子</button>
+            <button data-tool="2">放蓝子</button>
+            <button data-tool="0">擦除</button>
+            <button data-tool="clear">清空</button>
+          </div>
+          <div class="editor-row">
+            <span>红手牌:<input type="number" id="edRedHand" min="0" max="9" value="0"></span>
+            <span>蓝手牌:<input type="number" id="edBlueHand" min="0" max="9" value="0"></span>
+            <select id="edTurn">
+              <option value="1">红先走</option>
+              <option value="2">蓝先走</option>
+            </select>
+          </div>
+          <div class="editor-row" style="font-size:12px;">
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+              <input type="checkbox" id="edRemoving"> 处于成三吃子阶段
+            </label>
+            <select id="edPlaySide">
+              <option value="1">对弈时我执红</option>
+              <option value="2">对弈时我执蓝</option>
+            </select>
+          </div>
+          <div id="edValidation" style="font-size:12px;color:#2E7D32;">局面合法，可开始分析或对弈</div>
+          <div class="row">
+            <button id="edStartAnalyze" class="primary">进入实时分析</button>
+            <button id="edStartPlay">与大师对弈此局</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-engine">
+        <div class="engine-header">
+          <span id="engMeta">引擎待命 (点击开启)</span>
+          <div style="display:flex;gap:4px;align-items:center;">
+            <select id="pvCountSel" style="font:inherit;font-size:11px;padding:2px 4px;border-radius:4px;border:1px solid var(--border);">
+              <option value="3" selected>Top 3</option>
+              <option value="1">单主线</option>
+            </select>
+            <button id="engSwitchBtn" style="padding:2px 8px;font-size:12px;">开启</button>
+          </div>
+        </div>
+        <div class="pv-list" id="pvList">
+          <div style="font-size:12px;opacity:.65;text-align:center;padding:16px 8px;">
+            开启“实时引擎分析”后，将在此显示候选着法、精确分差及主变例推演，并在棋盘绘制多色候选箭头。
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-notation">
+        <div id="evalChartBox" title="悬停查看评估详情，点击定位到对应步数">
+          <canvas id="evalChart"></canvas>
+          <div id="chartTip"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:0 2px;flex:none;">
+          <span id="reviewSummary">点击任意着法可跳转或自由试走变例</span>
+          <button id="runCurveReviewBtn" style="padding:2px 8px;font-size:11px;">生成局势曲线</button>
+        </div>
+        <div class="move-table" id="moveTable"></div>
+      </div>
+    </div>
+
+    <div id="buttons">
+      <div class="row">
+        <button id="undo">悔棋</button>
+        <button id="hint">提示</button>
+        <button id="restart">重开</button>
+        <button id="drawerToggle">面板</button>
+        <button id="menu">菜单</button>
+      </div>
+    </div>
   </div>
 </div>
 <div id="toast" role="status"></div>
@@ -363,7 +274,6 @@ class Game {
   constructor() {
     this.board = new Array(24).fill(0);
     this.inHand = [0, 9, 9];
-    this.captured = [0, 0, 0]; // -1 表示已吃数量未知
     this.turn = 1; this.winner = 0; this.quiet = 0;
     this.removing = false; this.draw = false; this.repeated = false;
     this.selected = -1;
@@ -429,7 +339,7 @@ class Game {
     if (this.over() || i < 0 || i >= 24) return false;
     if (this.removing) {
       if (!this.canRemove(i)) return false;
-      this.save(); const victim=this.board[i]; if(this.captured[victim]>=0)this.captured[victim]++; this.board[i]=0;this.removing=false;this.quiet=0;this.endTurn();
+      this.save(); this.board[i] = 0; this.removing = false; this.quiet = 0; this.endTurn();
       return true;
     }
     if (this.inHand[this.turn] > 0) {
@@ -482,14 +392,16 @@ class Game {
   turnsBy(p) { let n = 0; for (const s of this.history) if (s[26] === p && s[29] === 0) n++; return n; }
   hasHistoryFor(p) { return this.history.some(s => s[26] === p); }
   snapshot() {
-    return this.board.concat([this.inHand[1],this.inHand[2],this.turn,this.winner,this.quiet,this.removing?1:0,this.draw?1:0,this.positions.length,this.repeated?1:0,this.captured[1],this.captured[2]]);
+    return this.board.concat([this.inHand[1], this.inHand[2], this.turn, this.winner, this.quiet,
+      this.removing ? 1 : 0, this.draw ? 1 : 0, this.positions.length, this.repeated ? 1 : 0]);
   }
   save() { this.history.push(this.snapshot()); }
   restore(s) {
     this.board = s.slice(0, 24);
     this.inHand = [0, s[24], s[25]];
     this.turn = s[26]; this.winner = s[27]; this.quiet = s[28];
-    this.removing=s[29]===1;this.draw=s[30]===1;this.repeated=s[32]===1;this.captured=s.length>=35?[0,s[33],s[34]]:[0,-1,-1];this.selected=-1;this.endReason=0;
+    this.removing = s[29] === 1; this.draw = s[30] === 1; this.repeated = s[32] === 1;
+    this.selected = -1; this.endReason = 0;
   }
   undo() {
     if (!this.history.length) return false;
@@ -507,14 +419,14 @@ class Game {
   }
   toFEN() {
     const b = this.board.map(v => v === 1 ? 'r' : v === 2 ? 'b' : '.').join('');
-    return `${b}_${this.inHand[1]}_${this.inHand[2]}_${this.turn}_${this.removing?1:0}_${this.flyAllowed?1:0}_${this.captured[1]<0?"?":this.captured[1]}_${this.captured[2]<0?"?":this.captured[2]}`;
+    return `${b}_${this.inHand[1]}_${this.inHand[2]}_${this.turn}_${this.removing ? 1 : 0}_${this.flyAllowed ? 1 : 0}`;
   }
   static fromFEN(fen) {
     if (typeof fen !== 'string') throw new Error('FEN 必须是文本');
     const clean = fen.trim().replace(/^#?fen=/i, '');
     const parts = clean.split('_');
-    if(parts.length!==6&&parts.length!==8)throw new Error('FEN 字段数量错误：应为 6 项或 8 项');
-    const [b,h1s,h2s,turns,removingS,flyS,c1s,c2s]=parts;
+    if (parts.length !== 6) throw new Error('FEN 字段数量错误：应为 6 项');
+    const [b, h1s, h2s, turns, removingS, flyS] = parts;
     if (!/^[rb.]{24}$/.test(b)) throw new Error('棋盘字段必须恰好包含 24 个 r、b 或 .');
     if (!/^[0-9]$/.test(h1s) || !/^[0-9]$/.test(h2s)) throw new Error('备用棋子数量必须是 0 到 9 的整数');
     if (turns !== '1' && turns !== '2') throw new Error('行棋方字段只能是 1 或 2');
@@ -524,10 +436,8 @@ class Game {
     for (let i = 0; i < 24; i++) g.board[i] = b[i] === 'r' ? 1 : b[i] === 'b' ? 2 : 0;
     const h1 = Number(h1s), h2 = Number(h2s);
     if (g.count(1) + h1 > 9 || g.count(2) + h2 > 9) throw new Error('棋子总数超过每方 9 枚的上限');
-    if(Math.abs(h1-h2)>1)throw new Error('双方待摆棋子数量差距最多只能为 1');g.inHand=[0,h1,h2];
-    if(parts.length===8){if(!/^(?:[0-9]|\?)$/.test(c1s)||!/^(?:[0-9]|\?)$/.test(c2s))throw new Error('已被吃棋子数量格式错误');g.captured=[0,c1s==='?'?-1:Number(c1s),c2s==='?'?-1:Number(c2s)];for(const color of [1,2])if(g.captured[color]>=0&&g.count(color)+g.inHand[color]+g.captured[color]!==9)throw new Error('棋子总数不守恒');}
-    else g.captured=[0,g.count(1)+h1===9?0:-1,g.count(2)+h2===9?0:-1];
-    g.turn=Number(turns);
+    g.inHand = [0, h1, h2];
+    g.turn = Number(turns);
     g.removing = removingS === '1';
     g.flyAllowed = flyS === '1';
     if (g.removing) {
@@ -548,7 +458,7 @@ class Game {
     const part = text.split('|'), g = new Game();
     const split = t => {
       const a = t.split(',').map(Number);
-      if(![33,35].includes(a.length)||a.some(v=>!Number.isInteger(v)))throw new Error('bad save');
+      if (a.length !== 33 || a.some(v => !Number.isInteger(v))) throw new Error('bad save');
       return a;
     };
     g.restore(split(part[0]));
@@ -564,14 +474,14 @@ class Game {
   }
 }
 
-// 1.15：统一校验旧版与新版存档，阻止损坏数据进入棋局状态。
+// 1.11：统一校验旧版与新版存档，阻止损坏数据进入棋局状态。
 const deserializeV110 = Game.deserialize;
 Game.deserialize = function(text) {
   if (typeof text !== 'string' || text.length > 2000000) throw new Error('存档为空或超过安全长度');
   const g = deserializeV110.call(this, text);
   const validSide = v => Number.isInteger(v) && v >= 0 && v <= 2;
   if (!Array.isArray(g.board) || g.board.length !== 24 || !g.board.every(validSide)) throw new Error('棋盘数据损坏');
-  if(![g.inHand[1],g.inHand[2]].every(v=>Number.isInteger(v)&&v>=0&&v<=9))throw new Error('备用棋子数据损坏');if(![g.captured[1],g.captured[2]].every(v=>Number.isInteger(v)&&v>=-1&&v<=9))throw new Error('已吃棋子数据损坏');
+  if (![g.inHand[1], g.inHand[2]].every(v => Number.isInteger(v) && v >= 0 && v <= 9)) throw new Error('备用棋子数据损坏');
   if (![1,2].includes(g.turn) || !Number.isInteger(g.quiet) || g.quiet < 0) throw new Error('行棋状态数据损坏');
   if (g.history.length > 10000 || g.positions.length > 10000) throw new Error('历史记录超过允许范围');
   // 兼容 1.10：旧版重复局面列表没有登记初始局面；迁移时同步修正快照中的历史长度。
@@ -582,9 +492,9 @@ Game.deserialize = function(text) {
     for (const snap of g.history) snap[31] = Number(snap[31] || 0) + 1;
   }
   for (const snap of g.history) {
-    if(!Array.isArray(snap)||![33,35].includes(snap.length)||!snap.slice(0,24).every(validSide)||
+    if (!Array.isArray(snap) || snap.length !== 33 || !snap.slice(0,24).every(validSide) ||
         ![1,2].includes(snap[26]) || !Number.isInteger(snap[24]) || !Number.isInteger(snap[25]) ||
-        snap[24]<0||snap[24]>9||snap[25]<0||snap[25]>9||(snap.length>=35&&!snap.slice(33,35).every(v=>Number.isInteger(v)&&v>=-1&&v<=9)))throw new Error('历史快照损坏');
+        snap[24] < 0 || snap[24] > 9 || snap[25] < 0 || snap[25] > 9) throw new Error('历史快照损坏');
   }
   if (g.positions.some(k => typeof k !== 'string' || !/^\d{3}[012]{24}$/.test(k))) throw new Error('重复局面记录损坏');
   if (!Number.isFinite(g.quietLimit) || g.quietLimit < 1 || g.quietLimit > 1000) g.quietLimit = 100;
@@ -610,7 +520,7 @@ function formatMoveStr(m) {
 function notation(game) {
   const out = [];
   for (let s = 0; s < game.steps(); s++) {
-    const a = game.frame(s), b = game.frame(s + 1), side = a.turn === 1 ? '红' : '黑';
+    const a = game.frame(s), b = game.frame(s + 1), side = a.turn === 1 ? '红' : '蓝';
     let from = -1, to = -1, taken = -1;
     for (let i = 0; i < 24; i++) {
       if (a.board[i] === b.board[i]) continue;
@@ -620,7 +530,7 @@ function notation(game) {
     }
     if (taken >= 0 && out.length) out[out.length - 1] += ' x' + pointName(taken);
     else if (to >= 0) out.push(side + ' ' + (from >= 0 ? pointName(from) + '-' : '') + pointName(to));
-    else if (b.winner) out.push((b.winner === 1 ? '黑' : '红') + (b.endReason === 3 ? ' 超时' : ' 认输'));
+    else if (b.winner) out.push((b.winner === 1 ? '蓝' : '红') + (b.endReason === 3 ? ' 超时' : ' 认输'));
     else if (b.draw) out.push('和棋(双方同意)');
   }
   if (game.draw && game.endReason !== 2 && out.length) out.push('和棋(' + game.drawReason() + ')');
@@ -769,8 +679,6 @@ class Engine {
     this.flying = flying;
     const slots = 1 << (this.maxDepth < 10 ? 16 : 20);
     this.tt = new Int32Array(slots * 4);
-    this.ttMeta = new Uint8Array(slots);
-    this.ttMove = new Uint32Array(slots);
     this.mask = slots - 1;
     this.moves = []; this.ranks = []; this.killers = [];
     for (let i = 0; i < MAX_PLY; i++) {
@@ -842,8 +750,8 @@ class Engine {
       let h = Math.imul(lo, 0x9E3779B1) ^ Math.imul(hi, 0x85EBCA77);
       h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 13;
       const slot = (h & this.mask) * 4;
-      if (this.tt[slot] !== lo || this.tt[slot + 1] !== hi || this.ttMeta[slot >> 2] === 0) break;
-      const m = this.ttMove[slot >> 2];
+      if (this.tt[slot] !== lo || this.tt[slot + 1] !== hi || this.tt[slot + 3] === 0) break;
+      const m = this.tt[slot + 3] >>> 10;
       if (!m) break;
       // 校验 TT 着法是否在当前盘面合法，避免哈希槽冲突产生非法变例
       const nLegal = generate(co, cp, coh, legalBuf, this.flying);
@@ -978,10 +886,10 @@ class Engine {
     h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 13;
     const slot = (h & this.mask) * 4, tt = this.tt;
     let ttMove = 0;
-    if (tt[slot] === lo && tt[slot + 1] === hi && this.ttMeta[slot >> 2] !== 0) {
-      const meta = this.ttMeta[slot >> 2];
-      ttMove = this.ttMove[slot >> 2];
-      const d = (meta & 63) - 16, flag = (meta >>> 6) & 3;
+    if (tt[slot] === lo && tt[slot + 1] === hi && tt[slot + 3] !== 0) {
+      const meta = tt[slot + 3];
+      ttMove = meta >>> 10;
+      const d = (meta & 255) - 16, flag = (meta >>> 8) & 3;
       let v = tt[slot + 2];
       if (v > WIN - MAX_PLY) v -= ply;
       else if (v < -(WIN - MAX_PLY)) v += ply;
@@ -1045,8 +953,7 @@ class Engine {
       else if (stored < -(WIN - MAX_PLY)) stored -= ply;
       const flag = best >= beta ? 1 : best <= start ? 2 : 0;
       tt[slot] = lo; tt[slot + 1] = hi; tt[slot + 2] = stored;
-      this.ttMeta[slot >> 2] = ((depth + 16) & 63) | ((flag & 3) << 6);
-      this.ttMove[slot >> 2] = bestMove >>> 0;
+      tt[slot + 3] = (depth + 16) | (flag << 8) | (bestMove << 10);
     }
     return best;
   }
@@ -1194,8 +1101,7 @@ function chooseSimple(g, level) {
 }
 
 function chooseMove(g, level, timeScale) {
-  const best = level >= 3 ? chooseStrong(g, level, timeScale || 1) : chooseSimple(g, level);
-  return best || chooseSimple(g, 0);
+  return level >= 3 ? chooseStrong(g, level, timeScale || 1) : chooseSimple(g, level);
 }
 
 function analyzeMulti(g, depth, millis, multiPV = 3, onProgress = null) {
@@ -1261,7 +1167,7 @@ function review(game, report) {
     else if (same || loss <= 15) tag = '最佳';
 
     const redScore = t.turn === 1 ? played : -played;
-    const moveDesc = (t.turn === 1 ? '红 ' : '黑 ') + formatMoveStr(t);
+    const moveDesc = (t.turn === 1 ? '红 ' : '蓝 ') + formatMoveStr(t);
     curve.push({ step: t.afterStep, redScore, tag, turn: t.turn, number: n + 1, label: moveDesc });
     out.push({
       step: t.step, afterStep: t.afterStep, number: n + 1, turn: t.turn,
@@ -1475,31 +1381,19 @@ const DEFAULTS = { mode: 0, campaign: false, unlocked: 1, cleared: false, sound:
   quietHalf: 50, timeLimit: 0, face: false, bar: true, threatWarn: false };
 
 const memory = {};
-const STORE_SCHEMA_VERSION = 2;
 const store = {
-  migrate() {
-    let version = 0;
-    try { version = Number(localStorage.getItem('jiuziqi.schemaVersion') || 0); } catch (e) {}
-    if (version < 1) {
-      for (const [key, value] of Object.entries(DEFAULTS)) {
-        try { if (localStorage.getItem('jiuziqi.' + key) === null) localStorage.setItem('jiuziqi.' + key, JSON.stringify(value)); } catch (e) {}
-      }
-    }
-    try { localStorage.setItem('jiuziqi.schemaVersion', String(STORE_SCHEMA_VERSION)); } catch (e) {}
-  },
   get(key, fallback = DEFAULTS[key]) {
     let v = memory[key];
     if (v === undefined) {
-      try { const raw = localStorage.getItem('jiuziqi.' + key); if (raw !== null) v = JSON.parse(raw); } catch (e) { v = undefined; }
+      try { const s = localStorage.getItem('jiuziqi.archive.1.11.' + key); if (s !== null) v = JSON.parse(s); } catch (e) {}
     }
     return v === undefined ? fallback : v;
   },
   set(key, value) {
     memory[key] = value;
-    try { localStorage.setItem('jiuziqi.' + key, JSON.stringify(value)); } catch (e) {}
+    try { localStorage.setItem('jiuziqi.archive.1.11.' + key, JSON.stringify(value)); } catch (e) {}
   },
 };
-store.migrate();
 
 const NONE = -2, FROM_TRAY = -1;
 
@@ -1541,8 +1435,6 @@ class Board {
     this.frame = 0;
     this.editorMode = false;
     this.onEditorTap = null;
-    this.onEditorTrayTap = null;
-    this.returning = null;
 
     if (this.interactive) {
       canvas.addEventListener('pointerdown', e => this.down(e));
@@ -1551,28 +1443,36 @@ class Board {
       canvas.addEventListener('pointercancel', () => this.cancelDrag());
       canvas.addEventListener('pointerleave', () => { this.hoverPoint = -1; this.invalidate(); });
     }
-    if (window.ResizeObserver) {
-      this.resizeObserver = new ResizeObserver(() => this.invalidate());
-      this.resizeObserver.observe(canvas);
-    } else {
-      this.resizeFallback = () => this.invalidate();
-      window.addEventListener('resize', this.resizeFallback);
-    }
+    if (window.ResizeObserver) new ResizeObserver(() => this.invalidate()).observe(canvas);
+    else window.addEventListener('resize', () => this.invalidate());
   }
 
   invalidate() {
     if (!this.frame) this.frame = requestAnimationFrame(() => { this.frame = 0; this.draw(); });
   }
 
-  layout(){const w=this.canvas.clientWidth,h=this.canvas.clientHeight;this.wide=w>h*1.05;const rail=store.get('bar')&&!editorWindowOpen?22:0,availableW=Math.max(1,w-rail),scale=editorWindowOpen?1:.92,align=store.get('boardAlign','center');if(this.wide){const c=this.cell=Math.min(availableW/9.2,h/7)*scale,free=Math.max(0,availableW-c*9.2),x0=rail+free*(align==='left'?0:align==='right'?1:.5);this.left=x0+c*1.6;this.top=(h-c*6)/2;this.bottomTray=x0+c*.5;this.topTray=x0+c*8.7;}else{const c=this.cell=Math.min(availableW/7,h/9.2)*scale,y0=(h-c*9.2)/2,freeX=Math.max(0,availableW-c*7);this.left=rail+c/2+freeX*(align==='left'?0:align==='right'?1:.5);this.topTray=y0+c*.5;this.top=y0+c*1.6;this.bottomTray=y0+c*8.7;}}
+  layout() {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    this.wide = w > h * 1.05;
+    if (this.wide) {
+      const c = this.cell = Math.min(w / 9.2, h / 7), x0 = (w - c * 9.2) / 2;
+      this.left = x0 + c * 1.6; this.top = (h - c * 6) / 2;
+      this.bottomTray = x0 + c * .5; this.topTray = x0 + c * 8.7;
+    } else {
+      const c = this.cell = Math.min(w / 7, h / 9.2), y0 = (h - c * 9.2) / 2;
+      this.left = (w - c * 6) / 2; this.topTray = y0 + c * .5;
+      this.top = y0 + c * 1.6; this.bottomTray = y0 + c * 8.7;
+    }
+  }
   x(i) { return this.left + this.cell * gridOf(i)[0]; }
   y(i) { return this.top + this.cell * gridOf(i)[1]; }
   trayLine(color) { return color === this.bottomColor ? this.bottomTray : this.topTray; }
   trayX(color, k) { return this.wide ? this.trayLine(color) : this.left - this.cell / 2 + this.cell * 7 / 9 * (k + .5); }
   trayY(color, k) { return this.wide ? this.top - this.cell / 2 + this.cell * 7 / 9 * (k + .5) : this.trayLine(color); }
-  trayRect(color) { const t=this.trayLine(color),c=this.cell;return this.wide?[t-c/2,this.top-c/2,c,c*7]:[this.left-c/2,t-c/2,c*7,c]; }
-  traySlotAt(px,py){const c=this.cell;for(let color=1;color<=2;color++)for(let k=0;k<this.game.inHand[color];k++){const x=this.trayX(color,k),y=this.trayY(color,k);if(Math.hypot(px-x,py-y)<=c*.42)return color;}return 0;}
-  returnPiecesToTray(done){this.layout();const counts=[0,this.game.inHand[1],this.game.inHand[2]],items=[];for(let color=1;color<=2;color++)for(let i=0;i<24;i++)if(this.game.board[i]===color){const k=counts[color]++;items.push({color,x:this.x(i),y:this.y(i),tx:this.trayX(color,k),ty:this.trayY(color,k)});}if(!items.length){done();return;}this.returning={items,start:performance.now(),duration:480,done};this.invalidate();}
+  trayRect(color) {
+    const t = this.trayLine(color), c = this.cell;
+    return this.wide ? [t - c / 2, this.top - c / 2, c, c * 7] : [this.left - c / 2, t - c / 2, c * 7, c];
+  }
 
   animateMove(from, to) { this.anim = { from, to, start: performance.now() }; this.invalidate(); }
   animateCapture(idx, color) {
@@ -1580,7 +1480,7 @@ class Board {
     this.shakeUntil = performance.now() + 85;
     this.invalidate();
   }
-  stopAnimation() { const done=this.returning&&this.returning.done;this.anim=null;this.captureAnim=null;this.returning=null;this.shakeUntil=0;this.invalidate();if(done)done(); }
+  stopAnimation() { this.anim = null; this.captureAnim = null; this.shakeUntil = 0; this.invalidate(); }
   clearHint() { this.hintFrom = this.hintTo = this.hintRemove = -1; this.invalidate(); }
   showBanner(text) { this.banner = text; this.bannerUntil = performance.now() + 1500; this.invalidate(); }
 
@@ -1615,10 +1515,10 @@ class Board {
     this.dot(px + c / 28, py + c / 16, r, 'rgba(0,0,0,.28)');
     const grad = g.createRadialGradient(px - r * .3, py - r * .3, r * .1, px, py, r);
     if (color === 1) { grad.addColorStop(0, '#FF5252'); grad.addColorStop(1, '#B71C1C'); }
-    else { grad.addColorStop(0, '#666666'); grad.addColorStop(1, '#111111'); }
+    else { grad.addColorStop(0, '#448AFF'); grad.addColorStop(1, '#0D47A1'); }
     g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fillStyle = grad; g.fill();
 
-    const light = color === 1 ? '#FFCDD2' : '#BDBDBD';
+    const light = color === 1 ? '#FFCDD2' : '#BBDEFB';
     this.ring(px, py, r * .92, light, c / 24);
     if (!store.get('marks')) { this.ring(px, py, r * .6, light, c / 24); g.restore(); return; }
     g.fillStyle = 'rgba(255,255,255,0.92)';
@@ -1665,8 +1565,6 @@ class Board {
 
     const boardFill = (themeIdx === 0 && woodPattern) ? woodPattern : theme.board;
     this.rounded([this.left - c / 2, this.top - c / 2, c * 7, c * 7], c / 4, boardFill);
-    if(!editorWindowOpen){g.save();g.textAlign='center';g.textBaseline='middle';g.font='600 '+Math.max(12,c*.34)+'px system-ui,sans-serif';g.shadowColor='rgba(255,255,255,.42)';g.shadowBlur=1;g.shadowOffsetX=-1;g.shadowOffsetY=-1;g.fillStyle=themeIdx===1?'rgba(207,216,220,.12)':'rgba(91,58,30,.20)';g.fillText('九 子 棋',this.left+c*3,this.top+c*3);g.restore();}
-    const bar=document.getElementById('bar');if(bar){const showBar=!editorWindowOpen&&store.get('bar')&&puzzle<0;bar.hidden=!showBar;if(showBar){bar.style.left=Math.max(0,this.left-c/2-13)+'px';bar.style.top=(this.top-c/2)+'px';bar.style.height=(c*7)+'px';}}
 
     for (let color = 1; color <= 2; color++) {
       this.rounded(this.trayRect(color), c / 4, game.turn === color && !game.over() ? theme.active : theme.tray);
@@ -1703,7 +1601,7 @@ class Board {
     const flying = this.anim && now - this.anim.start < 280 ? this.anim : (this.anim = null);
     for (let i = 0; i < 24; i++) {
       const x = this.x(i), y = this.y(i);
-      if (!this.returning && game.board[i] && !(this.dragging && this.source === i) && !(flying && flying.to === i))
+      if (game.board[i] && !(this.dragging && this.source === i) && !(flying && flying.to === i))
         this.piece(x, y, game.board[i]);
       if (i === this.lastMove && game.board[i]) this.ring(x, y, c * .11, '#FFEB3B', c / 13);
       if (this.locked || game.over() || this.editorMode) continue;
@@ -1712,7 +1610,6 @@ class Board {
       else if (game.selected >= 0 && game.canMove(game.selected, i)) this.ring(x, y, c * .28, '#2E7D32', c / 12);
     }
 
-    if(this.returning){const t=Math.min(1,(now-this.returning.start)/this.returning.duration),ease=1-Math.pow(1-t,3);for(const item of this.returning.items)this.piece(item.x+(item.tx-item.x)*ease,item.y+(item.ty-item.y)*ease,item.color,1,1-.18*ease);if(t<1)again=true;else{const done=this.returning.done;this.returning=null;requestAnimationFrame(()=>done());}}
     if (this.hoverPoint >= 0 && !this.locked && !game.over() && !this.dragging && !this.editorMode) {
       const hp = this.hoverPoint;
       if (!game.removing && game.board[hp] === 0 && (game.inHand[game.turn] > 0 || (game.selected >= 0 && game.canMove(game.selected, hp)))) {
@@ -1728,7 +1625,7 @@ class Board {
       } else this.captureAnim = null;
     }
 
-    if (analysisMode && this.multiArrows.length && !game.over() && !this.editorMode) {
+    if (this.multiArrows.length && !game.over() && !this.editorMode) {
       const palette = [
         { line: 'rgba(142, 36, 170, 0.90)', badge: '#8E24AA', w: 10 },
         { line: 'rgba(0, 137, 123, 0.72)', badge: '#00897B', w: 14 },
@@ -1750,7 +1647,7 @@ class Board {
       }
     }
 
-    if (analysisMode && this.previewMove && !game.over()) {
+    if (this.previewMove && !game.over()) {
       const pm = this.previewMove;
       if (pm.from >= 0) this.ring(this.x(pm.from), this.y(pm.from), c * .45, '#8E24AA', c / 10);
       if (pm.to >= 0) this.piece(this.x(pm.to), this.y(pm.to), game.turn, 0.58);
@@ -1825,8 +1722,11 @@ class Board {
     if (e.button > 0 || this.pressed) return;
     this.layout();
     const [px, py] = this.where(e);
-    if(this.editorMode){const trayColor=this.traySlotAt(px,py);if(trayColor&&this.onEditorTrayTap){this.onEditorTrayTap(trayColor);return;}const pt=this.pointAt(px,py);if(pt>=0&&this.onEditorTap)this.onEditorTap(pt);return;}
-    if(this.returning)return;
+    if (this.editorMode) {
+      const pt = this.pointAt(px, py);
+      if (pt >= 0 && this.onEditorTap) this.onEditorTap(pt);
+      return;
+    }
     if (this.locked || this.game.over()) return;
     this.pressed = true; this.pointer = e.pointerId;
     this.downX = px; this.downY = py; this.dragging = false;
@@ -1941,54 +1841,21 @@ function compute(job, done, progress) {
 }
 
 const $ = id => document.getElementById(id);
-let board, mode = 0, campaign = false, puzzle = -1, aiSide = 0, aiMask = 0;
-let playKind='ai',playDifficulty=5,playColor='random',gamePageActive=false,playNotationVisible=true;
+let board, mode = 0, campaign = false, puzzle = -1;
 let worker = null, hinter = null, thinking = false, generation = 0, hintFor = -1;
 let announced = false, recorded = false, assisted = false, unlockNote = '';
 let playMillis = 0, lastTick = 0, lastStage = -1, jingleUntil = 0, previewing = false, visible = true;
 const timers = new Set();
 let clock = [0, 0, 0], evalWorker = null, evalKey = '', clockAt = 0;
 
-let liveAnalyze = false, analysisMode = false, multiWorker = null, multiKey = '';
+let liveAnalyze = false, multiWorker = null, multiKey = '';
 let reviewData = null;
 let reviewTaskId = 0;
 let activeStep = -1;
 let mainLineSave = null;
 let branchOriginStep = -1;
-let editorTool=1;
-let editorReturnMode=0,editorReturnCampaign=false,editorReturnBottomColor=1,editorReturnPuzzle=-1,editorOriginalSave=null;
-let editorWindowOpen=false,editorReturnMainLineSave=null,editorReturnBranchSnapshot=null,editorReturnActiveStep=-1,editorReturnBranchOriginStep=-1,editorReturnLastMove=-1;
-let curveTimer=null,reviewWorker=null,reviewAutoKey="";
-let branchReturnSnapshot=null;
-let researchMode={active:false,phase:"inactive"};
-let drawerState=0; // 0: 默认, 1: 半屏, 2: 全展开, 3: 收起
-
-const SessionState = {
-  snapshot() {
-    return { mode, campaign, puzzle, aiSide, aiMask, activeStep, mainLineSave, branchOriginStep,
-      researchMode: { ...researchMode }, gamePageActive, editorWindowOpen };
-  },
-  commit(patch = {}) {
-    for (const key of ['mode','campaign','puzzle','aiSide','aiMask','activeStep','mainLineSave','branchOriginStep','researchMode','gamePageActive','editorWindowOpen']) {
-      if (Object.prototype.hasOwnProperty.call(patch, key)) {
-        if (key === 'researchMode') researchMode = { ...patch[key] };
-        else if (key === 'gamePageActive' || key === 'editorWindowOpen' || key === 'campaign') {
-          if (key === 'campaign') campaign = !!patch[key];
-          else if (key === 'gamePageActive') gamePageActive = !!patch[key];
-          else editorWindowOpen = !!patch[key];
-        } else if (key === 'mode') mode = patch[key];
-        else if (key === 'puzzle') puzzle = patch[key];
-        else if (key === 'aiSide') aiSide = patch[key];
-        else if (key === 'aiMask') aiMask = patch[key];
-        else if (key === 'activeStep') activeStep = patch[key];
-        else if (key === 'mainLineSave') mainLineSave = patch[key];
-        else if (key === 'branchOriginStep') branchOriginStep = patch[key];
-      }
-    }
-    store.set('mode', mode); store.set('campaign', campaign);
-    return this.snapshot();
-  }
-};
+let editorTool = 1;
+let drawerState = 0; // 0: 默认, 1: 半屏, 2: 全展开, 3: 收起
 
 function later(fn, ms) {
   const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
@@ -2010,7 +1877,7 @@ function effect(placed, captured) {
   if (placed && board.game.removing) sfx('mill');
 }
 const applyMusic = () => Sound.setMusic(store.get('music'), store.get('musicVol') / 100);
-const aiColor = () => puzzle >= 0 ? 2 : (aiMask & (1 << (board.game.turn - 1))) ? board.game.turn : 0;
+const aiColor = () => puzzle >= 0 ? 2 : mode === 0 ? 0 : 3 - board.bottomColor;
 
 function stopAi() {
   generation++;
@@ -2024,9 +1891,6 @@ function stopAi() {
 }
 
 function reset() {
-  if(curveTimer){clearTimeout(curveTimer);curveTimer=null;}
-  if(reviewWorker){reviewWorker.cancel();reviewWorker=null;}
-  reviewAutoKey="";branchReturnSnapshot=null;
   announced = recorded = assisted = false;
   playMillis = 0;
   clock = [0, 0, 0];
@@ -2047,10 +1911,12 @@ function reset() {
 }
 
 function restart() {
-  if(editorWindowOpen){toggleEditor(false);return;}
-  if(puzzle>=0){startPuzzle(puzzle);return;}
-  stopAi();board.locked=true;
-  board.returnPiecesToTray(()=>{board.game=newGame();board.locked=false;reset();refresh();});
+  if (board.editorMode) toggleEditor(false);
+  if (puzzle >= 0) { startPuzzle(puzzle); return; }
+  stopAi();
+  board.game = newGame();
+  reset();
+  refresh();
 }
 
 function loadGame() {
@@ -2097,10 +1963,9 @@ function tick() {
 }
 
 function side(color) {
-  const s = color === 1 ? '红方' : '黑方';
+  const s = color === 1 ? '红方' : '蓝方';
   if (puzzle >= 0) return s + (color === 1 ? '(你)' : '(守方)');
-  if (aiMask === 3) return s + '(大师)';
-  if (aiMask) return color === aiSide ? s + '(大师)' : s + '(你)';
+  if (mode !== 0) return s + (color === board.bottomColor ? '(你)' : '(' + LEVELS[mode - 1] + ')');
   return s;
 }
 
@@ -2116,8 +1981,7 @@ function outcome() {
   if (puzzleFailed()) return -1;
   if (g.draw) return 0;
   if (puzzle >= 0) return 1;
-  if (aiMask === 3) return 0;
-  if (aiMask) return g.winner === 3-aiSide ? 1 : -1;
+  if (mode !== 0) return g.winner === board.bottomColor ? 1 : -1;
   return 1;
 }
 function result() {
@@ -2165,7 +2029,7 @@ function record() {
     if (g.winner === 1) { store.set('puzzle' + puzzle, true); checkPuzzleAwards(); }
     return;
   }
-  if (campaign && !assisted && !g.draw && g.winner === 3-aiSide) {
+  if (campaign && !assisted && !g.draw && g.winner === board.bottomColor) {
     if (mode === store.get('unlocked') && mode < LEVELS.length) {
       store.set('unlocked', mode + 1);
       unlockNote = '\n\n已解锁第 ' + (mode + 1) + ' 关:' + LEVELS[mode];
@@ -2176,7 +2040,7 @@ function record() {
   }
   const stats = store.get('stats', {});
   const key = mode === 0 ? (g.draw ? '0d' : g.winner === 1 ? '0r' : '0b')
-    : mode + (g.draw ? 'd' : g.winner === 3-aiSide ? 'w' : 'l') + (assisted ? 'a' : '');
+    : mode + (g.draw ? 'd' : g.winner === board.bottomColor ? 'w' : 'l') + (assisted ? 'a' : '');
   stats[key] = (stats[key] || 0) + 1;
   store.set('stats', stats);
   checkGameAwards(g);
@@ -2208,7 +2072,7 @@ function checkPuzzleAwards() {
   if (n >= PUZZLES.length) award('puzzle30');
 }
 function checkGameAwards(g) {
-  const me = 3-aiSide;
+  const me = board.bottomColor;
   if (mode === 0 || assisted || g.winner !== me) return;
   const removals = p => g.history.filter(s => s[29] === 1 && s[26] === p && s[27] === 0).length;
   const lost = 9 - g.inHand[me] - g.count(me);
@@ -2230,8 +2094,8 @@ function showAwards() {
 }
 
 function modeName() {
-  if (board.editorMode) return '摆棋';
-  if (mainLineSave) return '棋谱查看';
+  if (board.editorMode) return '摆局研究';
+  if (mainLineSave) return '分支推演';
   return puzzle >= 0 ? '残局 ' + puzzleNo(puzzle) : campaign ? '闯关·' + LEVELS[mode - 1] : MODES[mode];
 }
 
@@ -2250,7 +2114,7 @@ function showInfo() {
   const g = board.game;
   let t = modeName();
   if (g.timeLimit && puzzle < 0 && !board.editorMode && !mainLineSave)
-    t += ' · 红 ' + mmss(g.timeLimit * 1000 - clock[1]) + ' · 黑 ' + mmss(g.timeLimit * 1000 - clock[2]);
+    t += ' · 红 ' + mmss(g.timeLimit * 1000 - clock[1]) + ' · 蓝 ' + mmss(g.timeLimit * 1000 - clock[2]);
   $('info').textContent = t;
 }
 
@@ -2269,8 +2133,8 @@ function runClock() {
 }
 
 function setEvalBar(red) {
-  $('barred').style.height = (50 + 50 * Math.tanh(red / 250)) + '%';
-  $('barlabel').textContent = Math.abs(red) < 80 ? '均势' : red > 0 ? '红方 +' + (red / 100).toFixed(1) : '黑方 +' + (-red / 100).toFixed(1);
+  $('barred').style.width = (50 + 50 * Math.tanh(red / 250)) + '%';
+  $('barlabel').textContent = Math.abs(red) < 80 ? '均势' : red > 0 ? '红方 +' + (red / 100).toFixed(1) : '蓝方 +' + (-red / 100).toFixed(1);
 }
 
 function updateBar() {
@@ -2296,22 +2160,10 @@ function formatEvalScore(sc) {
 }
 
 function toggleLiveAnalyze(forceState) {
-  if (board && board.editorMode && forceState !== false) {
-    if (!validateEditorBoard()) return;
-    stopAi();
-    board.editorMode = false;
-    researchMode = { active: true, phase: 'analysis' };
-    $('editorPanel').hidden = true;
-    updateResearchDisplay();
-  }
   liveAnalyze = forceState !== undefined ? forceState : !liveAnalyze;
-  const engineSwitchButton = $('engSwitchBtn');
-  if (engineSwitchButton) {
-    engineSwitchButton.textContent = liveAnalyze ? '运行中 · 暂停' : '引擎已暂停';
-    engineSwitchButton.dataset.full = engineSwitchButton.textContent;
-    engineSwitchButton.dataset.short = liveAnalyze ? '运行中' : '已暂停';
-    engineSwitchButton.className = liveAnalyze ? 'primary' : '';
-  }
+  $('toggleAnalyzeBtn').textContent = liveAnalyze ? '关闭实时分析' : '开启实时分析';
+  $('toggleAnalyzeBtn').className = liveAnalyze ? 'primary' : '';
+  $('engSwitchBtn').textContent = liveAnalyze ? '停止' : '开启';
   if (!liveAnalyze) {
     if (multiWorker) multiWorker.cancel();
     multiKey = '';
@@ -2322,19 +2174,10 @@ function toggleLiveAnalyze(forceState) {
     evalKey = '';
     updateBar();
   } else {
-    multiKey='';
+    switchTab('engine');
+    multiKey = '';
     runLiveMultiPV();
   }
-  updateResearchDisplay();
-}
-
-function toggleAnalysisMode(forceState) {
-  analysisMode = forceState !== undefined ? !!forceState : !analysisMode;
-  $('analysisModeBtn').classList.toggle('primary', analysisMode);
-  $('analysisModeBtn').setAttribute('aria-pressed', String(analysisMode));
-  if (!analysisMode) { board.multiArrows = []; board.previewMove = null; }
-  else if (liveAnalyze && !board.editorMode) { multiKey = ''; runLiveMultiPV(); }
-  board.invalidate();
 }
 
 function runLiveMultiPV() {
@@ -2345,8 +2188,8 @@ function runLiveMultiPV() {
     $('engMeta').textContent = '对局已结束';
     return;
   }
-  const pvCount = 3;
-  const key = g.serialize() + '|pv3';
+  const pvCount = Number($('pvCountSel').value) || 3;
+  const key = g.serialize() + '|pv' + pvCount;
   if (key === multiKey) return;
   multiKey = key;
   if (multiWorker) multiWorker.cancel();
@@ -2369,9 +2212,9 @@ function renderMultiPV(list, turn) {
   const knps = Math.round(top.nodes / Math.max(1, top.elapsed));
   $('engMeta').textContent = `深度 D${top.depth} · ${(top.nodes / 1000).toFixed(1)}k 节点 (${knps} kN/s)`;
 
-  board.multiArrows = analysisMode ? list.map((item, idx) => ({
+  board.multiArrows = list.map((item, idx) => ({
     from: item.from, to: item.to, remove: item.remove, rank: idx + 1, scoreText: formatEvalScore(item.score)
-  })) : [];
+  }));
   board.invalidate();
 
   const redScore = turn === 1 ? top.score : -top.score;
@@ -2380,14 +2223,10 @@ function renderMultiPV(list, turn) {
   const badgeColors = ['#8E24AA', '#00897B', '#616161'];
   list.forEach((item, idx) => {
     const moveLabel = formatMoveStr(item);
-    const pvLine = el('div', { className:'pv-seq' }, document.createTextNode('变例：'));
-    item.pv.forEach((mv, ply) => {
-      if (ply) pvLine.append(document.createTextNode(' → '));
-      pvLine.append(el('span', { className:((turn + ply) % 2 === 1 ? 'pv-red' : 'pv-black'), textContent:formatMoveStr(mv) }));
-    });
+    const pvStr = item.pv.map(formatMoveStr).join(' → ');
     const card = el('div', {
       className: 'pv-item',
-      onmouseenter: () => { board.previewMove = analysisMode ? item : null; board.invalidate(); },
+      onmouseenter: () => { board.previewMove = item; board.invalidate(); },
       onmouseleave: () => { board.previewMove = null; board.invalidate(); },
       onclick: () => {
         if (!board.locked && !board.game.over()) {
@@ -2407,7 +2246,7 @@ function renderMultiPV(list, turn) {
         el('span', { textContent: `#${idx + 1}  ${moveLabel}` }),
         el('span', { className: 'pv-badge', style: `background:${badgeColors[idx] || '#616161'}`, textContent: formatEvalScore(item.score) })
       ),
-      pvLine
+      el('div', { className: 'pv-seq', textContent: '变例: ' + pvStr })
     );
     pvBox.append(card);
   });
@@ -2456,9 +2295,9 @@ function jumpToStep(stepIdx) {
   stopAi();
   if (!mainLineSave) {
     mainLineSave = base.serialize();
-    branchReturnSnapshot = mainLineSave;
   }
-  SessionState.commit({ activeStep: stepIdx, branchOriginStep: stepIdx });
+  activeStep = stepIdx;
+  branchOriginStep = stepIdx;
   board.game = base.frame(stepIdx);
   board.clearHint();
   board.multiArrows = [];
@@ -2471,52 +2310,48 @@ function jumpToStep(stepIdx) {
       board.hintRemove = nextItem.best.remove;
     }
   }
-  $('branchLabel').innerHTML = `<b>棋谱定位</b> · 第 ${stepIdx} 步`;
-  $('branchBanner').hidden = true;
-  const backToLive = $('notationReturnBtn'); if (backToLive) backToLive.hidden = false;
+  $('branchLabel').innerHTML = `<b>复盘/分支模式</b> · 锚定第 ${stepIdx} 步`;
+  $('branchBanner').hidden = false;
   updateNotationTable();
   board.invalidate();
   if (liveAnalyze) { multiKey = ''; runLiveMultiPV(); }
 }
 
 function exitBranch() {
-  const restore=branchReturnSnapshot||mainLineSave;
-  if(!restore){activeStep=-1;branchOriginStep=-1;$('branchBanner').hidden=true;refresh();return;}
+  if (!mainLineSave) return;
   stopAi();
-  board.game=Game.deserialize(restore);
-  mainLineSave=null;
-  branchReturnSnapshot=null;
+  board.game = Game.deserialize(mainLineSave);
+  mainLineSave = null;
   activeStep = -1;
   branchOriginStep = -1;
   $('branchBanner').hidden = true;
-  const backToLive = $('notationReturnBtn'); if (backToLive) backToLive.hidden = true;
   board.clearHint();
   board.previewMove = null;
   refresh();
 }
 
-function runCurveReview(silent=false){
-  const g=mainLineSave?Game.deserialize(mainLineSave):board.game;
-  if(puzzle>=0||!g.steps()){if(!silent)toast(puzzle>=0?'残局不支持全盘曲线复盘':'走棋后将自动生成局势曲线');return;}
-  const taskId=++reviewTaskId,gameGeneration=generation,sourceSave=g.serialize();
-  if(reviewWorker)reviewWorker.cancel();
-  $('reviewSummary').textContent='正在自动生成局势曲线…';
-  reviewWorker=compute({type:'review',save:sourceSave},res=>{
-    const current=mainLineSave?mainLineSave:board.game.serialize();
-    if(taskId!==reviewTaskId||gameGeneration!==generation||current!==sourceSave)return;
-    reviewWorker=null;reviewData=res;
-    const errCount=res.items.filter(m=>m.tag==='严重失误'||m.tag==='失误'||m.tag==='错过胜机').length;
-    $('reviewSummary').textContent='共 '+res.turns+' 回合 · '+errCount+' 处关键失误';
+function runCurveReview() {
+  const g = mainLineSave ? Game.deserialize(mainLineSave) : board.game;
+  if (puzzle >= 0) { toast('残局不支持全盘曲线复盘'); return; }
+  if (!g.steps()) { toast('还没有走棋记录'); return; }
+  switchTab('notation');
+  const taskId = ++reviewTaskId;
+  const gameGeneration = generation;
+  const sourceSave = g.serialize();
+  $('reviewSummary').textContent = '正在生成局势评估曲线… 0%';
+  compute({ type: 'review', save: sourceSave }, res => {
+    const current = mainLineSave ? mainLineSave : board.game.serialize();
+    if (taskId !== reviewTaskId || gameGeneration !== generation || current !== sourceSave) return;
+    reviewData = res;
+    const errCount = res.items.filter(m => m.tag === '严重失误' || m.tag === '失误' || m.tag === '错过胜机').length;
+    $('reviewSummary').textContent = `共 ${res.turns} 回合 · 发现 ${errCount} 处关键失误 (点击曲线跳转)`;
     updateNotationTable();
-  },pct=>{if(taskId===reviewTaskId&&gameGeneration===generation)$('reviewSummary').textContent='正在自动生成局势曲线… '+pct+'%';});
-}
-function scheduleCurveReview(){
-  if(board.editorMode||puzzle>=0)return;
-  const source=mainLineSave||board.game.serialize();
-  if(!board.game.steps()||source===reviewAutoKey)return;
-  reviewAutoKey=source;
-  if(curveTimer)clearTimeout(curveTimer);
-  curveTimer=setTimeout(()=>{curveTimer=null;runCurveReview(true);},220);
+    award('review');
+    toast('局势评估曲线生成完毕');
+  }, pct => {
+    if (taskId !== reviewTaskId || gameGeneration !== generation) return;
+    $('reviewSummary').textContent = `正在生成局势评估曲线… ${pct}%`;
+  });
 }
 
 function drawEvalChart(hoverIdx = -1) {
@@ -2538,7 +2373,7 @@ function drawEvalChart(hoverIdx = -1) {
     g.fillStyle = 'rgba(120,120,120,0.65)';
     g.font = '11px sans-serif';
     g.textAlign = 'center';
-    g.fillText('每一步自动生成局势曲线', w / 2, mid + 4);
+    g.fillText('点击右上角“生成局势曲线”查看局势评估曲线', w / 2, mid + 4);
     return;
   }
 
@@ -2588,138 +2423,109 @@ function drawEvalChart(hoverIdx = -1) {
   });
 }
 
+function toggleEditor(open) {
+  board.editorMode = open;
+  $('editorPanel').hidden = !open;
+  if (open) {
+    stopAi();
+    if (liveAnalyze) toggleLiveAnalyze(false);
+    puzzle = -1;
+    mode = 0;
+    campaign = false;
+    mainLineSave = null;
+    activeStep = -1;
+    $('branchBanner').hidden = true;
+    board.clearHint();
+    board.multiArrows = [];
+    board.previewMove = null;
+    const g = board.game;
+    $('edRedHand').value = g.inHand[1];
+    $('edBlueHand').value = g.inHand[2];
+    $('edTurn').value = String(g.turn);
+    $('edRemoving').checked = g.removing;
+    $('edPlaySide').value = String(board.bottomColor);
+    validateEditorBoard();
+    switchTab('control');
+  }
+  refresh();
+}
 
-function syncResearchInputs(){updateEditorTurnButtons();updateResearchDisplay();}
-function updateResearchDisplay(){
-  const editing=researchMode.active&&researchMode.phase==='editing';
-  $('researchBanner').hidden=!researchMode.active||editing;
-  if(researchMode.active)$('researchSummary').textContent=researchMode.phase==='play'?'研究局对弈中':'研究局分析中';
+function validateEditorBoard() {
+  const g = board.game;
+  g.inHand[1] = Math.max(0, Math.min(9, Number($('edRedHand').value) || 0));
+  g.inHand[2] = Math.max(0, Math.min(9, Number($('edBlueHand').value) || 0));
+  g.turn = Number($('edTurn').value) === 2 ? 2 : 1;
+  g.removing = $('edRemoving').checked;
+  g.winner = 0; g.draw = false;
+  g.history = []; g.positions = [g.key()];
+
+  const rTotal = g.count(1) + g.inHand[1];
+  const bTotal = g.count(2) + g.inHand[2];
+  const msg = $('edValidation');
+  if (rTotal > 9 || bTotal > 9) {
+    msg.style.color = '#D32F2F';
+    msg.textContent = `子力超限：红方共 ${rTotal} 子，蓝方共 ${bTotal} 子（每方最多 9 子）`;
+    return false;
+  }
+  if (g.removing && g.count(3 - g.turn) === 0) {
+    msg.style.color = '#D32F2F';
+    msg.textContent = '非法吃子态：对方盘面无子可吃';
+    return false;
+  }
+  if (rTotal < 3 || bTotal < 3) {
+    msg.style.color = '#EF6C00';
+    msg.textContent = '提示：某方总子力不足 3 子，开局即判负';
+    return true;
+  }
+  msg.style.color = '#2E7D32';
+  msg.textContent = `局面合法（红 ${g.count(1)}+${g.inHand[1]}，蓝 ${g.count(2)}+${g.inHand[2]}）`;
+  return true;
 }
-function updateEditorTurnButtons(){
-  const red=board.game.turn===1;
-  $('edRedFirst').classList.toggle('selected',red);$('edBlackFirst').classList.toggle('selected',!red);
+
+function openFenDialog() {
+  const fen = board.game.toFEN();
+  const url = location.origin + location.pathname + '#fen=' + encodeURIComponent(fen);
+  const fenInput = el('input', { type: 'text', value: fen });
+  const linkInput = el('input', { type: 'text', value: url, readOnly: true });
+  const box = el('div', { style: 'display:flex;flex-direction:column;gap:8px;font-size:13px;' },
+    el('div', { textContent: '当前局面 FEN 字符串（可修改后点击“加载 FEN”）：' }),
+    fenInput,
+    el('div', { textContent: '可直接分享的局面链接：' }),
+    linkInput
+  );
+  modal('FEN 导入与分享', box, [
+    ['复制链接', () => {
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('已复制局面链接'), () => { linkInput.select(); document.execCommand('copy'); toast('已复制'); });
+      else { linkInput.select(); document.execCommand('copy'); toast('已复制'); }
+    }, true],
+    ['加载 FEN', () => {
+      try {
+        const loaded = Game.fromFEN(fenInput.value);
+        if (board.editorMode) toggleEditor(false);
+        stopAi();
+        puzzle = -1; campaign = false; mode = 0;
+        board.game = loaded;
+        reset();
+        refresh();
+        toast('已成功加载 FEN 局面');
+      } catch (e) {
+        toast('FEN 格式错误或子力超限');
+      }
+    }],
+    ['关闭']
+  ]);
 }
-function relocateBoardStage(target, before) {
-  if (!target || !board) return;
-  board.stopAnimation(); board.cancelDrag();
-  if (board.resizeObserver) board.resizeObserver.disconnect();
-  if (before) target.insertBefore($('stage'), before); else target.append($('stage'));
-  requestAnimationFrame(() => {
-    if (board.resizeObserver) board.resizeObserver.observe($('board'));
-    board.invalidate();
+
+function switchTab(tabName) {
+  document.querySelectorAll('#sideTabs button').forEach(b => {
+    b.classList.toggle('active-tab', b.dataset.tab === tabName);
   });
+  document.querySelectorAll('#panelWrap .pane').forEach(p => {
+    p.classList.toggle('active', p.id === 'pane-' + tabName);
+  });
+  $('panelWrap').classList.remove('collapsed');
+  if (tabName === 'notation') drawEvalChart();
 }
-function moveEditorWindow(open){
-  const panel=$('editorPanel');
-  if(open){
-    relocateBoardStage($('editorStageSlot'));$('editorPanelSlot').append(panel);panel.hidden=false;
-    $('editorVeil').hidden=false;editorWindowOpen=true;
-  }else{
-    $('editorVeil').hidden=true;panel.hidden=true;
-    relocateBoardStage($('mainArea'),$('status2'));$('editorPanelPlaceholder').append(panel);
-    editorWindowOpen=false;
-  }
-}
-function updateEditorToolButtons(){
-  document.querySelectorAll('#editorTools button').forEach(b=>b.classList.toggle('selected',b.dataset.tool==='auto'?(editorTool===1||editorTool===2):Number(b.dataset.tool)===editorTool));
-}
-function toggleEditor(open){
-  if(open){
-    if(editorWindowOpen)return;
-    editorReturnMode=mode;editorReturnCampaign=campaign;editorReturnBottomColor=board.bottomColor;editorReturnPuzzle=puzzle;
-    editorOriginalSave=board.game.serialize();editorReturnMainLineSave=mainLineSave;editorReturnBranchSnapshot=branchReturnSnapshot;editorReturnActiveStep=activeStep;editorReturnBranchOriginStep=branchOriginStep;editorReturnLastMove=board.lastMove;
-    stopAi();board.stopAnimation();if(reviewWorker)reviewWorker.cancel();reviewWorker=null;reviewTaskId++;if(curveTimer)clearTimeout(curveTimer);curveTimer=null;reviewAutoKey='';
-    mainLineSave=null;branchReturnSnapshot=null;activeStep=-1;branchOriginStep=-1;$('branchBanner').hidden=true;
-    board.game=newGame();board.bottomColor=1;board.editorMode=true;board.locked=false;
-    researchMode={active:false,phase:'inactive'};puzzle=-1;
-    board.lastMove=-1;board.multiArrows=[];board.previewMove=null;board.clearHint();
-    editorTool=1;updateEditorToolButtons();updateEditorTurnButtons();
-    $('edValidation').textContent='红方先摆；放置后自动切换黑方。';$('edValidation').style.color='#2E7D32';
-    moveEditorWindow(true);refresh();
-  }else{
-    if(!editorWindowOpen)return;
-    board.editorMode=false;
-    if(editorOriginalSave)board.game=Game.deserialize(editorOriginalSave);
-    mode=editorReturnMode;campaign=editorReturnCampaign;board.bottomColor=editorReturnBottomColor;puzzle=editorReturnPuzzle;
-    mainLineSave=editorReturnMainLineSave;branchReturnSnapshot=editorReturnBranchSnapshot;activeStep=editorReturnActiveStep;branchOriginStep=editorReturnBranchOriginStep;board.lastMove=editorReturnLastMove;$('branchBanner').hidden=!mainLineSave;
-    researchMode={active:false,phase:'inactive'};editorOriginalSave=null;reviewAutoKey='';
-    moveEditorWindow(false);refresh();
-  }
-}
-function completeEditor(){
-  if(!validateEditorBoard())return;
-  const save=board.game.serialize();
-  board.editorMode=false;researchMode={active:false,phase:'inactive'};
-  mode=editorReturnMode;campaign=editorReturnCampaign;board.bottomColor=editorReturnBottomColor;puzzle=-1;
-  editorOriginalSave=null;editorReturnMainLineSave=editorReturnBranchSnapshot=null;editorReturnActiveStep=editorReturnBranchOriginStep=-1;moveEditorWindow(false);
-  board.game=Game.deserialize(save);reset();refresh();
-}
-function validateEditorBoard(){
-  const g=board.game,msg=$('edValidation');g.history=[];g.positions=[g.key()];g.selected=-1;g.quiet=0;g.winner=0;g.draw=false;g.repeated=false;g.endReason=0;g.removing=false;
-  const h1=g.inHand[1],h2=g.inHand[2],c1=g.captured[1],c2=g.captured[2],r=g.count(1),b=g.count(2);
-  if(Math.abs(h1-h2)>1){msg.style.color='#D32F2F';msg.textContent='待摆棋子数量差距超过 1，不能完成摆棋。';return false;}
-  if(r+h1+c1!==9||b+h2+c2!==9){msg.style.color='#D32F2F';msg.textContent='棋子数量不守恒：棋盘、棋盒和已被吃数量必须合计为每方 9 枚。';return false;}
-  if(g.removing&&g.count(3-g.turn)===0){msg.style.color='#D32F2F';msg.textContent='当前吃子阶段没有可吃的对方棋子。';return false;}
-  msg.style.color='#2E7D32';msg.textContent='局面合法，可以完成。';return true;
-}
-function setEditorTurn(color){board.game.turn=color;editorTool=color;updateEditorToolButtons();updateEditorTurnButtons();validateEditorBoard();board.invalidate();refresh();}
-function editorEraseTray(color){
-  const g=board.game;if(editorTool!==0){toast('请先选择擦除，再点击棋盒中的棋子');return;}
-  if(g.inHand[color]<=0)return;
-  const next=[0,g.inHand[1],g.inHand[2]];next[color]--;
-  if(Math.abs(next[1]-next[2])>1){toast('擦除后双方待摆棋子数量差距不能超过 1');return;}
-  g.inHand[color]--;g.captured[color]++;validateEditorBoard();board.invalidate();
-}
-function editorTapPoint(pt){
-  const g=board.game,old=g.board[pt];
-  if(editorTool===0){
-    if(!old)return;
-    const next=[0,g.inHand[1],g.inHand[2]];next[old]++;
-    if(Math.abs(next[1]-next[2])>1){toast('擦除后双方待摆棋子数量差距不能超过 1');return;}
-    if(next[old]+g.count(old)-1+g.captured[old]>9){toast('该方棋盒已满，无法擦除');return;}
-    g.board[pt]=0;g.inHand[old]++;validateEditorBoard();board.invalidate();refresh();return;
-  }
-  const color=editorTool;
-  if(old!==0){toast('该位置已有棋子，请先擦除');return;}
-  if(g.inHand[color]<=0){toast((color===1?'红':'黑')+'方棋盒中没有可摆棋子');return;}
-  const next=[0,g.inHand[1],g.inHand[2]];next[color]--;
-  if(Math.abs(next[1]-next[2])>1){toast('放置后双方待摆棋子数量差距不能超过 1');return;}
-  g.inHand[color]--;g.board[pt]=color;editorTool=3-color;g.turn=editorTool;updateEditorToolButtons();updateEditorTurnButtons();validateEditorBoard();board.invalidate();refresh();
-}
-function clearEditorBoard(){
-  const g=board.game,next=[0,g.inHand[1]+g.count(1),g.inHand[2]+g.count(2)];
-  if(Math.abs(next[1]-next[2])>1){toast('清空后双方待摆棋子数量差距超过 1，无法清空');return;}
-  g.inHand[1]=next[1];g.inHand[2]=next[2];g.board.fill(0);editorTool=1;g.turn=1;updateEditorToolButtons();updateEditorTurnButtons();validateEditorBoard();board.invalidate();
-}
-
-function openFenDialog(action='both'){
-  const fen=board.game.toFEN(),url=location.origin+location.pathname+'#fen='+encodeURIComponent(fen);
-  const fenInput=el('input',{type:'text',value:fen}),linkInput=el('input',{type:'text',value:url,readOnly:true});
-  const box=el('div',{style:'display:flex;flex-direction:column;gap:8px;font-size:13px;'},
-    el('div',{textContent:'当前局面 FEN 字符串（新版保存已吃统计，兼容旧版格式）：'}),fenInput,
-    el('div',{textContent:'可直接分享的局面链接：'}),linkInput);
-  const actions=[];
-  if(action!=='import')actions.push(['复制链接',()=>{
-    if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast('已复制局面链接'),()=>{linkInput.select();document.execCommand('copy');toast('已复制');});
-    else{linkInput.select();document.execCommand('copy');toast('已复制');}
-  },true]);
-  if(action!=='share')actions.push(['加载 FEN',()=>{
-    try{
-      const loaded=Game.fromFEN(fenInput.value),keepResearch=researchMode.active,wasEditing=board.editorMode;
-      stopAi();if(liveAnalyze)toggleLiveAnalyze(false);puzzle=-1;campaign=false;mode=0;board.game=loaded;
-      if(keepResearch){researchMode.phase=wasEditing?'editing':'analysis';board.editorMode=wasEditing;$('editorPanel').hidden=false;syncResearchInputs();}
-      else if(wasEditing)toggleEditor(false);
-      reset();refresh();toast('已成功加载 FEN 局面');
-    }catch(e){toast('FEN 格式错误或子力超限');}
-  }]);
-  actions.push(['关闭']);
-  modal(action==='share'?'分享当前局面':action==='import'?'导入局面':'FEN 导入与分享',box,actions);
-}
-
-function applyLayoutSettings(){const align=store.get('boardAlign','center'),showChart=store.get('showChart',true),showEngine=store.get('showEngine',true),showNotation=store.get('showNotation',true);setPanelSwitch('layoutEngineToggle',showEngine);setPanelSwitch('layoutChartToggle',showChart);setPanelSwitch('layoutNotationToggle',showNotation);document.querySelectorAll('[data-board-align]').forEach(b=>b.classList.toggle('selected',b.dataset.boardAlign===align));$('chartSection').hidden=!showChart;$('notationSection').hidden=!showNotation;$('pane-engine').hidden=!showEngine;if(!showEngine&&liveAnalyze)toggleLiveAnalyze(false);if(board)board.invalidate();drawEvalChart();}
-function setPanelSwitch(id,on){const b=$(id);if(!b)return;b.setAttribute('aria-checked',String(!!on));b.title=on?'点击关闭':'点击开启';}
-function togglePanel(key){store.set(key,!store.get(key,true));applyLayoutSettings();}
-function switchTab(tabName){$('panelWrap').classList.remove('collapsed');$('analysisPanelBtn').classList.toggle('active',tabName==='analysis'||tabName==='control');drawEvalChart();}
 
 function refresh() {
   const g = board.game;
@@ -2727,10 +2533,7 @@ function refresh() {
   board.locked = !board.editorMode && !g.over() && g.turn === aiColor();
   const who = side(g.turn);
   let s;
-  if(editorWindowOpen)s='摆棋编辑中 · 点击棋盘或棋盒编辑局面';
-  else if(researchMode.active&&researchMode.phase==='editing')s='摆棋研究模式 · 点击棋盘交点增删棋子';
-  else if(researchMode.active&&researchMode.phase==='analysis')s='研究局面 · 实时分析';
-  else if(researchMode.active&&researchMode.phase==='play')s='研究局面对弈中';
+  if (board.editorMode) s = '摆局研究模式 · 点击棋盘交点增删棋子';
   else if (failed) s = '步数用完,挑战失败';
   else if (g.draw) s = '和棋(' + g.drawReason() + ')';
   else if (g.winner) s = (g.endReason ? side(3 - g.winner) + (g.endReason === 3 ? '超时,' : '认输,') : '') + side(g.winner) + '获胜!';
@@ -2742,8 +2545,8 @@ function refresh() {
   if (puzzle >= 0 && !g.over() && !failed)
     s += ' · 还剩 ' + (PUZZLES[puzzle][2] - g.turnsBy(1) + (g.removing ? 1 : 0)) + ' 步';
 
-  $('status').textContent=s;if(gamePageActive)$('playStatus').textContent=s;updateResearchDisplay();
-  $('notice').textContent=warning();
+  $('status').textContent = s;
+  $('notice').textContent = warning();
   $('status2').hidden = !(store.get('face') && mode === 0 && puzzle < 0 && !board.editorMode && !mainLineSave);
   $('status2').textContent = s + (warning() ? ' · ' + warning() : '');
   showInfo();
@@ -2753,7 +2556,6 @@ function refresh() {
   if (g.over() && !recorded && !board.editorMode && !mainLineSave) record();
   saveGame();
   updateNotationTable();
-  scheduleCurveReview();
 
   if (failed && !announced) {
     announced = true;
@@ -2807,11 +2609,8 @@ function think() {
   worker = compute({ type: 'ai', save: g.serialize(), level: mode - 1 }, m => {
     if (gen !== generation) return;
     after(() => {
-      if (removing) { removeByAi(m ? m.remove : -1); return; }
-      if (m && m.to >= 0) { moveByAi(m); return; }
-      thinking = false;
-      if (typeof g.hasMove === 'function' && !g.hasMove(g.turn)) g.winner = 3 - g.turn;
-      refresh();
+      if (removing) removeByAi(m ? m.remove : -1);
+      else if (m) moveByAi(m);
     });
   });
 }
@@ -2888,10 +2687,10 @@ function undo() {
   if (puzzle >= 0) { toast('残局中请用“重开”'); return; }
   if (!g.history.length) return;
   stopAi();
-  const human = 3-aiSide;
+  const human = board.bottomColor;
   const before = g.steps();
   let changed = false;
-  if (aiMask && aiMask !== 3 && !mainLineSave) {
+  if (mode !== 0 && !mainLineSave) {
     // 人机模式：撤销 AI 应答以及此前玩家的完整着法（成三与吃子作为同一回合）。
     assisted = true;
     while (g.steps() > 0) {
@@ -2900,7 +2699,7 @@ function undo() {
       if (g.turn === human && !g.removing) break;
     }
   } else {
-    // 双人对战：撤销最近一方的完整着法及其附属吃子动作。
+    // 双人或研究分支：撤销最近一方的完整着法及其附属吃子动作。
     const mover = g.over() ? g.turn : 3 - g.turn;
     while (g.steps() > 0) {
       if (!g.undo()) break;
@@ -2922,13 +2721,15 @@ const started = () => board.game.inHand[1] + board.game.inHand[2] < 18 && !board
 
 function setMode(which, asCampaign) {
   if (board.editorMode) toggleEditor(false);
-  SessionState.commit({ mode: which, campaign: asCampaign });
+  mode = which;
+  campaign = asCampaign;
+  store.set('mode', mode);
+  store.set('campaign', campaign);
   restart();
 }
 
-function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();aiMask^=(1<<(color-1));mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;SessionState.commit({mode,campaign,aiSide,aiMask});$('aiRedBtn').classList.toggle('selected',!!(aiMask&1));$('aiBlackBtn').classList.toggle('selected',!!(aiMask&2));$('aiRedBtn').setAttribute('aria-pressed',String(!!(aiMask&1)));$('aiBlackBtn').setAttribute('aria-pressed',String(!!(aiMask&2)));refresh();toast(aiMask===3?'大师 AI 对战大师 AI':aiMask===1?'大师 AI 执红；黑方由你执棋':aiMask===2?'大师 AI 执黑；红方由你执棋':'已切换为本地双人；当前局面保留');}
 function chooseColor(then) {
-  choices('选择先后手', [['执红(先手)', board.bottomColor === 1], ['执黑(后手)', board.bottomColor === 2]], i => {
+  choices('选择先后手', [['执红(先手)', board.bottomColor === 1], ['执蓝(后手)', board.bottomColor === 2]], i => {
     board.bottomColor = i + 1;
     store.set('bottom', board.bottomColor);
     then();
@@ -2952,7 +2753,15 @@ function chooseStage() {
   i => { if (i + 1 > unlocked) toast('先通过上一关'); else chooseColor(() => setMode(i + 1, true)); });
 }
 
-function swapColors(){if(puzzle>=0){toast('残局中不能翻转');return;}board.bottomColor=3-board.bottomColor;store.set('bottom',board.bottomColor);board.invalidate();toast('棋盘方向已翻转，当前局面不变');}
+function swapColors() {
+  if (puzzle >= 0) { toast('残局中不能换色'); return; }
+  const swap = () => {
+    board.bottomColor = 3 - board.bottomColor;
+    store.set('bottom', board.bottomColor);
+    if (mode !== 0) restart(); else board.invalidate();
+  };
+  if (mode !== 0 && started()) confirmBox('交换颜色后将重新开局,继续吗?', swap); else swap();
+}
 
 const PUZZLE_ORDER = PUZZLES.map((p, i) => i).sort((a, b) => PUZZLES[a][2] - PUZZLES[b][2] || a - b);
 const puzzleNo = i => PUZZLE_ORDER.indexOf(i) + 1;
@@ -2972,34 +2781,13 @@ function puzzleMenu() {
       }));
     });
   }
-  dialog = modal('题库 · 残局挑战(红方先走)', list, [...(puzzle >= 0 ? [['退出残局', exitPuzzle]] : []), ['取消']]);
-}
-
-
-function drawPuzzlePreview(canvas,index){
- const g=canvas.getContext('2d'),w=canvas.width=240,h=190;g.clearRect(0,0,w,h);g.strokeStyle='#8D6E63';g.lineWidth=2;
- const pts=[];for(let r=0;r<3;r++)for(let k=0;k<8;k++){const a=k*Math.PI/4-Math.PI/2,rad=[.44,.29,.14][r];pts.push([w/2+Math.cos(a)*w*rad,h/2+Math.sin(a)*h*rad]);}
- for(let r=0;r<3;r++){const q=pts.slice(r*8,r*8+8);g.beginPath();g.moveTo(...q[0]);for(let i=1;i<8;i++)g.lineTo(...q[i]);g.closePath();g.stroke();}
- for(let k=1;k<8;k+=2){g.beginPath();g.moveTo(...pts[k]);g.lineTo(...pts[8+k]);g.lineTo(...pts[16+k]);g.stroke();}
- const p=PUZZLES[index];for(let i=0;i<24;i++){const c=(p[0]>>i)&1?1:(p[1]>>i)&1?2:0;if(!c)continue;const [x,y]=pts[i];g.beginPath();g.arc(x,y,8,0,Math.PI*2);g.fillStyle=c===1?'#C62828':'#292929';g.fill();g.strokeStyle='#fff9';g.lineWidth=1.4;g.stroke();}
-}
-function openPuzzlePage(){
- if(board.editorMode)toggleEditor(false);$('app').hidden=true;$('playPage').hidden=true;$('puzzlePage').hidden=false;
- const host=$('puzzleCards');host.innerHTML='';
- for(const [label,steps] of [['初级 · 2 步',2],['中级 · 3 步',3],['高级 · 4 步',4]]){
-  const section=document.createElement('section');section.className='puzzle-level';const heading=document.createElement('h2');heading.textContent=label;section.append(heading);
-  const grid=document.createElement('div');grid.className='puzzle-level-grid';
-  PUZZLES.forEach((p,i)=>{if(p[2]!==steps)return;const card=document.createElement('article');card.className='puzzle-card';const title=document.createElement('b');title.textContent='第 '+puzzleNo(i)+' 题'+(store.get('puzzle'+i,false)?' ✓':'');const canvas=document.createElement('canvas');canvas.className='puzzle-preview';const info=document.createElement('span');info.textContent='红方先走 · '+steps+' 步取胜';const start=document.createElement('button');start.textContent='开始挑战';start.onclick=()=>{$('puzzlePage').hidden=true;$('app').hidden=false;startPuzzle(i);};card.append(title,canvas,info,start);grid.append(card);drawPuzzlePreview(canvas,i);});
-  section.append(grid);host.append(section);
- }
- $('puzzleProgress').textContent=PUZZLES.reduce((n,_,i)=>n+(store.get('puzzle'+i,false)?1:0),0)+' / '+PUZZLES.length+' 已完成';
+  dialog = modal('残局挑战(红方先走)', list, [...(puzzle >= 0 ? [['退出残局', exitPuzzle]] : []), ['取消']]);
 }
 
 function startPuzzle(index) {
-  if (!Number.isInteger(index) || index < 0 || index >= PUZZLES.length) { toast('题目编号无效'); return; }
   if (puzzle < 0) saveGame();
   stopAi();
-  SessionState.commit({ puzzle: index, mode: 0, campaign: false, aiSide: 0, aiMask: 0, activeStep: -1, mainLineSave: null, branchOriginStep: -1 });
+  puzzle = index;
   board.game = createPuzzle(index);
   board.bottomColor = 1;
   reset();
@@ -3008,7 +2796,7 @@ function startPuzzle(index) {
 
 function exitPuzzle() {
   stopAi();
-  SessionState.commit({ puzzle: -1 });
+  puzzle = -1;
   board.bottomColor = store.get('bottom');
   board.game = newGame();
   reset();
@@ -3016,13 +2804,15 @@ function exitPuzzle() {
   refresh();
 }
 
-function askRestart(){if(puzzle>=0)restart();else confirmBox('确定开始新局吗？',restart);}
+function askRestart() {
+  if (puzzle >= 0) restart(); else confirmBox('确定重新开始吗?', restart);
+}
 
 function resign() {
   if (puzzle >= 0 || board.editorMode || mainLineSave) { toast('当前模式不支持认输'); return; }
   const g = board.game;
   if (g.over()) return;
-  const loser = mode !== 0 ? 3-aiSide : g.turn;
+  const loser = mode !== 0 ? board.bottomColor : g.turn;
   confirmBox(side(loser) + '确定认输吗?', () => {
     if (g !== board.game || g.over()) return;
     stopAi();
@@ -3177,14 +2967,12 @@ function readResearchList(key) {
   return Array.isArray(value) ? value.filter(x => x && typeof x === 'object') : [];
 }
 function currentCompleteSave() {
-  const session = SessionState.snapshot();
   return {
     format: 'jiuziqi-complete-save',
-    formatVersion: 3,
-    appVersion: '1.15',
+    formatVersion: 2,
+    appVersion: '1.11',
     savedAt: new Date().toISOString(),
-    ...session, bottomColor: board.bottomColor,
-    researchMode: { ...researchMode },
+    mode, campaign, bottomColor: board.bottomColor,
     game: board.game.serialize(),
     mainLineSave, activeStep, branchOriginStep,
     playMillis, clock: Array.isArray(clock) ? clock.slice(0,3) : [0,0,0],
@@ -3193,7 +2981,7 @@ function currentCompleteSave() {
 }
 function applyCompleteSave(data) {
   if (!data || typeof data !== 'object' || data.format !== 'jiuziqi-complete-save' ||
-      ![1,2,3].includes(Number(data.formatVersion)) || typeof data.game !== 'string') {
+      ![1,2].includes(Number(data.formatVersion)) || typeof data.game !== 'string') {
     throw new Error('完整存档格式或版本不受支持');
   }
   const restored = Game.deserialize(data.game);
@@ -3203,9 +2991,9 @@ function applyCompleteSave(data) {
     restoredMain = data.mainLineSave;
   }
   stopAi();
-  if(board.editorMode||researchMode.active)toggleEditor(false);puzzle=-1;board.game=restored;
-  researchMode=data.researchMode&&data.researchMode.active&&['editing','analysis','play'].includes(data.researchMode.phase)?{active:true,phase:data.researchMode.phase}:{active:false,phase:'inactive'};
-  board.editorMode=researchMode.active&&researchMode.phase==='editing';$('editorPanel').hidden=!researchMode.active;
+  if (board.editorMode) toggleEditor(false);
+  puzzle = -1;
+  board.game = restored;
   mode = Math.max(0, Math.min(MODES.length - 1, Number(data.mode) || 0));
   campaign = !!data.campaign && mode > 0;
   board.bottomColor = Number(data.bottomColor) === 2 ? 2 : 1;
@@ -3217,7 +3005,8 @@ function applyCompleteSave(data) {
   branchOriginStep = Number.isInteger(data.branchOriginStep) ? data.branchOriginStep : -1;
   playMillis = Number.isFinite(data.playMillis) && data.playMillis >= 0 ? data.playMillis : 0;
   clock = Array.isArray(data.clock) && data.clock.length >= 3 ? data.clock.slice(0,3).map(v => Math.max(0,Number(v)||0)) : [0,0,0];
-  assisted=!!data.assisted;recorded=!!data.recorded;announced=restored.over();if(researchMode.active)syncResearchInputs();updateResearchDisplay();refresh();
+  assisted = !!data.assisted; recorded = !!data.recorded; announced = restored.over();
+  refresh();
 }
 function saveResearchArchive(name) {
   const list = readResearchList(RESEARCH_ARCHIVES_KEY);
@@ -3262,7 +3051,7 @@ function exportFullSave() {
     try {
       const blob = new Blob([data],{type:'application/json;charset=utf-8'});
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = 'jiuziqi-1.15-save-' + new Date().toISOString().slice(0,10) + '.json';
+      a.href = url; a.download = 'jiuziqi-1.11-save-' + new Date().toISOString().slice(0,10) + '.json';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url),1000);
       toast('完整存档文件已导出');
     } catch (e) { toast('当前浏览器不支持文件下载，请复制存档文本'); }
@@ -3291,7 +3080,7 @@ function saveResearchBranch() {
     ['保存分支',() => {
       list.unshift({id:'b'+Date.now().toString(36),name:(field.value||'未命名分支').trim().slice(0,60),
         savedAt:new Date().toISOString(),save:board.game.serialize(),parentSave:mainLineSave,
-        researchMode:{...researchMode},originStep:branchOriginStep,activeStep});
+        originStep:branchOriginStep,activeStep});
       store.set(RESEARCH_BRANCHES_KEY,list.slice(0,30));
       toast('研究分支已保存');
     },true],['取消']
@@ -3309,7 +3098,7 @@ function manageResearchBranches() {
           stopAi(); board.game=restored; mainLineSave=r.parentSave||null;
           branchOriginStep=Number.isInteger(r.originStep)?r.originStep:-1;
           activeStep=Number.isInteger(r.activeStep)?r.activeStep:-1;
-          puzzle=-1;researchMode=r.researchMode&&r.researchMode.active&&['editing','analysis','play'].includes(r.researchMode.phase)?{active:true,phase:r.researchMode.phase}:{active:false,phase:'inactive'};board.editorMode=researchMode.active&&researchMode.phase==='editing';$('editorPanel').hidden=!researchMode.active;if(researchMode.active)syncResearchInputs();updateResearchDisplay();announced=restored.over();
+          puzzle=-1; board.editorMode=false; $('editorPanel').hidden=true; announced=restored.over();
           board.lastMove=-1; refresh(); toast('研究分支已加载');
         } catch(e) { toast('该分支数据损坏'); }
       },true],
@@ -3325,28 +3114,31 @@ function openMenu() {
   let dialog;
   const item = (label, action) => el('button', { textContent: label, onclick: () => { dialog.close(); action(); } });
   dialog = modal('菜单', el('div', { className: 'grid' },
-    item('悔棋', undo),item('提示', hint),
-    item('棋谱库', puzzleMenu),
-    item('摆棋', () => toggleEditor(true)),
-    item('分享局面', () => openFenDialog('share')),
-    item('导入局面', () => openFenDialog('import')),
-    item('翻转棋盘', swapColors),
+    item('模式:' + modeName(), chooseMode),
+    item('残局挑战', puzzleMenu),
+    item('摆局研究', () => toggleEditor(true)),
+    item('全盘曲线复盘', runCurveReview),
+    item('FEN 导入/分享', openFenDialog),
+    item('执子:' + (board.bottomColor === 1 ? '红方' : '蓝方'), swapColors),
     item('限时:' + TIMES.find(t => t[0] === store.get('timeLimit'))[1].replace('每方 ', ''), chooseTime),
     item('认输', resign),
     item('求和', offerDraw),
     item('回放', () => replay()),
     item('导出文本棋谱', showRecord),
-    
+    item('完整研究存档', openArchiveManager),
+    item('保存研究分支', saveResearchBranch),
+    item('管理研究分支', manageResearchBranches),
     item('收藏本局', saveFavorite),
     item('收藏夹', showFavorites),
-    item('成就', showAwards)), [['关闭']]);
+    item('成就', showAwards),
+    item('设置', settings)), [['关闭']]);
 }
 
 const PAGES = [
   ['1/4 落子', '双方各 9 枚棋子,红方先手,轮流放到空点上。可以点击点位,也可以从备用区拖过去。'],
   ['2/4 成三吃子', '三子沿直线相连即“成三”(金色连线),可以吃掉对方一子。对方成三中的子受保护,除非他的子全在成三中。'],
   ['3/4 走子', '18 枚子落完后,每次把一枚己方棋子沿线移到相邻空点。图中绿圈是可走的位置。'],
-  ['4/4 飞子与专业分析', '只剩 3 子时可飞到任意空点。1.15 提供实时 Multi-PV 分析、局势评估曲线与棋谱复盘。'],
+  ['4/4 飞子与专业分析', '只剩 3 子时可飞到任意空点。1.11 提供实时 Multi-PV 分析、局势评估曲线、研究分支与完整存档。'],
 ];
 function tutorial(page) {
   const canvas = el('canvas', { className: 'mini' });
@@ -3364,18 +3156,16 @@ function tutorial(page) {
 }
 
 function rules() {
-  modal('规则与功能说明 (v1.15)', '1. 红方先手,双方轮流落子,每人 9 枚。三子沿直线相连为“成三”,可吃掉对方非成三保护的一子。\n\n' +
+  modal('规则与功能说明 (v1.11)', '1. 红方先手,双方轮流落子,每人 9 枚。三子沿直线相连为“成三”,可吃掉对方非成三保护的一子。\n\n' +
     '2. 子落完后沿线移动一格;只剩 3 子时可飞到任意空位。对方少于 3 子或无路可走即获胜。\n\n' +
-    '3. 引擎分析:开启后计算 Top 3 候选着法、评估分数与变例步骤。\n\n4. 分析模式:独立控制是否在棋盘显示候选着法箭头。\n\n' +
-    '5. 局势曲线默认在主页面自动生成，每步走棋后自动更新；可在布局面板中显示或隐藏。\n\n' +
-    '6. 摆棋窗口使用初始局面，支持红黑交替摆放、棋盘擦除和棋盒擦除；双方待摆差最多为 1。\n\n' +
-    '7. 摆棋窗口中的完成会保存局面，取消会恢复原对局；分析箭头、局势曲线和引擎显示可分别控制。\n\n' +
-    '8. 新版 FEN 保存已吃统计,兼容旧版 6 字段 FEN;未知吃子数必须手动确认。', [['知道了']]);
+    '3. 实时引擎分析:开启后同步计算 Top 3 候选着法并在棋盘绘制多色箭头与主变例。\n\n' +
+    '4. 局势曲线复盘:生成全盘红蓝局势评估曲线,点击任意着法可进入分支推演并一键返回实战主线。\n\n' +
+    '5. 摆局研究:自由摆放棋子、左右镜像、调整手牌数与先手,支持 FEN 导入与链接分享。', [['知道了']]);
 }
 
 function showStats() {
   const s = store.get('stats', {}), n = k => s[k] || 0;
-  let t = '双人对战:红胜 ' + n('0r') + '  黑胜 ' + n('0b') + '  和 ' + n('0d');
+  let t = '双人对战:红胜 ' + n('0r') + '  蓝胜 ' + n('0b') + '  和 ' + n('0d');
   const line = (i, a) => MODES[i] + ':胜 ' + n(i + 'w' + a) + '  负 ' + n(i + 'l' + a) + '  和 ' + n(i + 'd' + a);
   for (let i = 1; i < MODES.length; i++) t += '\n\n' + line(i, '');
   t += '\n\n用过悔棋或提示的人机对局(单独计):';
@@ -3434,7 +3224,7 @@ function settings() {
     el('div', { className: 'sound' }, toggle('对局音效', 'sound'), slider('soundVol', null, () => sfx('place'))),
     el('div', { className: 'sound' }, toggle('背景音乐', 'music', applyMusic), slider('musicVol', applyMusic)),
     toggle('震动反馈', 'vibrate', () => vibrate(40)),
-    toggle('棋子图案(红三角、黑方块)', 'marks', () => board.invalidate()),
+    toggle('棋子图案(红三角、蓝方块)', 'marks', () => board.invalidate()),
     toggle('棋盘坐标', 'coords', () => board.invalidate()),
     toggle('成三威胁点预警(红圈提示对方下一步成三点)', 'threatWarn', () => board.invalidate()),
     toggle('剩 3 子可以飞子', 'fly', on => {
@@ -3458,59 +3248,12 @@ function settings() {
   dialog = modal('设置', body);
 }
 
-function decorateButton(button){
-  if(button.dataset.iconDone==='1')return;
-  const label=(button.textContent||'').trim(),key=button.id+' '+label;
-  const rules=[
-    [/undo|悔棋/,'↶','撤销上一步棋'],[/hint|提示/,'✦','获取当前局面的走棋提示'],[/restart|新局|重开/,'⟳','结束当前对局并开始新局'],[/drawerToggle|面板/,'▤','展开或收起侧边面板'],[/menu|菜单/,'☰','打开更多功能菜单'],
-    [/analysisModeBtn|分析模式/,'⌕','显示或隐藏棋盘上的分析箭头'],[/openEditorBtn|摆局/,'♟','打开摆局窗口'],[/layoutToggleBtn|布局/,'▦','设置棋盘位置与显示的面板'],[/aiRedBtn|引擎执红/,'●','设置大师 AI 执红棋'],[/aiBlackBtn|引擎执黑/,'●','设置大师 AI 执黑棋'],[/flipBtn|翻转/,'⇅','翻转棋盘方向'],[/modeBtn|对弈/,'⚖','选择对弈模式'],[/analysisPanelBtn|分析/,'▤','显示分析面板'],
-    [/分享/,'↗','复制当前局面的分享链接'],[/导入/,'⇩','导入并加载 FEN 局面'],[/自动交替/,'⇄','放置一枚棋子后自动切换红黑方'],[/完成/,'✓','保存摆棋结果并返回主页面'],[/取消/,'×','放弃本次摆棋并恢复原对局'],
-    [/红先/,'●','设置下一枚摆放红棋'],[/黑先/,'●','设置下一枚摆放黑棋'],[/擦除/,'⌫','擦除棋盘或棋盒中的棋子'],[/清空/,'▧','将棋盘上的棋子全部放回棋盒'],
-    [/镜像/,'⇋','将当前棋盘左右镜像'],[/返回实战主线/,'↩','退出推演分支并恢复实战主线'],[/引擎|开启|停止/,'⚙','开启或暂停实时引擎分析'],
-    [/模式/,'⚖','选择对弈模式'],[/残局|挑战/,'♜','进入残局挑战'],[/执子/,'♟','切换执子颜色'],[/限时|时间/,'◷','设置对局时间限制'],[/导出|棋谱/,'▤','导出当前棋谱'],[/音乐/,'♫','音乐设置或试听'],[/战绩|统计/,'▥','查看对局统计'],[/主题/,'◐','切换界面主题'],[/新手引导/,'❔','查看新手引导'],[/成就/,'★','查看已解锁成就'],[/收藏夹/,'☆','打开收藏夹'],
-    [/恢复默认/,'↺','恢复默认布局设置'],[/靠左/,'⇤','将棋盘靠左显示'],[/居中/,'↔','将棋盘居中显示'],[/靠右/,'⇥','将棋盘靠右显示'],
-    [/设置/,'⚙','打开设置'],[/规则/,'ⓘ','查看九子棋规则与功能说明'],[/认输/,'⚑','认输并结束本局'],[/求和/,'🤝','向对手提出和棋'],[/回放/,'▶','回放本局棋谱'],[/收藏/,'☆','收藏当前局面'],[/删除/,'⌫','删除此项目'],[/保存/,'▣','保存当前内容'],[/关闭|确定/,'✓','确认并关闭当前窗口']
-  ];
-  const found=rules.find(([re])=>re.test(key));
-  button.dataset.icon=found?found[1]:'•';
-  if(!button.title)button.title=found?found[2]:(label?'点击执行：'+label:'操作按钮');
-  if(button.id==='openEditorBtn'){button.setAttribute('aria-label','摆局');}
-  if(button.id==='analysisModeBtn')button.title='显示或隐藏棋盘上的分析箭头';
-  if(button.closest('#buttons')){
-    const home={restart:['新局','新局'],aiRedBtn:['引擎执红','引擎执红'],aiBlackBtn:['引擎执黑','引擎执黑'],analysisModeBtn:['分析模式','分析模式'],flipBtn:['翻转','翻转'],importFenBtn:['导入','导入'],shareUrlBtn:['分享','分享'],openEditorBtn:['摆局','摆局'],layoutToggleBtn:['布局','布局']}[button.id];
-    button.dataset.full=home?home[1]:label;
-    button.dataset.short=home?home[0]:label;
-  }
-  button.dataset.iconDone='1';
-}
-function openPlayPage(){$('playPage').hidden=false;$('playSetup').hidden=false;$('playGame').hidden=true;selectPlayKind('ai');}
-function selectPlayKind(kind){playKind=kind;$('playKindAI').classList.toggle('selected',kind==='ai');$('playKindLocal').classList.toggle('selected',kind==='local');$('aiSetupOptions').hidden=kind!=='ai';$('localSetupOptions').hidden=kind!=='local';}
-function startPlayGame(){stopAi();SessionState.commit({puzzle:-1,campaign:false,mainLineSave:null,activeStep:-1,branchOriginStep:-1});board.game=newGame();board.lastMove=-1;board.bottomColor=1;if(playKind==='ai'){mode=playDifficulty;const human=playColor==='random'?(Math.random()<.5?1:2):playColor==='red'?1:2;aiSide=3-human;aiMask=1<<(aiSide-1);board.bottomColor=human;$('playTitle').textContent='人机对弈 · '+LEVELS[mode-1];}else{mode=0;aiSide=0;aiMask=0;board.bottomColor=1;$('playTitle').textContent='本地双人';}SessionState.commit({mode,campaign:false,aiSide,aiMask,gamePageActive:true});store.set('bottom',board.bottomColor);reset();$('playSetup').hidden=true;$('playGame').hidden=false;relocateBoardStage($('playBoardSlot'));$('playNotationSlot').append($('notationSection'));$('notationSection').hidden=false;$('playNotationPanel').hidden=false;playNotationVisible=true;$('playNotationToggle').textContent='隐藏';$('playPage').hidden=false;$('openingOverlay').hidden=false;setTimeout(()=>{$('openingOverlay').hidden=true;board.invalidate();refresh();},1450);}
-function returnHomeFromPlay(){if(mainLineSave)exitBranch();if(gamePageActive){stopAi();SessionState.commit({gamePageActive:false,mode:0,aiSide:0,aiMask:0,campaign:false});relocateBoardStage($('mainArea'),$('status2'));$('analysisSide').insertBefore($('notationSection'),$('chartSection'));board.invalidate();applyLayoutSettings();}$('playPage').hidden=true;$('openingOverlay').hidden=true;$('analysisPanelBtn').classList.add('active');refresh();}
-function showPlayOptions(){const body=el('div',{className:'grid'},el('button',{textContent:'重新开始本局',onclick:()=>{stopAi();board.game=newGame();reset();refresh();}}),el('button',{textContent:'切换棋谱显示',onclick:()=>{$('playNotationToggle').click();}}),el('button',{textContent:'返回对弈设置',onclick:()=>{stopAi();gamePageActive=false;relocateBoardStage($('mainArea'),$('status2'));$('analysisSide').insertBefore($('notationSection'),$('chartSection'));$('playGame').hidden=true;$('playSetup').hidden=false;}}),el('button',{textContent:'返回分析主页',onclick:returnHomeFromPlay}));modal('对弈选项',body,[['关闭']]);}
-
 function boot() {
-  const clickGuard = new WeakMap();
-  document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('button');
-    if (!b || b.disabled) return;
-    const now = performance.now(), last = clickGuard.get(b) || 0;
-    if (now - last < 160) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    clickGuard.set(b, now);
-  }, true);
-  document.querySelectorAll('button').forEach(decorateButton);
-  const buttonObserver=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('button'))decorateButton(n);if(n.querySelectorAll)n.querySelectorAll('button').forEach(decorateButton);} )));
-  buttonObserver.observe(document.body,{childList:true,subtree:true});
   board = new Board($('board'));
-  store.set('boardAlign','center');
   board.bottomColor = store.get('bottom');
-  mode = 0;aiSide=0;aiMask=0;campaign=false;store.set('mode',0);store.set('campaign',false);
+  mode = Math.max(0, Math.min(MODES.length - 1, store.get('mode')));
   campaign = store.get('campaign') && mode > 0;
   board.game = newGame();
-  researchMode = { active: false, phase: 'inactive' };
-  board.editorMode = false;
-  $('editorPanel').hidden = true;
-  $('researchBanner').hidden = true;
 
   board.listener = (placed, captured) => {
     generation++;
@@ -3525,19 +3268,52 @@ function boot() {
     refresh();
   };
 
-  board.onEditorTap=editorTapPoint;
-  board.onEditorTrayTap=editorEraseTray;
+  board.onEditorTap = pt => {
+    const g = board.game;
+    const oldColor = g.board[pt];
+    const newColor = editorTool === 'clear' ? 0 : Number(editorTool);
+    if (editorTool === 'clear') {
+      for (let color = 1; color <= 2; color++)
+        g.inHand[color] = Math.min(9, g.inHand[color] + g.count(color));
+      g.board.fill(0);
+    } else if (oldColor !== newColor) {
+      if (newColor !== 0 && g.inHand[newColor] <= 0) {
+        toast((newColor === 1 ? '红' : '蓝') + '方没有可放置的备用棋子');
+        return;
+      }
+      if (oldColor !== 0) g.inHand[oldColor] = Math.min(9, g.inHand[oldColor] + 1);
+      if (newColor !== 0) g.inHand[newColor]--;
+      g.board[pt] = newColor;
+    }
+    $('edRedHand').value = g.inHand[1];
+    $('edBlueHand').value = g.inHand[2];
+    validateEditorBoard();
+    board.invalidate();
+  };
 
-  const actions = { restart: askRestart };
+  const actions = { undo, hint, restart: askRestart, menu: openMenu };
   for (const [id, action] of Object.entries(actions)) $(id).onclick = action;
 
-  $('puzzlePageBack').onclick=()=>{$('puzzlePage').hidden=true;$('app').hidden=false;};
-  $('analysisPanelBtn').onclick=()=>{returnHomeFromPlay();$('puzzlePage').hidden=true;$('app').hidden=false;$('analysisPanelBtn').classList.add('active');};$('modeBtn').onclick=openPlayPage;$('puzzleBtn').onclick=openPuzzlePage;$('pendingBtn').onclick=openMenu;$('settingsBtn').onclick=settings;$('aiRedBtn').onclick=()=>setMasterAiColor(1);$('aiBlackBtn').onclick=()=>setMasterAiColor(2);$('flipBtn').onclick=swapColors;
+  document.querySelectorAll('#sideTabs button').forEach(btn => {
+    btn.onclick = () => switchTab(btn.dataset.tab);
+  });
+  $('drawerToggle').onclick = () => {
+    const wrap = $('panelWrap');
+    drawerState = (drawerState + 1) % 4;
+    wrap.classList.remove('half', 'full', 'collapsed');
+    if (drawerState === 1) wrap.classList.add('half');
+    else if (drawerState === 2) wrap.classList.add('full');
+    else if (drawerState === 3) wrap.classList.add('collapsed');
+    drawEvalChart();
+  };
 
-  $('analysisModeBtn').onclick = () => toggleAnalysisMode();
-  $('shareUrlBtn').onclick=()=>openFenDialog('share');
-  $('importFenBtn').onclick=()=>openFenDialog('import');
-  $('exitBranchBtn').onclick=exitBranch;
+  $('toggleAnalyzeBtn').onclick = () => toggleLiveAnalyze();
+  $('engSwitchBtn').onclick = () => toggleLiveAnalyze();
+  $('pvCountSel').onchange = () => { if (liveAnalyze) { multiKey = ''; runLiveMultiPV(); } };
+  $('quickReviewBtn').onclick = runCurveReview;
+  $('runCurveReviewBtn').onclick = runCurveReview;
+  $('shareUrlBtn').onclick = openFenDialog;
+  $('exitBranchBtn').onclick = exitBranch;
 
   const chartCv = $('evalChart');
   const chartTip = $('chartTip');
@@ -3548,7 +3324,7 @@ function boot() {
     const idx = Math.round(ratio * (reviewData.curve.length - 1));
     const pt = reviewData.curve[idx];
     const sc = pt.redScore;
-    const scoreTxt = Math.abs(sc) < 50 ? '均势' : sc > 0 ? '红 +' + (sc / 100).toFixed(2) : '黑 +' + (-sc / 100).toFixed(2);
+    const scoreTxt = Math.abs(sc) < 50 ? '均势' : sc > 0 ? '红 +' + (sc / 100).toFixed(2) : '蓝 +' + (-sc / 100).toFixed(2);
     chartTip.textContent = `${pt.label} · ${scoreTxt}${pt.tag && pt.tag !== '最佳' ? ' [' + pt.tag + ']' : ''}`;
     chartTip.style.display = 'block';
     drawEvalChart(idx);
@@ -3565,32 +3341,65 @@ function boot() {
     jumpToStep(reviewData.curve[idx].step);
   });
 
-  $('openEditorBtn').onclick=()=>{if(!gamePageActive)toggleEditor(true);else toast('请先返回分析主页再摆局');};
-  $('closeEditorBtn').onclick=()=>toggleEditor(false);
-  $('edComplete').onclick=completeEditor;
-  $('edRedFirst').onclick=()=>setEditorTurn(1);
-  $('edBlackFirst').onclick=()=>setEditorTurn(2);
-  $('edMirrorBtn').onclick=()=>{
-    const b=board.game.board.slice(),map=[2,1,0,7,6,5,4,3];
-    for(let r=0;r<3;r++)for(let k=0;k<8;k++)board.game.board[r*8+k]=b[r*8+map[k]];
-    validateEditorBoard();board.invalidate();
+  $('openEditorBtn').onclick = () => toggleEditor(true);
+  $('closeEditorBtn').onclick = () => toggleEditor(false);
+  $('edImportFenBtn').onclick = openFenDialog;
+  $('edMirrorBtn').onclick = () => {
+    const b = board.game.board.slice();
+    // 环内左右对称映射: 0<->2, 7<->3, 6<->4, 1/5不变
+    const map = [2, 1, 0, 7, 6, 5, 4, 3];
+    for (let r = 0; r < 3; r++)
+      for (let k = 0; k < 8; k++)
+        board.game.board[r * 8 + k] = b[r * 8 + map[k]];
+    validateEditorBoard();
+    board.invalidate();
   };
-  document.querySelectorAll('#editorTools button').forEach(btn=>btn.onclick=()=>{
-    const t=btn.dataset.tool;
-    if(t==='auto'){editorTool=board.game.turn;updateEditorToolButtons();return;}
-    if(t==='clear'){clearEditorBoard();return;}
-    editorTool=Number(t);updateEditorToolButtons();
+  document.querySelectorAll('#editorTools button').forEach(btn => {
+    btn.onclick = () => {
+      const t = btn.dataset.tool;
+      if (t === 'clear') {
+        const g = board.game;
+        for (let color = 1; color <= 2; color++)
+          g.inHand[color] = Math.min(9, g.inHand[color] + g.count(color));
+        g.board.fill(0);
+        $('edRedHand').value = g.inHand[1];
+        $('edBlueHand').value = g.inHand[2];
+        validateEditorBoard();
+        board.invalidate();
+        return;
+      }
+      editorTool = Number(t);
+      document.querySelectorAll('#editorTools button').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    };
   });
-  $('layoutToggleBtn').onclick=e=>{e.stopPropagation();const p=$('layoutPanel');p.hidden=!p.hidden;$('layoutToggleBtn').setAttribute('aria-expanded',String(!p.hidden));};document.addEventListener('click',e=>{if(!$('layoutPanel').hidden&&!e.target.closest('#layoutPanel')&&!e.target.closest('#layoutToggleBtn')){$('layoutPanel').hidden=true;$('layoutToggleBtn').setAttribute('aria-expanded','false');}});
-  $('layoutResetBtn').onclick=()=>{store.set('boardAlign','center');store.set('showChart',true);store.set('showEngine',true);store.set('showNotation',true);applyLayoutSettings();};
-  document.querySelectorAll('[data-board-align]').forEach(btn=>btn.onclick=()=>{store.set('boardAlign',btn.dataset.boardAlign);applyLayoutSettings();});
-  $('layoutEngineToggle').onclick=()=>togglePanel('showEngine');$('layoutChartToggle').onclick=()=>togglePanel('showChart');$('layoutNotationToggle').onclick=()=>togglePanel('showNotation');
-  applyLayoutSettings();$('analysisPanelBtn').dataset.icon='▤';$('modeBtn').dataset.icon='⚖';$('puzzleBtn').dataset.icon='▦';$('pendingBtn').dataset.icon='☰';$('settingsBtn').dataset.icon='⚙';$('playKindAI').onclick=()=>selectPlayKind('ai');$('playKindLocal').onclick=()=>selectPlayKind('local');document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{playDifficulty=Number(b.dataset.level);document.querySelectorAll('[data-level]').forEach(x=>x.classList.toggle('selected',x===b));});document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{playColor=b.dataset.color;document.querySelectorAll('[data-color]').forEach(x=>x.classList.toggle('selected',x===b));});$('playStartBtn').onclick=startPlayGame;$('playSetupBack').onclick=returnHomeFromPlay;$('playBackBtn').onclick=returnHomeFromPlay;$('playOptionsBtn').onclick=showPlayOptions;$('playUndoBtn').onclick=undo;$('playHintBtn').onclick=hint;$('playResignBtn').onclick=resign;$('playNotationToggle').onclick=()=>{playNotationVisible=!playNotationVisible;$('playNotationPanel').hidden=!playNotationVisible;$('playNotationToggle').textContent=playNotationVisible?'隐藏':'显示';};
+  $('edRedHand').onchange = validateEditorBoard;
+  $('edBlueHand').onchange = validateEditorBoard;
+  $('edTurn').onchange = validateEditorBoard;
+  $('edRemoving').onchange = validateEditorBoard;
+  $('edStartAnalyze').onclick = () => {
+    if (!validateEditorBoard()) return;
+    toggleEditor(false);
+    toggleLiveAnalyze(true);
+  };
+  $('edStartPlay').onclick = () => {
+    if (!validateEditorBoard()) return;
+    const customSave = board.game.serialize();
+    const mySide = Number($('edPlaySide').value) === 2 ? 2 : 1;
+    toggleEditor(false);
+    board.bottomColor = mySide;
+    store.set('bottom', mySide);
+    mode = 5;
+    campaign = false;
+    puzzle = -1;
+    board.game = Game.deserialize(customSave);
+    reset();
+    refresh();
+  };
 
   document.addEventListener('keydown', e => {
-    if (document.querySelector('.veil') || editorWindowOpen && e.key!=='Escape' || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-    if(e.key==='Escape'&&editorWindowOpen){toggleEditor(false);return;}
-    if (e.code === 'Space') { e.preventDefault(); toggleAnalysisMode(); }
+    if (document.querySelector('.veil') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); toggleLiveAnalyze(); }
     else if (e.key === 'h' || e.key === 'H') hint();
     else if (e.key === 'z' || e.key === 'Z') undo();
     else if (e.key === 'e' || e.key === 'E') toggleEditor(!board.editorMode);
@@ -3606,7 +3415,6 @@ function boot() {
     }
   });
 
-  window.addEventListener('resize',()=>{if(board)board.invalidate();});
   const unlock = () => Sound.unlock();
   document.addEventListener('pointerdown', unlock, true);
   document.addEventListener('click', unlock, true);
@@ -3633,13 +3441,11 @@ function boot() {
   });
   window.addEventListener('pagehide', () => { tick(); saveGame(); });
   loadGame();
-  if((location.protocol==='https:'||location.protocol==='http:')&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
   setInterval(runClock, 200);
   applyTheme();
   applyMusic();
-  toggleLiveAnalyze(true);
   refresh();
-  if (false && !store.get('guided')) {
+  if (!store.get('guided')) {
     store.set('guided', true);
     tutorial(0);
   }

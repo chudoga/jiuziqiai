@@ -89,17 +89,19 @@ test('play back button uses one simple stroked chevron without extra decoration'
   assert.ok(css.includes('content:none!important;display:none!important'));
 });
 
-test('service worker caches the 1.17 primary shell and isolates the 2.0 backup route',()=>{
+test('service worker caches the 1.17 shell and archived legacy entry while isolating the 2.1 backup route',()=>{
   const sw=read('sw.js');
-  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-1.17.1-main-analysis';"));
+  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-1.17.2-legacy-archive';"));
   assert.ok(sw.includes("'./js/services/app-state.js'"));
+  assert.ok(sw.includes("'./archive/1.x/jiuziqi-1.16.4.html'"));
+  assert.equal(sw.includes("'./jiuziqi-1.16.4.html'"),false);
   assert.ok(sw.includes('self.skipWaiting()'));
   assert.ok(sw.includes('self.clients.claim()'));
   assert.ok(sw.includes("if (path.startsWith(v2Path))"));
   assert.ok(sw.includes('status: 503'));
 });
 
-test('default homepage opens 1.17 analysis and exposes 2.0 as the backup entry',()=>{
+test('default homepage opens 1.17 analysis and exposes 2.1 as the backup entry',()=>{
   const index=read('index.html'),workspace=read('workspace.html');
   assert.ok(index.includes("window.location.replace('./analysis.html')"));
   assert.ok(index.includes('href="./v2/"'));
@@ -167,4 +169,28 @@ test('puzzle hint counts increment only after a valid engine hint is returned',(
  const app=read('js/app.js'),start=app.indexOf('function hint()'),end=app.indexOf('function undo()',start);
  const hint=app.slice(start,end),valid=hint.indexOf('if (found < 0)'),record=hint.indexOf('recordPuzzleHint(puzzle)');
  assert.ok(valid>=0&&record>valid);
+});
+
+test('legacy HTML versions are archived with isolated storage and safe root asset references',()=>{
+  const fullSnapshots=['1.07','1.08','1.09','1.10','1.11','1.12','1.13','1.14','1.15'];
+  for(const version of fullSnapshots){
+    const filename='jiuziqi-'+version+'.html';
+    assert.ok(fs.existsSync(path.join(__dirname,'..','archive','1.x',filename)),filename+' is archived');
+    assert.equal(fs.existsSync(path.join(__dirname,'..',filename)),false,filename+' is no longer in the root');
+    const html=read('archive/1.x/'+filename);
+    assert.ok(html.includes('jiuziqi.archive.'+version+'.'),'storage is isolated for '+version);
+  }
+  for(const version of ['1.16','1.16.3','1.16.4']){
+    const html=read('archive/1.x/jiuziqi-'+version+'.html');
+    assert.ok(html.includes('../../analysis.html'));
+    assert.ok(html.includes('并非独立版本快照'));
+    assert.equal(fs.existsSync(path.join(__dirname,'..','jiuziqi-'+version+'.html')),false);
+  }
+  const newer=read('archive/1.x/jiuziqi-1.13.html');
+  assert.ok(newer.includes('../../icons/board-icon.svg'));
+  assert.equal(newer.includes('./manifest.webmanifest'),false);
+  assert.equal(newer.includes("register('./sw.js')"),false);
+  const archiveIndex=read('archive/1.x/index.html');
+  assert.ok(archiveIndex.includes('jiuziqi-1.15.html'));
+  assert.ok(archiveIndex.includes('jiuziqi-1.16.4.html'));
 });

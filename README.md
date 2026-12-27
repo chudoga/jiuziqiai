@@ -88,11 +88,17 @@ Playwright 中的 Chromium / WebKit 测试属于自动化浏览器测试和视�
 | `index.html`、`analysis.html`、`play.html`、`puzzles.html`、`editor.html` | 1.17 页面入口 |
 | `js/`、`css/`、`icons/` | 1.17 应用脚本、样式与图标 |
 | `v2/` | 2.1 独立应用源码、构建和测试配置 |
+| `archive/1.x/` | 1.07—1.15 历史 HTML 快照及 1.16 系列跳转入口 |
 | `v2/docs/2.0/` | 2.0 架构迁移、阶段报告和验收记录 |
 | `v2/docs/2.1/` | 2.1 技术架构、界面设计与实施记录 |
 | `v2/docs/2.2/` | 1.17 产品基准与 2.2 开发管理文档 |
 | `v2/docs/archive/` | 旧版本历史提案归档 |
 | `.github/workflows/` | 自动化验证和 Pages 部署工作流 |
+
+## 历史版本归档
+
+- [打开 1.x 历史版本目录](https://chudoga.github.io/jiuziqiai/archive/1.x/)
+- 1.07—1.15 保存完整 HTML 快照；1.16、1.16.3、1.16.4 是保留的历史跳转入口，统一转到当前 1.17。
 
 ## 项目文档
 
