@@ -21,7 +21,7 @@ describe('FEN interchange', () => {
   });
 
   it('rejects a capture count that violates the nine-piece conservation rule', () => {
-    const board = 'r'.repeat(3) + '.'.repeat(21);
-    expect(() => parseFEN(board + '_6_9_1_0_1_0_0')).toThrow(/总数不守恒/);
+    const board = 'rrrb' + '.'.repeat(20);
+    expect(() => parseFEN(board + '_6_7_1_0_1_1_1')).toThrow(/总数不守恒/);
   });
 });
