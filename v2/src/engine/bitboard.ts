@@ -24,7 +24,7 @@ for (let point = 0; point < 24; point += 1) {
       ringA === ringB
         ? (indexA + 1) % 8 === indexB || (indexB + 1) % 8 === indexA
         : indexA === indexB && indexA % 2 === 1 && Math.abs(ringA - ringB) === 1;
-    if (isAdjacent) ADJ[point] |= 1 << other;
+    if (isAdjacent) ADJ[point] = (ADJ[point] ?? 0) | (1 << other);
   }
 }
 
