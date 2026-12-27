@@ -19,7 +19,9 @@ export default defineConfig({
     { name: 'webkit-ipad-viewport', use: { ...devices['iPad Pro 11'] } },
   ],
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 4173',
+    command: process.env.CI
+      ? 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort'
+      : 'npm run dev -- --host 127.0.0.1 --port 4173',
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
