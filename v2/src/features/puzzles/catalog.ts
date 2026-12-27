@@ -19,7 +19,7 @@ const source: readonly [number, number, number][] = [
 
 function puzzleFen(red: number, black: number): string {
   const board = Array.from({ length: 24 }, (_, point) =>
-    (red & (1 << point)) !== 0 ? 'r' : (black & (1 << point)) !== 0 ? 'b' : '.',
+    (black & (1 << point)) !== 0 ? 'b' : (red & (1 << point)) !== 0 ? 'r' : '.',
   ).join('');
   return board + '_0_0_1_0_1';
 }
