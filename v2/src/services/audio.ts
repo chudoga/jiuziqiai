@@ -7,6 +7,7 @@ interface AudioSettings {
   soundVolume?: number;
   music?: boolean;
   musicVolume?: number;
+  vibration?: boolean;
 }
 
 const preferences = new LocalPreferencesRepository();
