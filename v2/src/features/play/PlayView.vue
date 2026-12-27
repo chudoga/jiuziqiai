@@ -5,6 +5,7 @@ import BoardCanvas from '../../board/BoardCanvas.vue';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
 import { usePlayStore } from '../../stores/playStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
+import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
 
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
   useGameBoardInteraction();
@@ -12,6 +13,16 @@ const play = usePlayStore();
 const workspace = useWorkspaceStore();
 const { difficulty, mode, aiMask } = storeToRefs(play);
 const { boardFlipped } = storeToRefs(workspace);
+const shouldPlayAiMove = computed(
+  () =>
+    mode.value === 'ai' &&
+    !game.isOver &&
+    Boolean(aiMask.value & (snapshot.value.turn === 1 ? 1 : 2)),
+);
+const aiLevel = computed(() =>
+  difficulty.value === 'beginner' ? 0 : difficulty.value === 'intermediate' ? 2 : 4,
+);
+const autoTurn = useAutoEngineTurn(shouldPlayAiMove, aiLevel);
 const turnLabel = computed(() => (snapshot.value.turn === 1 ? '红方行棋' : '黑方行棋'));
 const phaseLabel = computed(() => {
   if (phase.value === 'placing') return '摆子阶段';
@@ -57,7 +68,7 @@ function updateAiMask(event: Event): void {
           :legal-moves="legalMoves"
           :legal-removals="legalRemovals"
           :threat-points="threatPoints"
-          :disabled="phase === 'finished'"
+          :disabled="phase === 'finished' || shouldPlayAiMove"
           @point-click="handlePointClick"
         />
       </section>
@@ -88,7 +99,10 @@ function updateAiMask(event: Event): void {
             <option :value="3">双方 AI</option>
           </select>
         </label>
-        <p class="muted">当前设置只影响对弈会话；AI 自动行棋将在阶段 7 接入。</p>
+        <p v-if="autoTurn.isThinking" class="muted" aria-live="polite">引擎思考中…</p>
+        <p v-if="autoTurn.error" class="error-text">{{ autoTurn.error }}</p>
+        <button v-if="autoTurn.error" type="button" @click="autoTurn.retry()">重试引擎</button>
+        <p class="muted">当前设置只影响对弈会话，不会改写主页引擎偏好。</p>
       </aside>
     </div>
   </section>
