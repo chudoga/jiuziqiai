@@ -36,7 +36,7 @@ export function adjacent(a: number, b: number): boolean {
 }
 
 export function countPieces(board: readonly Cell[], color: Color): number {
-  return board.reduce((count, cell) => count + Number(cell === color), 0);
+  return board.reduce<number>((count, cell) => count + Number(cell === color), 0);
 }
 
 export function isInMill(board: readonly Cell[], point: number): boolean {
@@ -63,6 +63,7 @@ export function canMove(
 ): boolean {
   if (!isValidPoint(from) || !isValidPoint(to)) return false;
   return (
+    position.inHand[color] === 0 &&
     position.board[from] === color &&
     position.board[to] === 0 &&
     (isFlying(position, color) || adjacent(from, to))
