@@ -1,4 +1,4 @@
-import type { Cell, Color, GameSnapshot, MoveRecord, SerializedGame } from './types';
+import type { Cell, Color, GameSnapshot, MoveRecord, SerializedGameInput } from './types';
 import { positionKey } from './position';
 
 const isColor = (value: unknown): value is Color => value === 1 || value === 2;
@@ -97,14 +97,18 @@ function validateMoveRecord(value: unknown): value is MoveRecord {
   );
 }
 
-export function validateSerializedGame(value: unknown): asserts value is SerializedGame {
+export function validateSerializedGame(value: unknown): asserts value is SerializedGameInput {
   if (!value || typeof value !== 'object') throw new Error('存档格式不支持');
   const archive = value as Record<string, unknown>;
-  if (archive.format !== 'jiuziqi-v2-game' || archive.schemaVersion !== 1) {
+  if (
+    archive.format !== 'jiuziqi-v2-game' ||
+    (archive.schemaVersion !== 1 && archive.schemaVersion !== 2)
+  ) {
     throw new Error('存档格式或版本不受支持');
   }
 
   validateSnapshot(archive.state);
+  if (archive.schemaVersion === 2) validateSnapshot(archive.initialState);
   if (
     !Array.isArray(archive.positionHistory) ||
     archive.positionHistory.length < 1 ||
