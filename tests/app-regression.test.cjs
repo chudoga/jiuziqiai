@@ -64,6 +64,14 @@ test('home new-game action preserves engine-side selection',()=>{
   assert.equal(body.includes('aiMask:0'),false);
   assert.equal(body.includes('syncMasterAiButtons();'),false);
 });
+test('homepage AI preference defaults to manual and never inherits a restored play-session mask',()=>{
+  const start=app.indexOf('function restoreHomeAiMask()');
+  const end=app.indexOf('function syncMasterAiButtons()',start);
+  const restore=app.slice(start,end);
+  assert.ok(restore.includes("store.get('homeAiMask',0)"));
+  assert.equal(restore.includes('aiMask'),false);
+  assert.ok(app.includes('homeAiMask=restoreHomeAiMask();'));
+});
 test('analysis workspace clears a saved puzzle mode before the home refresh',()=>{
   const marker=app.indexOf("const requestedView");
   const analysisBranch=app.slice(app.indexOf("} else {",app.indexOf("requestedView === 'puzzles'",marker)));
