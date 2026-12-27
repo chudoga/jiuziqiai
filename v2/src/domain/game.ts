@@ -33,6 +33,7 @@ interface UndoEntry {
 
 export class Game {
   private current: GameSnapshot;
+  private initial: GameSnapshot;
   private positionKeys: string[];
   private moveRecords: MoveRecord[];
   private undoStack: UndoEntry[];
@@ -43,6 +44,7 @@ export class Game {
     if (config.quietLimit !== undefined) this.current.quietLimit = config.quietLimit;
     if (config.timeLimit !== undefined) this.current.timeLimit = config.timeLimit;
     validateSnapshot(this.current);
+    this.initial = cloneSnapshot(this.current);
     this.positionKeys = [positionKey(this.current)];
     this.moveRecords = [];
     this.undoStack = [];
@@ -52,14 +54,17 @@ export class Game {
     snapshot: GameSnapshot,
     positionHistory?: readonly string[],
     records: readonly MoveRecord[] = [],
+    initialSnapshot: GameSnapshot = snapshot,
   ): Game {
     validateSnapshot(snapshot);
+    validateSnapshot(initialSnapshot);
     const game = new Game({
       flyAllowed: snapshot.flyAllowed,
       quietLimit: snapshot.quietLimit,
       timeLimit: snapshot.timeLimit,
     });
     game.current = cloneSnapshot(snapshot);
+    game.initial = cloneSnapshot(initialSnapshot);
     game.positionKeys = positionHistory ? [...positionHistory] : [positionKey(snapshot)];
     if (
       game.positionKeys.length === 0 ||
@@ -78,11 +83,15 @@ export class Game {
 
   static deserialize(text: string): Game {
     const archive = deserializeGame(text);
-    return Game.fromSnapshot(archive.state, archive.positionHistory, archive.records);
+    return Game.fromSnapshot(archive.state, archive.positionHistory, archive.records, archive.initialState);
   }
 
   get snapshot(): GameSnapshot {
     return cloneSnapshot(this.current);
+  }
+
+  get initialSnapshot(): GameSnapshot {
+    return cloneSnapshot(this.initial);
   }
 
   get phase(): GamePhase {
@@ -266,7 +275,7 @@ export class Game {
   }
 
   serialize(): string {
-    return serializeGame(this.current, this.positionKeys, this.moveRecords);
+    return serializeGame(this.current, this.positionKeys, this.moveRecords, this.initial);
   }
 
   notation(): string[] {
