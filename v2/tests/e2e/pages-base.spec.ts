@@ -4,7 +4,7 @@ test('GitHub Pages subpath build keeps routing, manifest and offline scope insid
   test.skip(testInfo.project.name !== 'github-pages-subpath', 'Runs against the dedicated Pages subpath preview only.');
 
   await page.goto('./#/analysis');
-  await expect(page.getByRole('heading', { name: '分析主页' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '棋局分析' })).toBeVisible();
   expect(new globalThis.URL(page.url()).pathname).toBe('/jiuziqiai/v2/');
 
   const manifest = await page.evaluate(async () => {
@@ -31,6 +31,6 @@ test('GitHub Pages subpath build keeps routing, manifest and offline scope insid
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('heading', { name: '分析主页' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '棋局分析' })).toBeVisible();
   await expect(page.locator('canvas[role="grid"]')).toBeVisible();
 });
