@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router';
+import PwaUpdatePrompt from '../pwa/PwaUpdatePrompt.vue';
 
 const navigation = [
   { label: '分析', to: '/analysis' },
@@ -35,5 +36,6 @@ const navigation = [
     <main class="main-content">
       <RouterView />
     </main>
+    <PwaUpdatePrompt />
   </div>
 </template>
