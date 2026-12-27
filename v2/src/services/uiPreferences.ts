@@ -40,6 +40,7 @@ export function useUiPreferences() {
   const preferences = ref<UiPreferences>(readUiPreferences());
   onMounted(() => {
     preferences.value = readUiPreferences();
+    globalThis.document.documentElement.dataset.theme = preferences.value.theme;
   });
   return { preferences };
 }

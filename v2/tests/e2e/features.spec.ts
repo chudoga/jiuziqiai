@@ -73,7 +73,7 @@ test('settings can create and restore an independent 2.1 backup', async ({ page 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出 JSON 备份' }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^jiuziqi-v2-backup-.*\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^jiuziqi-2\.1-backup-.*\.json$/);
   const downloadPath = await download.path();
   if (!downloadPath) throw new Error('Backup download did not produce a local file.');
   await page.setInputFiles('input[type="file"]', downloadPath);
