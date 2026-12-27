@@ -46,6 +46,10 @@ npm run preview
 
 生产构建会执行 bundle budget 检查。Playwright 覆盖桌面 Chromium、iPhone WebKit 与 iPad WebKit 视口；PWA 离线恢复在 Chromium 中测试。这些是自动化浏览器测试，不是实机测试；项目当前已按用户决定豁免真机验收。
 
+## 最终验收
+
+发布依赖顺序、数据安全边界和正式切换条件见 [2.0 最终验收与发布清单](docs/2.0-final-acceptance-checklist.md)。
+
 ## GitHub Pages
 
 正式部署时设置 `GITHUB_PAGES=true`，Vite base path 为 `/jiuziqiai/v2/`。本阶段不会部署或切换正式首页；正式入口切换需在所有迁移阶段验收后单独批准。
