@@ -11,7 +11,7 @@ import { useUiPreferences } from '../../services/uiPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
 
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
-  useGameBoardInteraction();
+  useGameBoardInteraction('play');
 const play = usePlayStore();
 const workspace = useWorkspaceStore();
 const { difficulty, mode, aiMask } = storeToRefs(play);
@@ -29,7 +29,7 @@ const aiLevel = computed(() =>
   difficulty.value === 'beginner' ? 0 : difficulty.value === 'novice' ? 1 : difficulty.value === 'intermediate' ? 2 : difficulty.value === 'advanced' ? 3 : 4,
 );
 const { isThinking: playIsThinking, error: playEngineError, retry: retryPlayEngine } =
-  useAutoEngineTurn(shouldPlayAiMove, aiLevel);
+  useAutoEngineTurn(shouldPlayAiMove, aiLevel, 'play');
 const turnLabel = computed(() => (snapshot.value.turn === 1 ? '红方行棋' : '黑方行棋'));
 const moveRecords = computed(() => Game.deserialize(game.serialize()).records);
 const moveRows = computed(() => Array.from({ length: Math.ceil(moveRecords.value.length / 2) }, (_, index) => ({
