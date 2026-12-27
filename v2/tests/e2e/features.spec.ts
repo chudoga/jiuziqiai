@@ -75,3 +75,20 @@ test('settings can create and restore an independent 2.0 backup', async ({ page 
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^jiuziqi-v2-backup-.*\.json$/);
 });
+
+
+test('replay starts from a saved custom FEN position', async ({ page }) => {
+  await page.goto('/#/editor');
+  const customFen = 'r.......b..............._8_8_1_0_1_0_0';
+  await page.getByLabel('FEN').fill(customFen);
+  await page.getByRole('button', { name: '载入 FEN' }).click();
+  await expect(page.getByRole('status')).toContainText('FEN 局面已载入');
+  await page.getByLabel('局面名称').fill('自定义起始棋谱');
+  await page.getByRole('button', { name: '保存摆局' }).click();
+  await expect(page.getByRole('status')).toContainText('摆局已保存');
+  await page.goto('/#/replay/demo');
+  await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
+  await expect(page.getByLabel('已保存对局')).toContainText('自定义起始棋谱');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('canvas[role="grid"]')).toBeVisible();
+});
