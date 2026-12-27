@@ -10,6 +10,7 @@ import { useEngineRuntimeStore } from '../../stores/engineRuntimeStore';
 import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
 import type { AnalysisLine } from '../../engine/search';
 import type { TaskHandle } from '../../engine/client';
+import { useUiPreferences } from '../../services/uiPreferences';
 
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
   useGameBoardInteraction();
@@ -28,6 +29,8 @@ const {
   lines,
 } = storeToRefs(analysis);
 const { boardFlipped } = storeToRefs(workspace);
+const { preferences } = useUiPreferences();
+const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
 const { status: engineStatus } = storeToRefs(runtime);
 const { revision } = storeToRefs(game);
 
@@ -168,10 +171,10 @@ function formatScore(score: number): string {
           :selected-point="selectedPoint"
           :legal-moves="legalMoves"
           :legal-removals="legalRemovals"
-          :threat-points="threatPoints"
+          :threat-points="visibleThreatPoints"
           :arrows="arrows"
           :disabled="phase === 'finished' || shouldHomeMove"
-          show-coordinates
+          :show-coordinates="preferences.coordinates"
           @point-click="handlePointClick"
         />
         <div class="board-status" aria-live="polite">
