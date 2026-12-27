@@ -5,7 +5,7 @@ test('GitHub Pages subpath build keeps routing, manifest and offline scope insid
 
   await page.goto('./#/analysis');
   await expect(page.getByRole('heading', { name: '分析主页' })).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe('/jiuziqiai/v2/');
+  expect(new globalThis.URL(page.url()).pathname).toBe('/jiuziqiai/v2/');
 
   const manifest = await page.evaluate(async () => {
     const link = globalThis.document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
@@ -27,7 +27,7 @@ test('GitHub Pages subpath build keeps routing, manifest and offline scope insid
   await page.reload();
   await page.waitForFunction(() => Boolean(globalThis.navigator.serviceWorker.controller));
   const scope = await page.evaluate(async () => (await globalThis.navigator.serviceWorker.ready).scope);
-  expect(new URL(scope).pathname).toBe('/jiuziqiai/v2/');
+  expect(new globalThis.URL(scope).pathname).toBe('/jiuziqiai/v2/');
 
   await context.setOffline(true);
   await page.reload();
