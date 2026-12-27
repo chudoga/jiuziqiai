@@ -37,10 +37,15 @@
 - Playwright 桌面 Chromium、iPhone WebKit 视口、iPad WebKit 视口及 Pages 子目录回归。
 - PWA Manifest、Service Worker scope、离线恢复和主页/对弈状态隔离回归。
 
-阶段 0—10 的独立验收结果见 [2.0 最终自动化验收记录](./v2/docs/final-automated-acceptance.md) 和 [Pages 子目录验证记录](./v2/docs/phase10-pages-release-verification.md)。自动化 WebKit 视口不是实体 iPhone 或 iPad 测试；真实设备验收已按要求豁免。
+阶段 0—10 的独立验收结果见 [2.0 最终自动化验收记录](./v2/docs/2.0/final-automated-acceptance.md) 和 [Pages 子目录验证记录](./v2/docs/2.0/phase10-pages-release-verification.md)。自动化 WebKit 视口不是实体 iPhone 或 iPad 测试；真实设备验收已按要求豁免。
 
 ## 开发与验证
 
 - 1.17：仓库根目录，运行根目录 `npm test` 和 `npm run test:e2e`。
 - 2.1：进入 `v2/`，执行 `npm install`、`npm run check`、`npm run build`、`npm run build:pages` 和 `npm run test:e2e`。
 - GitHub Pages 只在默认分支的 1.17 与 2.1 自动化测试全部通过后部署。
+
+
+## 文档
+
+- [2.0—2.2 文档总索引](./v2/docs/README.md)

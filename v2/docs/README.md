@@ -18,7 +18,10 @@
 - 阶段 8：PWA 与性能 — [phase8-pwa-performance.md](./2.0/phase8-pwa-performance.md)
 - 阶段 9：业务整合 — [phase9-release-integration.md](./2.0/phase9-release-integration.md)
 - 阶段 10：Pages 子目录验证 — [phase10-pages-release-verification.md](./2.0/phase10-pages-release-verification.md)
-- 阶段 11：生产发布集成记录 — [phase11-production-cutover.md](./2.0/phase11-production-cutover.md)
+- 阶段 11：生产发布集成记录 — [phase11-production-cutover.md](./2.0/phase11-production-cutover.md)- [2.0 全量技术架构迁移提案](./2.0/jiuziqi-1.17-to-2.0-architecture-migration-proposal.md)
+- [2.0 阶段 0：源码审计与迁移基线](./2.0/2.0-phase0-audit-baseline.md)
+- [2.0 阶段 0：模块依赖、存储与验收补充审计](./2.0/2.0-phase0-module-storage-dependency-audit.md)
+- [2.0 阶段 0：状态、存储与引擎专项审计](./2.0/2.0-phase0-state-storage-engine-audit.md)
 
 ## 2.1：界面重构与技术架构
 
@@ -36,6 +39,12 @@
 - [1.17 完整功能、界面布局与交互基准](./2.2/1.17-product-ui-interaction-baseline.md)
 - [2.2 开发 AI 总控提示词](./2.2/2.2-development-ai-prompt.md)
 - [2.2 完整开发说明与实施记录](./2.2/2.2-development-guide.md)
+
+## 历史版本归档
+
+- [1.10 页面分析与 1.11 完整优化方案提案](./archive/1.x/jiuziqi-1.10-analysis-and-1.11-proposal.md)
+
+该文档仅作为 1.x 历史分析与规划记录保存，不作为 2.x 当前产品或技术规范。
 
 ## 维护规则
 
