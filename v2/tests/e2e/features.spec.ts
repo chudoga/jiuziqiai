@@ -18,7 +18,7 @@ test('editor validates piece inventory and saves a 2.0 setup', async ({ page }) 
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await page.getByLabel('局面名称').fill('E2E 自定义局面');
   await page.getByRole('button', { name: '保存摆局' }).click();
-  await expect(page.getByRole('status')).toContainText('摆局已保存');
+  await expect(page.locator('.challenge-message')).toContainText('摆局已保存');
 });
 
 test('research workspace persists and reloads a branch', async ({ page }) => {
@@ -27,7 +27,7 @@ test('research workspace persists and reloads a branch', async ({ page }) => {
   await page.getByRole('button', { name: '保存当前局面为分支' }).click();
   await expect(page.getByText('测试分支', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '载入' }).click();
-  await expect(page.getByRole('status')).toContainText('已载入分支');
+  await expect(page.locator('p[role="status"]')).toContainText('已载入分支');
 });
 
 test('settings persist independent theme and audio preferences', async ({ page }) => {
@@ -56,7 +56,7 @@ test('normal play can save a match and open its replay', async ({ page }) => {
   await page.goto('/#/play');
   await page.getByLabel('棋局名称').fill('保存的正式对局');
   await page.getByRole('button', { name: '保存棋局' }).click();
-  await expect(page.getByRole('status')).toContainText('棋局已保存');
+  await expect(page.locator('span[role="status"]')).toContainText('棋局已保存');
   await page.getByRole('button', { name: '查看棋谱' }).click();
   await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
   await expect(page.getByLabel('已保存对局')).toContainText('保存的正式对局');
@@ -65,11 +65,11 @@ test('normal play can save a match and open its replay', async ({ page }) => {
 test('settings can create and restore an independent 2.0 backup', async ({ page }) => {
   await page.goto('/#/settings');
   await page.getByRole('button', { name: '创建内部备份' }).click();
-  await expect(page.getByRole('status')).toContainText('内部备份已创建');
+  await expect(page.locator('p[role="status"]')).toContainText('内部备份已创建');
   await expect(page.getByText('九子棋 AI 2.0 备份')).toBeVisible();
   page.on('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '恢复' }).click();
-  await expect(page.getByRole('status')).toContainText('备份已恢复');
+  await expect(page.locator('p[role="status"]')).toContainText('备份已恢复');
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出 JSON 备份' }).click();
   const download = await downloadPromise;
@@ -77,7 +77,7 @@ test('settings can create and restore an independent 2.0 backup', async ({ page 
   const downloadPath = await download.path();
   if (!downloadPath) throw new Error('Backup download did not produce a local file.');
   await page.setInputFiles('input[type="file"]', downloadPath);
-  await expect(page.getByRole('status')).toContainText('备份文件已导入并恢复');
+  await expect(page.locator('p[role="status"]')).toContainText('备份文件已导入并恢复');
 });
 
 
@@ -86,7 +86,7 @@ test('replay starts from a saved custom FEN position', async ({ page }) => {
   const customFen = 'r.......b..............._8_8_1_0_1_0_0';
   await page.getByLabel('FEN').fill(customFen);
   await page.getByRole('button', { name: '载入 FEN' }).click();
-  await expect(page.getByRole('status')).toContainText('FEN 局面已载入');
+  await expect(page.getByText('FEN 局面已载入', { exact: false })).toBeVisible();
   await page.getByLabel('局面名称').fill('自定义起始棋谱');
   await page.getByRole('button', { name: '保存摆局' }).click();
   await expect(page.getByRole('status')).toContainText('摆局已保存');
