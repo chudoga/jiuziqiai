@@ -289,7 +289,7 @@ function formatScore(score: number): string {
     <nav class="mobile-panel-tabs" aria-label="分析工作区面板">
       <button type="button" :aria-pressed="activePanel === 'board'" @click="activePanel = 'board'">棋盘</button>
       <button type="button" :aria-pressed="activePanel === 'moves'" @click="activePanel = 'moves'">棋谱</button>
-      <button type="button" :aria-pressed="activePanel === 'engine'" @click="activePanel = 'engine'">局势/引擎</button>
+      <button type="button" :aria-pressed="activePanel === 'engine'" @click="activePanel = 'engine'">引擎</button>
     </nav>
 
     <div class="analysis-layout" :data-panel="activePanel">
