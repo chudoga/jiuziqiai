@@ -46,6 +46,17 @@ describe('Game aggregate', () => {
     expect(game.serialize()).not.toBe(before);
   });
 
+  it('does not allow movement while the current player still has reserves to place', () => {
+    const board = Array(24).fill('.');
+    board[0] = 'r';
+    board[8] = 'b';
+    const game = Game.fromFEN(board.join('') + '_8_8_1_0_1_0_0');
+
+    expect(game.canMove(0, 1)).toBe(false);
+    expect(game.move(0, 1)).toBe(false);
+    expect(game.place(1)).toBe(true);
+  });
+
   it('allows flying to any empty point when exactly three pieces remain', () => {
     const board = Array(24).fill('.');
     for (const point of [0, 2, 4]) board[point] = 'r';
