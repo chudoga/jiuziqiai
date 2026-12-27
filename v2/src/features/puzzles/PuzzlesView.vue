@@ -10,6 +10,7 @@ import { usePuzzleStore } from '../../stores/puzzleStore';
 import { useStorageDatabase } from '../../storage/injection';
 import { SettingsRepository } from '../../storage/repositories';
 import { PUZZLE_CATALOG, type PuzzleDefinition } from './catalog';
+import { useUiPreferences } from '../../services/uiPreferences';
 
 interface PuzzleProgress {
   solved: string[];
@@ -19,6 +20,7 @@ interface PuzzleProgress {
 }
 
 const settings = new SettingsRepository(useStorageDatabase());
+const { preferences } = useUiPreferences();
 const puzzleStore = usePuzzleStore();
 const { status, attempts, hintsUsed } = storeToRefs(puzzleStore);
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
@@ -168,7 +170,8 @@ void loadProgress();
     <section v-if="selectedPuzzle" class="active-challenge">
       <div class="card-heading"><h2>{{ selectedPuzzle.title }} · 挑战中</h2><span>{{ status }}</span></div>
       <BoardCanvas :snapshot="snapshot" :selected-point="selectedPoint" :legal-moves="legalMoves"
-        :legal-removals="legalRemovals" :threat-points="threatPoints"
+        :legal-removals="legalRemovals" :threat-points="preferences.threatWarning ? threatPoints : []"
+        :show-coordinates="preferences.coordinates"
         :arrows="hintVisible && solution ? [{ from: solution.from, to: solution.to }] : []"
         :disabled="status !== 'solving'" @point-click="handlePointClick" />
       <p class="challenge-message" role="status">{{ message }}</p>
