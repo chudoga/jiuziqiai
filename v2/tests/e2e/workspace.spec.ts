@@ -20,3 +20,16 @@ test('play settings do not change home engine preference', async ({ page }) => {
   await expect(page.getByRole('button', { name: '引擎执红' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('home-ai-mask')).toHaveText('当前偏好：1');
 });
+
+test('bundled module worker boots and returns a legal opening action', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const result = await page.evaluate(async () => {
+    const run = (window as Window & { __runEngineSmoke?: () => Promise<unknown> }).__runEngineSmoke;
+    if (!run) throw new Error('E2E engine smoke hook is not installed');
+    return run();
+  });
+
+  expect(result).toMatchObject({ from: -1, depth: 0 });
+  expect((result as { to: number }).to).toBeGreaterThanOrEqual(0);
+  expect((result as { to: number }).to).toBeLessThan(24);
+});
