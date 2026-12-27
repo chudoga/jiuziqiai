@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - 'v2/**'
-      - '.github/workflows/v2-foundation.yml'
   push:
     branches:
       - 'feat/2.0-phase1-foundation'
