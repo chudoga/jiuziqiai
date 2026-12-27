@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import BoardCanvas from '../../board/BoardCanvas.vue';
+import { Game } from '../../domain/game';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
 import { usePlayStore } from '../../stores/playStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
@@ -25,11 +26,24 @@ const shouldPlayAiMove = computed(
     Boolean(aiMask.value & (snapshot.value.turn === 1 ? 1 : 2)),
 );
 const aiLevel = computed(() =>
-  difficulty.value === 'beginner' ? 0 : difficulty.value === 'intermediate' ? 2 : 4,
+  difficulty.value === 'beginner' ? 0 : difficulty.value === 'novice' ? 1 : difficulty.value === 'intermediate' ? 2 : difficulty.value === 'advanced' ? 3 : 4,
 );
 const { isThinking: playIsThinking, error: playEngineError, retry: retryPlayEngine } =
   useAutoEngineTurn(shouldPlayAiMove, aiLevel);
 const turnLabel = computed(() => (snapshot.value.turn === 1 ? '红方行棋' : '黑方行棋'));
+const moveRecords = computed(() => Game.deserialize(game.serialize()).records);
+const moveRows = computed(() => Array.from({ length: Math.ceil(moveRecords.value.length / 2) }, (_, index) => ({
+  number: index + 1,
+  red: moveRecords.value[index * 2],
+  black: moveRecords.value[index * 2 + 1] ?? null,
+})));
+const resultLabel = computed(() => {
+  const result = game.result;
+  if (!result) return '';
+  if (result.type === 'draw') return '双方和棋';
+  return result.winner === 1 ? '红方获胜' : '黑方获胜';
+});
+const actionMessage = ref('');
 const redPieces = computed(() => snapshot.value.board.filter((cell) => cell === 1).length);
 const blackPieces = computed(() => snapshot.value.board.filter((cell) => cell === 2).length);
 const phaseLabel = computed(() => {
@@ -52,7 +66,30 @@ function updateMode(event: Event): void {
 }
 
 function updateDifficulty(event: Event): void {
-  play.setDifficulty((event.target as HTMLSelectElement).value as 'beginner' | 'intermediate' | 'master');
+  play.setDifficulty((event.target as HTMLSelectElement).value as 'beginner' | 'novice' | 'intermediate' | 'advanced' | 'master');
+}
+
+function continueGame(): void {
+  actionMessage.value = game.steps > 0
+    ? '已继续当前未结束对局。'
+    : '当前没有可继续的旧对局，已准备好开始新局。';
+}
+
+function undoMove(): void {
+  if (!game.undo()) actionMessage.value = '当前没有可悔棋的着法。';
+  else actionMessage.value = '已悔棋一步。';
+}
+
+function resignGame(): void {
+  if (game.isOver || !globalThis.confirm('确定认输并结束当前对局吗？')) return;
+  if (game.resign()) actionMessage.value = '本局已认输。';
+}
+
+function formatMove(record: (typeof moveRecords.value)[number] | null | undefined): string {
+  if (!record) return '—';
+  return record.kind === 'place'
+    ? '落子 ' + (record.to + 1)
+    : (Number(record.from) + 1) + ' → ' + (record.to + 1);
 }
 
 function updateAiMask(event: Event): void {
@@ -65,13 +102,31 @@ function updateAiMask(event: Event): void {
     <div class="page-heading">
       <div>
         <p class="eyebrow">WORKSPACE / PLAY</p>
-        <h1>对弈</h1>
-        <p class="muted">对弈会话拥有独立设置，不会改写分析主页的引擎执红/执黑偏好。</p>
+        <h1>人机对弈</h1>
+        <p class="muted">选择难度与执棋方，开始九子棋对局。</p>
       </div>
       <span class="state-chip">{{ turnLabel }} · {{ phaseLabel }}</span>
     </div>
 
+    <div class="feature-toolbar play-toolbar" aria-label="对弈操作">
+      <button type="button" @click="startNewGame">新局</button>
+      <button type="button" @click="continueGame">继续上一局</button>
+      <button type="button" :disabled="!game.canUndo" @click="undoMove">悔棋</button>
+      <button type="button" :disabled="game.isOver || game.steps === 0" @click="resignGame">认输</button>
+      <span role="status">{{ actionMessage }}</span>
+    </div>
     <div class="play-layout">
+      <aside class="move-panel play-move-panel" aria-label="对局棋谱">
+        <div class="move-panel-head"><h2>对局棋谱</h2><span class="move-count">{{ moveRecords.length }} 步</span></div>
+        <div class="move-list">
+          <div v-for="row in moveRows" :key="row.number" class="move-row">
+            <span class="move-number">{{ row.number }}</span>
+            <span class="move-cell">{{ formatMove(row.red) }}</span>
+            <span class="move-cell">{{ formatMove(row.black) }}</span>
+          </div>
+          <p v-if="moveRows.length === 0" class="move-empty">开始对局后，着法会显示在这里。</p>
+        </div>
+      </aside>
       <section class="board-region" aria-label="对弈棋盘">
         <div class="analysis-toolbar">
           <button type="button" @click="startNewGame">新局</button>
@@ -97,6 +152,7 @@ function updateAiMask(event: Event): void {
           <span>{{ phaseLabel }}</span>
           <span>红 {{ redPieces }} / 黑 {{ blackPieces }}</span>
           <span v-if="playIsThinking">引擎思考中…</span>
+          <strong v-if="resultLabel" class="game-result">{{ resultLabel }}</strong>
         </div>
       </section>
 
@@ -112,8 +168,10 @@ function updateAiMask(event: Event): void {
         <label>
           难度
           <select :value="difficulty" @change="updateDifficulty">
-            <option value="beginner">入门</option>
-            <option value="intermediate">高手</option>
+            <option value="beginner">菜鸟</option>
+            <option value="novice">初级</option>
+            <option value="intermediate">中级</option>
+            <option value="advanced">高手</option>
             <option value="master">大师</option>
           </select>
         </label>
@@ -129,6 +187,7 @@ function updateAiMask(event: Event): void {
         <p v-if="playIsThinking" class="muted" aria-live="polite">引擎思考中…</p>
         <p v-if="playEngineError" class="error-text">{{ playEngineError }}</p>
         <button v-if="playEngineError" type="button" @click="retryPlayEngine()">重试引擎</button>
+        <p class="muted">当前难度：{{ difficulty === 'beginner' ? '菜鸟' : difficulty === 'novice' ? '初级' : difficulty === 'intermediate' ? '中级' : difficulty === 'advanced' ? '高手' : '大师' }}</p>
         <p class="muted">当前设置只影响对弈会话，不会改写主页引擎偏好。</p>
       </aside>
     </div>
