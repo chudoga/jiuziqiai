@@ -519,3 +519,5 @@ body.workspace-resizing,body.workspace-resizing *{cursor:col-resize!important;us
 .puzzle-card>.puzzle-favorite[aria-pressed="true"]{color:#B7791F;border-color:#B7791F;background:rgba(183,121,31,.1)}
 .puzzle-empty{padding:28px;text-align:center;color:var(--muted)}
 @media(max-width:600px){#puzzleFilters{padding:5px 8px;gap:4px}#puzzleFilters button{padding:4px 9px;font-size:11px}.puzzle-page-head{gap:6px;padding:0 7px}.puzzle-page-head strong{font-size:13px;flex:1}.puzzle-page-head #puzzleProgress{font-size:10px}}
+
+#leftNav a.nav-button{color:var(--text);text-decoration:none;cursor:pointer}#leftNav a.nav-button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
