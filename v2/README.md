@@ -8,7 +8,7 @@
 
 2.1 保留 2.0 的 Vue 3、TypeScript、引擎 Worker、Pinia 状态管理和独立存储，在此基础上重做应用外壳、工作区布局和移动端操作。桌面采用左侧常驻导航与“棋谱—棋盘—引擎”三栏；手机使用底部导航和棋盘／棋谱／引擎切换栏。界面默认采用 1.17 的暖色棋盘工作区风格，并吸收参考镜像中候选着法与移动端面板组织方式。
 
-详细设计取舍与交互约定见 [2.1 界面与交互设计记录](./docs/2.1-ui-interaction-design.md)。
+详细设计取舍与交互约定见 [2.1 界面与交互设计记录](./docs/2.1/2.1-ui-interaction-design.md)。
 
 ## 继承的 2.0 技术能力（阶段 0—10 已完成自动化验收）
 
@@ -53,7 +53,7 @@ npm run test:e2e
 npm run preview
 ```
 
-生产构建会执行 bundle budget 检查。build:pages 会以 `/jiuziqiai/v2/` 为 base path 构建，并在模拟子目录中验证资源路径、Manifest、Service Worker scope 和离线恢复。Playwright 覆盖桌面 Chromium、iPhone WebKit、iPad WebKit 视口及 GitHub Pages 子目录。以上均为自动化浏览器测试，不是实机测试；真实设备验收已按用户决定豁免。详细结果见 [最终自动化验收记录](./docs/final-automated-acceptance.md) 和 [阶段 10 记录](./docs/phase10-pages-release-verification.md)。
+生产构建会执行 bundle budget 检查。build:pages 会以 `/jiuziqiai/v2/` 为 base path 构建，并在模拟子目录中验证资源路径、Manifest、Service Worker scope 和离线恢复。Playwright 覆盖桌面 Chromium、iPhone WebKit、iPad WebKit 视口及 GitHub Pages 子目录。以上均为自动化浏览器测试，不是实机测试；真实设备验收已按用户决定豁免。详细结果见 [最终自动化验收记录](./docs/2.0/final-automated-acceptance.md) 和 [阶段 10 记录](./docs/2.0/phase10-pages-release-verification.md)。
 
 ## Pages 发布
 
