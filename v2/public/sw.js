@@ -1,6 +1,6 @@
 /* Jiuziqi AI 2.0 service worker. Cache names are versioned with the app shell. */
 const CACHE_PREFIX = 'jiuziqi-v2-';
-const CACHE_VERSION = '2.0.0-alpha.0';
+const CACHE_VERSION = '2.1.0';
 const SHELL_CACHE = CACHE_PREFIX + 'shell-' + CACHE_VERSION;
 const RUNTIME_CACHE = CACHE_PREFIX + 'runtime-' + CACHE_VERSION;
 const SCOPE_ROOT = new globalThis.URL('./', globalThis.registration.scope).toString();
