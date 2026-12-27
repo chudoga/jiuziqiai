@@ -39,6 +39,14 @@ const phaseLabel = computed(() => {
   return '本局结束';
 });
 
+function startNewGame(): void {
+  if (game.steps > 0 && !game.isOver &&
+      !window.confirm('当前对局尚未结束。开始新局将清除当前未保存的棋局，已保存的棋谱不会受影响。确定继续吗？')) {
+    return;
+  }
+  game.newGame();
+}
+
 function updateMode(event: Event): void {
   play.setMode((event.target as HTMLSelectElement).value as 'ai' | 'local-two-player');
 }
@@ -66,7 +74,7 @@ function updateAiMask(event: Event): void {
     <div class="play-layout">
       <section class="board-region" aria-label="对弈棋盘">
         <div class="analysis-toolbar">
-          <button type="button" @click="game.newGame()">新局</button>
+          <button type="button" @click="startNewGame">新局</button>
           <button type="button" @click="workspace.flipBoard()">翻转棋盘</button>
           <label>棋局名称 <input v-model="saveName" maxlength="60" /></label>
           <button type="button" :disabled="saving" @click="saveCurrentGame(game.serialize())">保存棋局</button>
