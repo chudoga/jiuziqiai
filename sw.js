@@ -1,5 +1,5 @@
-// Bump this revision whenever a precached application asset changes.
-const CACHE = 'jiuziqi-pwa-1.17.0-home-mask-isolation';
+// Bump this revision whenever a precached application asset or entry route changes.
+const CACHE = 'jiuziqi-pwa-2.0-primary-entry';
 
 const SHELL = [
   './',
@@ -57,7 +57,23 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const v2Path = new URL('./v2/', self.registration.scope).pathname;
+
+    // The 2.0 app has a more specific Service Worker scope. When only the
+    // legacy root worker is active, never fall back to the redirecting root
+    // index for a /v2/ navigation, which would create an offline redirect loop.
+    if (path.startsWith(v2Path)) {
+      event.respondWith(
+        fetch(request).catch(() => new Response(
+          '九子棋 AI 2.0 首次加载需要联网；完成一次在线加载后，2.0 Service Worker 会负责该目录的离线缓存。',
+          { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
+        ))
+      );
+      return;
+    }
+
     const fallback = path.endsWith('/analysis.html') ? './analysis.html'
       : path.endsWith('/puzzles.html') ? './puzzles.html'
       : path.endsWith('/editor.html') ? './editor.html'
