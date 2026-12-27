@@ -14,7 +14,7 @@ interface PlayState {
 export const usePlayStore = defineStore('play', {
   state: (): PlayState => ({
     // This is a play-session setting, not the home-page preference.
-    aiMask: 0,
+    aiMask: 2,
     difficulty: 'master',
     mode: 'ai',
     humanColor: 'red',
