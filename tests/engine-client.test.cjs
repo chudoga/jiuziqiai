@@ -227,5 +227,5 @@ test('equal-priority queued tasks preserve FIFO order and stale duplicate replie
   worker.onmessage({ data: { id: lastMessage.id, generation: lastMessage.generation, result: 'duplicate' } });
   worker.onmessage({ data: { id: lastMessage.id + 100, generation: lastMessage.generation - 1, result: 'stale' } });
   assert.deepEqual(results, ['ai', 'eval', 'eval']);
-  assert.deepEqual(worker.messages.map(x => x.job.type), ['review', 'eval', 'eval']);
+  assert.deepEqual(worker.messages.map(x => x.job.type), ['ai', 'eval', 'eval']);
 });
