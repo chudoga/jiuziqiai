@@ -136,51 +136,73 @@ void loadProgress();
       <div>
         <p class="eyebrow">WORKSPACE / PUZZLES</p>
         <h1>残局题库</h1>
-        <p class="muted">30 道残局挑战，按初/中/高级筛选；完成情况、错误次数、提示次数和收藏状态保存在 2.0 独立数据库。</p>
+        <p class="muted">选择题目，在棋盘上完成挑战；进度、收藏、错误与提示记录会自动保存。</p>
       </div>
       <span class="state-chip">{{ solvedCount }} / {{ PUZZLE_CATALOG.length }} 已完成</span>
     </div>
-    <div class="feature-toolbar">
-      <label>筛选
-        <select v-model="filter">
-          <option value="all">全部</option>
-          <option value="unsolved">未完成</option>
-          <option value="solved">已完成</option>
-          <option value="favorites">收藏</option>
-        </select>
-      </label>
-      <button type="button" @click="startPuzzle(PUZZLE_CATALOG[Math.floor(Math.random() * PUZZLE_CATALOG.length)]!)">随机一题</button>
-    </div>
-    <p v-if="loading" class="muted">正在读取练习进度…</p>
-    <div class="puzzle-grid">
-      <article v-for="puzzle in visiblePuzzles" :key="puzzle.id" class="feature-card">
-        <div class="card-heading">
-          <strong>{{ puzzle.title }}</strong>
-          <span>{{ puzzle.level === 'beginner' ? '初级' : puzzle.level === 'intermediate' ? '中级' : '高级' }}</span>
-        </div>
-        <p class="muted">{{ puzzle.movesToWin }} 步内取胜 · 错误 {{ progress.wrong[puzzle.id] ?? 0 }} 次 · 提示 {{ progress.hints[puzzle.id] ?? 0 }} 次</p>
-        <div class="card-actions">
-          <button type="button" @click="startPuzzle(puzzle)">开始挑战</button>
-          <button type="button" :aria-pressed="progress.favorites.includes(puzzle.id)" @click="toggleFavorite(puzzle.id)">
-            {{ progress.favorites.includes(puzzle.id) ? '★ 已收藏' : '☆ 收藏' }}
+    <div class="puzzle-workspace">
+      <aside class="feature-card puzzle-list-panel">
+        <div class="card-heading"><h2>题目列表</h2><span>{{ visiblePuzzles.length }} 题</span></div>
+        <div class="puzzle-list" aria-label="残局题目列表">
+          <button v-for="(puzzle, index) in visiblePuzzles" :key="puzzle.id" type="button"
+            :data-puzzle-id="puzzle.id" :aria-pressed="selectedId === puzzle.id"
+            @click="startPuzzle(puzzle)">
+            <span>{{ index + 1 }}. {{ puzzle.title }}</span>
+            <small>{{ progress.solved.includes(puzzle.id) ? '已完成' : puzzle.level === 'beginner' ? '初级' : puzzle.level === 'intermediate' ? '中级' : '高级' }}</small>
           </button>
+          <p v-if="!loading && visiblePuzzles.length === 0" class="muted">当前筛选没有题目。</p>
         </div>
-      </article>
+      </aside>
+      <section class="feature-card puzzle-board-panel">
+        <div class="card-heading">
+          <h2>{{ selectedPuzzle ? selectedPuzzle.title + ' · 挑战中' : '挑战棋盘' }}</h2>
+          <span v-if="selectedPuzzle">{{ status === 'solving' ? '进行中' : status }}</span>
+        </div>
+        <template v-if="selectedPuzzle">
+          <BoardCanvas :snapshot="snapshot" :selected-point="selectedPoint" :legal-moves="legalMoves"
+            :legal-removals="legalRemovals" :threat-points="preferences.threatWarning ? threatPoints : []"
+            :show-coordinates="preferences.coordinates"
+            :arrows="hintVisible && solution ? [{ from: solution.from, to: solution.to }] : []"
+            :disabled="status !== 'solving'" @point-click="handlePointClick" />
+          <p class="challenge-message" role="status">{{ message }}</p>
+        </template>
+        <div v-else class="puzzle-empty-state">
+          <strong>先从左侧选择一道残局题</strong>
+          <p class="muted">棋盘将在这里显示。你可以按难度筛选，也可以随机开始一题。</p>
+        </div>
+      </section>
+      <aside class="settings-card puzzle-detail-panel">
+        <h2>题目详情</h2>
+        <label>筛选题目
+          <select v-model="filter" aria-label="筛选">
+            <option value="all">全部题目</option>
+            <option value="unsolved">未完成</option>
+            <option value="solved">已完成</option>
+            <option value="favorites">我的收藏</option>
+          </select>
+        </label>
+        <template v-if="selectedPuzzle">
+          <p><strong>{{ selectedPuzzle.title }}</strong></p>
+          <p class="muted">{{ selectedPuzzle.level === 'beginner' ? '初级' : selectedPuzzle.level === 'intermediate' ? '中级' : '高级' }} · {{ selectedPuzzle.movesToWin }} 步内取胜</p>
+          <p class="muted">错误 {{ progress.wrong[selectedPuzzle.id] ?? 0 }} 次 · 提示 {{ progress.hints[selectedPuzzle.id] ?? 0 }} 次</p>
+          <div class="card-actions puzzle-detail-actions">
+            <button type="button" class="primary" @click="retryPuzzle">重新挑战</button>
+            <button type="button" @click="useHint" :disabled="status !== 'solving'">查看提示</button>
+            <button type="button" :aria-pressed="progress.favorites.includes(selectedPuzzle.id)"
+              @click="toggleFavorite(selectedPuzzle.id)">
+              {{ progress.favorites.includes(selectedPuzzle.id) ? '★ 已收藏' : '☆ 收藏题目' }}
+            </button>
+            <button type="button" @click="startPuzzle(PUZZLE_CATALOG[Math.floor(Math.random() * PUZZLE_CATALOG.length)]!)">随机一题</button>
+          </div>
+          <p class="muted">本次尝试 {{ attempts }} 次 · 已用提示 {{ hintsUsed }} 次</p>
+        </template>
+        <template v-else>
+          <p class="muted">从左侧题目列表选择一道题，查看难度、目标和挑战记录。</p>
+          <button type="button" @click="startPuzzle(PUZZLE_CATALOG[Math.floor(Math.random() * PUZZLE_CATALOG.length)]!)">随机开始</button>
+        </template>
+        <p v-if="loading" class="muted">正在读取练习进度…</p>
+        <p class="muted">{{ solvedCount }} 道已完成，共 {{ PUZZLE_CATALOG.length }} 道题。</p>
+      </aside>
     </div>
-    <section v-if="selectedPuzzle" class="active-challenge">
-      <div class="card-heading"><h2>{{ selectedPuzzle.title }} · 挑战中</h2><span>{{ status }}</span></div>
-      <BoardCanvas :snapshot="snapshot" :selected-point="selectedPoint" :legal-moves="legalMoves"
-        :legal-removals="legalRemovals" :threat-points="preferences.threatWarning ? threatPoints : []"
-        :show-coordinates="preferences.coordinates"
-        :arrows="hintVisible && solution ? [{ from: solution.from, to: solution.to }] : []"
-        :disabled="status !== 'solving'" @point-click="handlePointClick" />
-      <p class="challenge-message" role="status">{{ message }}</p>
-      <div class="card-actions">
-        <button type="button" @click="useHint" :disabled="status !== 'solving'">提示</button>
-        <button type="button" @click="retryPuzzle">重试</button>
-        <span>本次尝试 {{ attempts }} · 已用提示 {{ hintsUsed }}</span>
-      </div>
-    </section>
-    <p v-else-if="!loading && visiblePuzzles.length === 0" class="muted">当前筛选没有题目。</p>
   </section>
 </template>
