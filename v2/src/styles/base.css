@@ -601,3 +601,38 @@ h3 { font-size: .95rem; }
   .puzzle-list { max-height: 32vh; }
   .puzzle-board-panel .board-canvas-wrap { max-width: min(100%, 66vh); }
 }
+
+
+/* Replay workspace with a navigable move history */
+.replay-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+  max-width: 1280px;
+  align-items: start;
+}
+.replay-board-panel { display: grid; min-width: 0; gap: .75rem; }
+.replay-board-panel .board-canvas-wrap { width: 100%; max-width: min(100%, 760px); justify-self: center; }
+.replay-controls { justify-content: center; }
+.replay-move-panel { display: grid; gap: .55rem; min-width: 0; }
+.replay-start-row, .replay-move-list button {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .65rem;
+  text-align: left;
+}
+.replay-move-list {
+  display: grid;
+  gap: .3rem;
+  max-height: min(66vh, 680px);
+  overflow: auto;
+  padding-right: .15rem;
+}
+.replay-move-list button strong { flex: 1; font-size: .82rem; font-weight: 600; }
+.replay-move-list button span, .replay-move-list button small { color: var(--muted); font-size: .72rem; }
+@media (max-width: 760px) {
+  .replay-layout { grid-template-columns: minmax(0, 1fr); }
+  .replay-move-list { max-height: 30vh; }
+  .replay-controls { flex-wrap: wrap; }
+}
