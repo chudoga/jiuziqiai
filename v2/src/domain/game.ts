@@ -185,7 +185,7 @@ export class Game {
     this.current.board[to] = player;
     this.current.inHand[player] -= 1;
     this.moveRecords.push({ player, kind: 'place', from: null, to, remove: null });
-    this.afterPut(to, false);
+    this.afterPut(to);
     return true;
   }
 
@@ -200,7 +200,7 @@ export class Game {
     this.current.board[to] = player;
     this.current.quietPlies += 1;
     this.moveRecords.push({ player, kind: 'move', from, to, remove: null });
-    this.afterPut(to, true);
+    this.afterPut(to);
     return true;
   }
 
@@ -295,7 +295,7 @@ export class Game {
     });
   }
 
-  private afterPut(point: number, _wasMovement: boolean): void {
+  private afterPut(point: number): void {
     const opponent = otherColor(this.current.turn);
     if (isInMill(this.current.board, point) && countPieces(this.current.board, opponent) > 0) {
       this.current.removing = true;
