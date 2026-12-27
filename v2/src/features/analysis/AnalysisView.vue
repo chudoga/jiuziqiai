@@ -11,6 +11,7 @@ import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
 import type { AnalysisLine } from '../../engine/search';
 import type { TaskHandle } from '../../engine/client';
 import { useUiPreferences } from '../../services/uiPreferences';
+import { useGamePersistence } from '../../services/useGamePersistence';
 
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
   useGameBoardInteraction();
@@ -30,6 +31,7 @@ const {
 } = storeToRefs(analysis);
 const { boardFlipped } = storeToRefs(workspace);
 const { preferences } = useUiPreferences();
+const { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay } = useGamePersistence('分析棋局');
 const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
 const { status: engineStatus } = storeToRefs(runtime);
 const { revision } = storeToRefs(game);
@@ -161,6 +163,10 @@ function formatScore(score: number): string {
       <button type="button" :aria-pressed="enabled" @click="analysis.setEnabled(!enabled)">
         分析模式
       </button>
+      <label>棋局名称 <input v-model="saveName" maxlength="60" /></label>
+      <button type="button" :disabled="saving" @click="saveCurrentGame(game.serialize())">保存棋局</button>
+      <button v-if="savedGameId" type="button" @click="openSavedReplay">查看棋谱</button>
+      <span role="status">{{ saveMessage }}</span>
     </div>
 
     <div class="analysis-layout">
