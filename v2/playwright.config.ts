@@ -21,7 +21,7 @@ export default defineConfig({
   webServer: {
     command: process.env.CI
       ? 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort'
-      : 'npm run dev -- --host 127.0.0.1 --port 4173',
+      : 'VITE_ENABLE_E2E=true npm run dev -- --host 127.0.0.1 --port 4173',
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
