@@ -1,6 +1,5 @@
 import { validateBackupPayload } from './validation';
 import type {
-  ArchiveRecord,
   BackupPayload,
   GameSaveRecord,
   MatchRecord,
