@@ -57,7 +57,14 @@ function validateBackupStores(value: unknown): asserts value is BackupStores {
     );
   }
 
-  for (const item of value.games) {
+  const games = value.games as unknown[];
+  const records = value.records as unknown[];
+  const puzzles = value.puzzles as unknown[];
+  const branches = value.branches as unknown[];
+  const settings = value.settings as unknown[];
+  const metadata = value.metadata as unknown[];
+
+  for (const item of games) {
     if (
       !record(item) ||
       !nonEmptyString(item.name) ||
@@ -72,7 +79,7 @@ function validateBackupStores(value: unknown): asserts value is BackupStores {
     Game.deserialize(item.serialized);
   }
 
-  for (const item of value.records) {
+  for (const item of records) {
     if (
       !record(item) ||
       !finiteTimestamp(item.startedAt) ||
@@ -85,7 +92,7 @@ function validateBackupStores(value: unknown): asserts value is BackupStores {
     }
   }
 
-  for (const item of value.puzzles) {
+  for (const item of puzzles) {
     if (
       !record(item) ||
       !nonEmptyString(item.title) ||
@@ -100,7 +107,7 @@ function validateBackupStores(value: unknown): asserts value is BackupStores {
     parseFEN(item.fen);
   }
 
-  for (const item of value.branches) {
+  for (const item of branches) {
     if (
       !record(item) ||
       !nonEmptyString(item.researchId) ||
@@ -115,12 +122,12 @@ function validateBackupStores(value: unknown): asserts value is BackupStores {
     Game.deserialize(item.serialized);
   }
 
-  for (const item of value.settings) {
+  for (const item of settings) {
     if (!record(item) || !nonEmptyString(item.key) || !finiteTimestamp(item.updatedAt)) {
       throw new Error('Backup contains an invalid setting record');
     }
   }
-  for (const item of value.metadata) {
+  for (const item of metadata) {
     if (!record(item) || !nonEmptyString(item.key)) {
       throw new Error('Backup contains an invalid metadata record');
     }
