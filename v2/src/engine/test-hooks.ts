@@ -8,7 +8,8 @@ declare global {
 }
 
 export function installEngineSmokeHook(client: EngineClient): void {
-  if (import.meta.env.VITE_ENABLE_E2E !== 'true') return;
+  const env = import.meta.env as ImportMetaEnv & { readonly VITE_ENABLE_E2E?: string };
+  if (env.VITE_ENABLE_E2E !== 'true') return;
   window.__runEngineSmoke = async () => {
     const game = new Game();
     const task = client.submit(
