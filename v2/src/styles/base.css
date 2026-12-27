@@ -571,3 +571,33 @@ h3 { font-size: .95rem; }
   .puzzle-list { max-height: 38vh; }
   .puzzle-board-panel .active-challenge { width: 100%; }
 }
+
+
+/* Puzzle workspace refinements */
+.puzzle-list-panel, .puzzle-detail-panel { min-width: 0; }
+.puzzle-list-panel { display: grid; gap: .65rem; }
+.puzzle-list button { min-height: 46px; }
+.puzzle-list button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.puzzle-board-panel { display: grid; min-width: 0; gap: .75rem; }
+.puzzle-board-panel .board-canvas-wrap { width: 100%; max-width: min(100%, 720px); justify-self: center; }
+.puzzle-empty-state {
+  display: grid;
+  min-height: 280px;
+  align-content: center;
+  justify-items: center;
+  gap: .55rem;
+  padding: 1.25rem;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  text-align: center;
+}
+.puzzle-empty-state p { max-width: 34rem; margin: 0; }
+.puzzle-detail-panel { width: 100%; }
+.puzzle-detail-panel > h2 { margin: 0; }
+.puzzle-detail-actions { display: grid; grid-template-columns: 1fr 1fr; }
+@media (max-width: 760px) {
+  .puzzle-workspace { grid-template-areas: "puzzle-list" "puzzle-board" "puzzle-detail"; }
+  .puzzle-list { max-height: 32vh; }
+  .puzzle-board-panel .board-canvas-wrap { max-width: min(100%, 66vh); }
+}
