@@ -201,3 +201,66 @@ h2 { font-size: 1.05rem; }
   .board-region { max-width: min(100%, 76vh); }
   .play-layout .settings-card { max-width: none; }
 }
+
+
+.feature-page { gap: 1.1rem; }
+.feature-toolbar, .card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.feature-toolbar { justify-content: space-between; }
+.feature-toolbar label { display: flex; align-items: center; gap: 0.55rem; color: var(--muted); }
+.feature-toolbar select, .feature-card input, .editor-tools input, .editor-tools select {
+  min-height: 40px;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: inherit;
+  background: var(--surface-raised);
+}
+.puzzle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 0.8rem;
+}
+.feature-card, .active-challenge {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.card-heading { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.card-heading h2 { margin: 0; }
+.card-heading span { color: var(--accent); font-size: 0.82rem; }
+.active-challenge { display: grid; gap: 0.8rem; max-width: 760px; }
+.active-challenge .board-canvas, .replay-layout .board-canvas { width: 100%; }
+.challenge-message { min-height: 1.5rem; color: var(--accent); }
+.editor-layout, .research-layout, .replay-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  align-items: start;
+  gap: 1rem;
+}
+.editor-tools { display: grid; gap: 0.9rem; }
+.branch-list { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.branch-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; padding: 0.55rem 0; border-bottom: 1px solid var(--border); }
+.branch-list li span { flex: 1; min-width: 120px; }
+.preferences-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 1rem; max-width: 900px; }
+.preferences-grid label { display: grid; gap: 0.45rem; color: var(--muted); }
+.preferences-grid .toggle-setting { display: flex; align-items: center; gap: 0.6rem; }
+.preferences-grid input[type='range'] { width: 100%; }
+.preferences-grid input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--accent); }
+.replay-layout { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+.replay-layout .card-actions { justify-content: center; }
+[data-theme='light'] { color: #26313b; background: #f4f1e9; --surface: #fffdf8; --surface-raised: #f0eadf; --border: #d8cdbb; --muted: #6b6257; --accent: #a35a2a; }
+[data-theme='green'] { color: #e6f0e8; background: #10251e; --surface: #1b382d; --surface-raised: #25483a; --border: #3a6653; --muted: #a9c4b3; --accent: #9ad4ad; }
+[data-theme='light'] body, [data-theme='green'] body { background: inherit; }
+@media (max-width: 760px) {
+  .editor-layout, .research-layout { grid-template-columns: minmax(0, 1fr); }
+  .feature-toolbar { align-items: stretch; }
+  .feature-toolbar label { flex-wrap: wrap; }
+  .branch-list li span { flex-basis: 100%; }
+}
