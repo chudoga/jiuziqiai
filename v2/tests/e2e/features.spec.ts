@@ -74,6 +74,10 @@ test('settings can create and restore an independent 2.0 backup', async ({ page 
   await page.getByRole('button', { name: '导出 JSON 备份' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^jiuziqi-v2-backup-.*\.json$/);
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error('Backup download did not produce a local file.');
+  await page.setInputFiles('input[type="file"]', downloadPath);
+  await expect(page.getByRole('status')).toContainText('备份文件已导入并恢复');
 });
 
 
