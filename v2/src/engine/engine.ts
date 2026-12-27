@@ -2,15 +2,11 @@ import { Game } from '../domain/game';
 import type { GameSnapshot } from '../domain/types';
 import { otherColor } from '../domain/rules';
 import {
-  bits,
-  encodeMove,
   generateMoves,
   MAX_MOVES,
   moveFrom,
   moveRemoved,
   moveTo,
-  removable,
-  shuffleMoves,
   toBitboards,
 } from './bitboard';
 import { AlphaBetaEngine, type AnalysisLine, type AnalysisProgress, type EngineMove } from './search';
