@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { Game } from '../../domain/game';
@@ -16,8 +16,11 @@ const play = usePlayStore();
 const workspace = useWorkspaceStore();
 const { difficulty, mode, aiMask } = storeToRefs(play);
 const { boardFlipped } = storeToRefs(workspace);
+const { revision } = storeToRefs(game);
 const { preferences } = useUiPreferences();
-const { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay } = useGamePersistence('对弈棋局');
+const { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay, saveRecovery, loadRecovery, clearRecovery } = useGamePersistence('对弈棋局');
+const hasRecovery = ref(false);
+let recoveryQueue = Promise.resolve();
 const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
 const shouldPlayAiMove = computed(
   () =>
@@ -53,12 +56,14 @@ const phaseLabel = computed(() => {
   return '本局结束';
 });
 
-function startNewGame(): void {
-  if (game.steps > 0 && !game.isOver &&
-      !window.confirm('当前对局尚未结束。开始新局将清除当前未保存的棋局，已保存的棋谱不会受影响。确定继续吗？')) {
-    return;
+async function startNewGame(): Promise<void> {
+  if ((game.steps > 0 && !game.isOver) || hasRecovery.value) {
+    if (!globalThis.confirm('检测到未完成的对局。开始新局将覆盖上一局自动存档，已手动保存的棋谱不受影响。确定开始新局吗？')) return;
   }
+  await clearRecovery();
+  hasRecovery.value = false;
   game.newGame();
+  actionMessage.value = '新局已开始。';
 }
 
 function updateMode(event: Event): void {
@@ -69,10 +74,20 @@ function updateDifficulty(event: Event): void {
   play.setDifficulty((event.target as HTMLSelectElement).value as 'beginner' | 'novice' | 'intermediate' | 'advanced' | 'master');
 }
 
-function continueGame(): void {
-  actionMessage.value = game.steps > 0
-    ? '已继续当前未结束对局。'
-    : '当前没有可继续的旧对局，已准备好开始新局。';
+async function continueGame(): Promise<void> {
+  try {
+    const serialized = await loadRecovery();
+    if (!serialized) {
+      hasRecovery.value = false;
+      actionMessage.value = '没有找到可恢复的未完成对局。';
+      return;
+    }
+    game.loadSerialized(serialized);
+    hasRecovery.value = false;
+    actionMessage.value = '已从自动存档恢复上一局。';
+  } catch (error) {
+    actionMessage.value = error instanceof Error ? error.message : '恢复上一局失败。';
+  }
 }
 
 function undoMove(): void {
@@ -95,6 +110,22 @@ function formatMove(record: (typeof moveRecords.value)[number] | null | undefine
 function updateAiMask(event: Event): void {
   play.setAiMask(Number((event.target as HTMLSelectElement).value));
 }
+
+const stopRecoveryWatch = watch(revision, () => {
+  recoveryQueue = recoveryQueue.then(async () => {
+    if (game.steps > 0 && !game.isOver) await saveRecovery(game.serialize());
+    else if (game.isOver) await clearRecovery();
+  }).catch((error: unknown) => {
+    actionMessage.value = error instanceof Error ? error.message : '自动存档失败。';
+  });
+});
+
+onMounted(async () => {
+  try { hasRecovery.value = Boolean(await loadRecovery()); }
+  catch (error) { actionMessage.value = error instanceof Error ? error.message : '无法检查上一局自动存档。'; }
+});
+
+onBeforeUnmount(() => stopRecoveryWatch());
 </script>
 
 <template>
@@ -110,10 +141,10 @@ function updateAiMask(event: Event): void {
 
     <div class="feature-toolbar play-toolbar" aria-label="对弈操作">
       <button type="button" @click="startNewGame">新局</button>
-      <button type="button" @click="continueGame">继续上一局</button>
+      <button type="button" @click="continueGame" :disabled="!hasRecovery">继续上一局</button>
       <button type="button" :disabled="!game.canUndo" @click="undoMove">悔棋</button>
       <button type="button" :disabled="game.isOver || game.steps === 0" @click="resignGame">认输</button>
-      <span role="status">{{ actionMessage }}</span>
+      <span role="status">{{ hasRecovery ? "检测到上一局自动存档。" : "" }} {{ actionMessage }}</span>
     </div>
     <div class="play-layout">
       <aside class="move-panel play-move-panel" aria-label="对局棋谱">
