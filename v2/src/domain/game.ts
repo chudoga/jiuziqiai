@@ -119,6 +119,10 @@ export class Game {
     return null;
   }
 
+  get canUndo(): boolean {
+    return this.undoStack.length > 0;
+  }
+
   get steps(): number {
     return this.moveRecords.length;
   }
