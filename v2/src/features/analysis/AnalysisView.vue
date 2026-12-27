@@ -76,7 +76,7 @@ const arrows = computed(() =>
 );
 
 let analysisTask: TaskHandle<AnalysisLine[]> | null = null;
-let moveTask: TaskHandle<EngineMove | null> | null = null;
+const moveTask = ref<TaskHandle<EngineMove | null> | null>(null);
 
 function cancelAnalysis(): void {
   const task = analysisTask;
@@ -141,8 +141,8 @@ watch(() => lines.value.length, (length) => {
 onBeforeUnmount(() => {
   stopAnalysisWatch();
   cancelAnalysis();
-  moveTask?.cancel();
-  moveTask = null;
+  moveTask.value?.cancel();
+  moveTask.value = null;
 });
 
 function updateMultiPV(event: Event): void {
@@ -186,7 +186,7 @@ function applyEngineMove(move: EngineMove): boolean {
 }
 
 function moveNow(): void {
-  if (game.isOver || homeIsThinking.value || moveTask) return;
+  if (game.isOver || homeIsThinking.value || moveTask.value) return;
   moveNowMessage.value = '引擎正在计算着法…';
   const expectedRevision = revision.value;
   const task = runtime.submit<EngineMove | null>({
@@ -194,11 +194,11 @@ function moveNow(): void {
     save: game.serialize(),
     level: 4,
   });
-  moveTask = task;
+  moveTask.value = task;
   void task.promise
     .then((move) => {
-      if (moveTask?.id !== task.id) return;
-      moveTask = null;
+      if (moveTask.value?.id !== task.id) return;
+      moveTask.value = null;
       if (revision.value !== expectedRevision) {
         moveNowMessage.value = '棋局已变化，已取消过期着法。';
         return;
@@ -210,8 +210,8 @@ function moveNow(): void {
       moveNowMessage.value = '已执行引擎着法。';
     })
     .catch((error: unknown) => {
-      if (moveTask?.id !== task.id) return;
-      moveTask = null;
+      if (moveTask.value?.id !== task.id) return;
+      moveTask.value = null;
       if (error instanceof Error && error.name === 'AbortError') return;
       moveNowMessage.value = error instanceof Error ? error.message : '引擎计算失败。';
     });
