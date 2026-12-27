@@ -1,7 +1,8 @@
 # 九子棋 AI 2.0 最终自动化验收记录
 
-**验收基准提交：** `43906a7b1955804cddb78f9441a079bda858f5cb`  
-**CI：** [Run #52099432094](https://github.com/chudoga/jiuziqiai/actions/runs/52099432094)  
+**阶段 9 验收提交：** `43906a7b1955804cddb78f9441a079bda858f5cb`  
+**阶段 9 CI：** [Run #52099432094](https://github.com/chudoga/jiuziqiai/actions/runs/52099432094)  
+**阶段 10 Pages 子目录 CI：** [Run #52100108251](https://github.com/chudoga/jiuziqiai/actions/runs/52100108251)  
 **结果：** success（2026-12-27）
 
 ## 自动化验收结果
@@ -31,6 +32,15 @@ E2E 共运行 57 项，使用 2 个 worker，耗时约 46.7 秒。两个 skipped
 - 页面异常提供应用级错误回退界面。
 - 修复 E2E 状态提示定位歧义，避免 PWA 更新横幅与页面状态互相干扰。
 
+## 阶段 10 Pages 子目录验收
+
+- GITHUB_PAGES=true 生产构建输出到 dist-pages，base path 为 /jiuziqiai/v2/。
+- JS/CSS bundle budgets 在 Pages 构建中再次执行并通过。
+- 检查 index.html 资源路径、Manifest 地址、scope/start_url、图标路径与 Service Worker 注册目录。
+- 在本地静态预览中模拟 /jiuziqiai/v2/ 子目录。
+- Playwright 总计 61 项：56 passed、5 skipped；包含 Pages 子目录路由、Manifest、Service Worker scope 和离线恢复测试。
+- 工作流 Run #52100108251 success；没有部署到 GitHub Pages。
+
 ## 用户确认的范围边界
 
 - 已按用户要求豁免真机验收；本记录不代表真实 iPhone、iPad 或 Android 设备验收。
@@ -41,4 +51,4 @@ E2E 共运行 57 项，使用 2 个 worker，耗时约 46.7 秒。两个 skipped
 
 ## 交付状态
 
-阶段 0—9 的 2.0 代码与文档已建立在连续 Draft PR 链中。阶段 9 PR #30 的 CI 已通过，分支与基准可合并性检查为 true。PR 保持 Draft，正式合并顺序、部署预览和生产入口切换仍需单独审批。
+阶段 0—10 的 2.0 代码与文档已建立在连续 Draft PR 链中。PR #30 与 PR #31 的自动化 CI 均已通过；PR #31 与其阶段 9 基准可合并。所有 PR 保持 Draft，正式合并顺序、部署预览和生产入口切换仍需单独审批。
