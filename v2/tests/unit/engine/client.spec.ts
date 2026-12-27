@@ -223,4 +223,41 @@ describe('EngineClient worker lifecycle', () => {
     await expect(second.promise).resolves.toBe('ok:puzzle');
     client.dispose();
   });
+  it('times out a stalled task, terminates its worker and continues the queue', async () => {
+    const client = new EngineClient({
+      workerFactory: () => {
+        const worker = new FakeWorker({ autoResult: workers.length > 0 });
+        workers.push(worker);
+        return worker;
+      },
+    });
+    const first = client.submit(evalJob, { timeoutMs: 20 });
+    await waitFor(() => (workers[0]?.requests.length ?? 0) === 1);
+    const second = client.submit(puzzleJob, { timeoutMs: 1000 });
+
+    await expect(first.promise).rejects.toThrow(/timed out/);
+    await expect(second.promise).resolves.toBe('ok:puzzle');
+    expect(workers[0]?.terminated).toBe(true);
+    client.dispose();
+  });
+
+  it('recovers after a worker runtime error', async () => {
+    const client = new EngineClient({
+      workerFactory: () => {
+        const worker = new FakeWorker({ autoResult: workers.length > 0 });
+        workers.push(worker);
+        return worker;
+      },
+    });
+    const first = client.submit(evalJob, { timeoutMs: 1000 });
+    await waitFor(() => (workers[0]?.requests.length ?? 0) === 1);
+    workers[0]?.failWorker();
+
+    await expect(first.promise).rejects.toThrow(/fake worker failure/);
+    const second = client.submit(puzzleJob, { timeoutMs: 1000 });
+    await expect(second.promise).resolves.toBe('ok:puzzle');
+    expect(workers).toHaveLength(2);
+    client.dispose();
+  });
+
 });
