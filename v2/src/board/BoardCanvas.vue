@@ -327,6 +327,7 @@ watch(
     props.arrows,
     props.showCoordinates,
     focusedPoint.value,
+    isFocused.value,
   ],
   draw,
   { deep: true },
