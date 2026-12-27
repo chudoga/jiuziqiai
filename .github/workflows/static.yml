@@ -1,4 +1,4 @@
-# Test the legacy app and 2.1 before publishing the combined GitHub Pages site.
+# Test the 1.17 main app and 2.1 backup before publishing the combined GitHub Pages site.
 name: Test and deploy GitHub Pages
 
 on:
