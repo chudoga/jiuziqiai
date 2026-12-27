@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { useGameStore } from '../../stores/gameStore';
+import { useGameDomainStore } from '../../stores/gameStore';
 import { useResearchStore } from '../../stores/researchStore';
 import { useStorageDatabase } from '../../storage/injection';
 import { ResearchRepository } from '../../storage/repositories';
 import type { ResearchBranchRecord } from '../../storage/types';
 
 const route = useRoute();
-const game = useGameStore();
+const game = useGameDomainStore('research');
 const research = useResearchStore();
 const repository = new ResearchRepository(useStorageDatabase());
 const branchName = ref('新分支');
