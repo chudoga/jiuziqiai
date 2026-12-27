@@ -26,10 +26,10 @@ test('service worker restores the analysis shell while offline', async ({ page, 
   });
   await page.reload();
   await page.waitForFunction(() => Boolean(globalThis.navigator.serviceWorker.controller));
-  await expect(page.getByRole('heading', { name: '分析主页' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '棋局分析' })).toBeVisible();
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('heading', { name: '分析主页' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '棋局分析' })).toBeVisible();
   await expect(page.locator('canvas[role="grid"]')).toBeVisible();
 });
