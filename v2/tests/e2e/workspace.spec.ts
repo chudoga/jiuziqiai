@@ -34,9 +34,10 @@ test('bundled module worker boots and returns a legal opening action', async ({ 
   expect((result as { to: number }).to).toBeLessThan(24);
 });
 
-test('2.1 uses a persistent left navigation rail and shared workspace routes', async ({ page }) => {
+test('2.1 uses persistent top navigation and shared workspace routes', async ({ page }) => {
   await page.goto('/#/analysis');
-  await expect(page.locator('.side-rail')).toBeVisible();
+  await expect(page.locator('.top-navigation')).toBeVisible();
+  await expect(page.locator('.side-rail')).toHaveCount(0);
   for (const label of ['分析', '对弈', '题库', '摆局', '棋谱', '研究', '设置']) {
     await expect(page.getByRole('link', { name: label, exact: true })).toBeVisible();
   }
