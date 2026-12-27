@@ -47,9 +47,9 @@ export const useAnalysisStore = defineStore('analysis', () => {
     isAnalyzing.value = value;
   }
 
-  function setLines(next: AnalysisLine[]): void {
+  function setLines(next: AnalysisLine[], finished = true): void {
     lines.value = next.map((line) => ({ ...line, pv: line.pv.map((move) => ({ ...move })) }));
-    isAnalyzing.value = false;
+    if (finished) isAnalyzing.value = false;
   }
 
   function clear(): void {
