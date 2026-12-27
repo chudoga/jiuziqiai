@@ -155,10 +155,10 @@ describe('EngineClient worker lifecycle', () => {
       },
     });
     const first = client.submit(evalJob, { timeoutMs: 1000 });
-    const second = client.submit(puzzleJob, { timeoutMs: 1000 });
+    const second = client.submit(evalJob, { timeoutMs: 1000 });
 
     await expect(first.promise).rejects.toThrow(/ready timeout/);
-    await expect(second.promise).resolves.toBe('ok:puzzle');
+    await expect(second.promise).resolves.toBe('ok:eval');
     expect(workers).toHaveLength(2);
     expect(workers[0]?.terminated).toBe(true);
     client.dispose();
@@ -173,10 +173,10 @@ describe('EngineClient worker lifecycle', () => {
       },
     });
     const first = client.submit(evalJob, { timeoutMs: 1000 });
-    const second = client.submit(puzzleJob, { timeoutMs: 1000 });
+    const second = client.submit(evalJob, { timeoutMs: 1000 });
 
     await expect(first.promise).rejects.toThrow(/protocol version mismatch/);
-    await expect(second.promise).resolves.toBe('ok:puzzle');
+    await expect(second.promise).resolves.toBe('ok:eval');
     expect(workers).toHaveLength(2);
     client.dispose();
   });
@@ -233,10 +233,10 @@ describe('EngineClient worker lifecycle', () => {
     });
     const first = client.submit(evalJob, { timeoutMs: 20 });
     await waitFor(() => (workers[0]?.requests.length ?? 0) === 1);
-    const second = client.submit(puzzleJob, { timeoutMs: 1000 });
+    const second = client.submit(evalJob, { timeoutMs: 1000 });
 
     await expect(first.promise).rejects.toThrow(/timed out/);
-    await expect(second.promise).resolves.toBe('ok:puzzle');
+    await expect(second.promise).resolves.toBe('ok:eval');
     expect(workers[0]?.terminated).toBe(true);
     client.dispose();
   });
