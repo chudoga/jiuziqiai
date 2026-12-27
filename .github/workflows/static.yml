@@ -1,4 +1,4 @@
-# Test every proposed change; deploy only from the default branch.
+# Test the legacy app and 2.0 before publishing the combined GitHub Pages site.
 name: Test and deploy GitHub Pages
 
 on:
@@ -14,14 +14,12 @@ permissions:
   id-token: write
 
 concurrency:
-  # Keep each pull request isolated so a stalled browser-install job cannot
-  # block the default-branch deployment or another PR's verification.
   group: "pages-${{ github.event.pull_request.number || github.ref }}"
   cancel-in-progress: true
 
 jobs:
   test:
-    name: Automated regression tests
+    name: 1.17 automated regression tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -39,9 +37,35 @@ jobs:
       - name: Run browser end-to-end tests
         run: npm run test:e2e
 
+  v2-test:
+    name: 2.0 regression, production build and Pages subpath
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install 2.0 dependencies
+        run: npm install --no-audit --no-fund
+      - name: Lint, typecheck and unit tests
+        run: npm run check
+      - name: Build standard production assets
+        run: VITE_ENABLE_E2E=true npm run build
+      - name: Build and validate GitHub Pages subpath
+        run: npm run build:pages
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+      - name: Run desktop, WebKit and Pages-subpath browser tests
+        run: npm run test:e2e
+
   deploy:
     if: github.event_name != 'pull_request'
-    needs: test
+    needs: [test, v2-test]
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -53,10 +77,39 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Upload artifact
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install 2.0 dependencies
+        working-directory: v2
+        run: npm install --no-audit --no-fund
+      - name: Build 2.0 for the real GitHub Pages path
+        working-directory: v2
+        run: npm run build:pages
+      - name: Assemble the combined Pages artifact
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site
+          rsync -a \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='node_modules/' \
+            --exclude='v2/' \
+            --exclude='tests/' \
+            --exclude='docs/' \
+            --exclude='reference/' \
+            --exclude='package.json' \
+            --exclude='playwright.config.*' \
+            ./ _site/
+          mkdir -p _site/v2
+          rsync -a --exclude='jiuziqi/' v2/dist-pages/ _site/v2/
+          touch _site/.nojekyll
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: _site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
