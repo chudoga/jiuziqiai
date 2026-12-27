@@ -1,10 +1,10 @@
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useGameStore } from '../stores/gameStore';
+import { useGameDomainStore, type GameDomain } from '../stores/gameStore';
 import { AudioService } from '../services/audio';
 
-export function useGameBoardInteraction() {
-  const game = useGameStore();
+export function useGameBoardInteraction(domain: GameDomain = 'analysis') {
+  const game = useGameDomainStore(domain);
   const { snapshot, phase, revision } = storeToRefs(game);
   const selectedPoint = ref<number | null>(null);
 
