@@ -1,4 +1,5 @@
 import { Game } from '../domain/game';
+import { parseFEN } from '../domain/fen';
 import type { GameResult, MoveRecord } from '../domain/types';
 import type { JiuziqiDatabase } from './database';
 import type {
@@ -45,6 +46,12 @@ export class GameRepository {
 
   async list(): Promise<GameSaveRecord[]> {
     const records = await this.database.getAll('games');
+    for (const record of records) {
+      if (record.format !== 'jiuziqi-v2-game' || record.schemaVersion !== 1) {
+        throw new Error('Saved game format is not supported');
+      }
+      Game.deserialize(record.serialized);
+    }
     return records.sort((a, b) => b.updatedAt - a.updatedAt);
   }
 
@@ -58,7 +65,7 @@ export class MatchRepository {
 
   async save(record: MatchRecord): Promise<void> {
     if (!record.id.trim()) throw new Error('Match id is required');
-    if (!record.moves.every((move) => this.isMoveRecord(move))) {
+    if (!Array.isArray(record.moves) || !record.moves.every((move) => this.isMoveRecord(move))) {
       throw new Error('Match contains an invalid move record');
     }
     await this.database.put('records', {
@@ -77,7 +84,7 @@ export class MatchRepository {
     await this.database.delete('records', id);
   }
 
-  private isMoveRecord(value: MoveRecord): boolean {
+  private isMoveRecord(value: unknown): value is MoveRecord {
     const isPoint = (point: number): boolean =>
       Number.isInteger(point) && point >= 0 && point < 24;
     return (
@@ -97,15 +104,20 @@ export class PuzzleRepository {
 
   async save(record: PuzzleRecord): Promise<void> {
     if (!record.id.trim() || !record.title.trim()) throw new Error('Puzzle id and title are required');
+    parseFEN(record.fen);
     await this.database.put('puzzles', { ...record, solution: record.solution.map((move) => ({ ...move })) });
   }
 
   async get(id: string): Promise<PuzzleRecord | null> {
-    return this.database.get('puzzles', id);
+    const record = await this.database.get('puzzles', id);
+    if (record) parseFEN(record.fen);
+    return record;
   }
 
   async list(): Promise<PuzzleRecord[]> {
-    return this.database.getAll('puzzles');
+    const records = await this.database.getAll('puzzles');
+    for (const record of records) parseFEN(record.fen);
+    return records;
   }
 
   async delete(id: string): Promise<void> {
@@ -126,9 +138,9 @@ export class ResearchRepository {
 
   async listBranches(researchId: string): Promise<ResearchBranchRecord[]> {
     const records = await this.database.getAll('branches');
-    return records
-      .filter((record) => record.researchId === researchId)
-      .sort((a, b) => a.createdAt - b.createdAt);
+    const matching = records.filter((record) => record.researchId === researchId);
+    for (const record of matching) Game.deserialize(record.serialized);
+    return matching.sort((a, b) => a.createdAt - b.createdAt);
   }
 
   async deleteBranch(id: string): Promise<void> {
