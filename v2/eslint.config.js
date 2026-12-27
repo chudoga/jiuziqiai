@@ -16,6 +16,16 @@ export default tseslint.config(
         parser: tseslint.parser,
         extraFileExtensions: ['.vue'],
       },
+      globals: {
+        window: 'readonly',
+        ResizeObserver: 'readonly',
+        HTMLCanvasElement: 'readonly',
+        CanvasRenderingContext2D: 'readonly',
+        PointerEvent: 'readonly',
+        KeyboardEvent: 'readonly',
+        Event: 'readonly',
+        HTMLSelectElement: 'readonly',
+      },
     },
   },
   {
