@@ -44,7 +44,8 @@ const shouldHomeMove = computed(
   () => !game.isOver && Boolean(aiMask.value & (snapshot.value.turn === 1 ? 1 : 2)),
 );
 const masterLevel = computed(() => 4);
-const homeTurn = useAutoEngineTurn(shouldHomeMove, masterLevel);
+const { isThinking: homeIsThinking, error: homeEngineError, retry: retryHomeEngine } =
+  useAutoEngineTurn(shouldHomeMove, masterLevel);
 const arrows = computed(() =>
   showArrows.value
     ? (lines.value[0]?.pv ?? [])
@@ -178,9 +179,9 @@ function formatScore(score: number): string {
           <span>{{ phaseLabel }}</span>
           <span>红 {{ redPieces }} / 黑 {{ blackPieces }}</span>
           <span>红手中 {{ snapshot.inHand[1] }} · 黑手中 {{ snapshot.inHand[2] }}</span>
-          <span v-if="homeTurn.isThinking">主页引擎思考中…</span>
-          <span v-if="homeTurn.error" class="error-text">{{ homeTurn.error }}</span>
-          <button v-if="homeTurn.error" type="button" @click="homeTurn.retry()">重试引擎</button>
+          <span v-if="homeIsThinking">主页引擎思考中…</span>
+          <span v-if="homeEngineError" class="error-text">{{ homeTurn.error }}</span>
+          <button v-if="homeTurn.error" type="button" @click="retryHomeEngine()">重试引擎</button>
         </div>
       </section>
 
