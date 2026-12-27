@@ -56,3 +56,12 @@ test('play-session AI settings do not overwrite homepage AI preferences', async 
   await expect(page.getByTestId('home-ai-mask')).toHaveText('1');
   await expect(page.getByText('分析模式：关闭')).toBeVisible();
 });
+
+
+test('play AI controls only the configured side and applies its Worker move', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByLabel('对弈 AI 控制位').selectOption('1');
+
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('黑方行棋')).toBeVisible();
+});
