@@ -26,14 +26,8 @@ const phaseLabel = computed(() => {
   return '本局结束';
 });
 const turnLabel = computed(() => (snapshot.value.turn === 1 ? '红方行棋' : '黑方行棋'));
-const redPieces = computed(() => {
-  snapshot.value;
-  return game.countPieces(1);
-});
-const blackPieces = computed(() => {
-  snapshot.value;
-  return game.countPieces(2);
-});
+const redPieces = computed(() => snapshot.value.board.filter((cell) => cell === 1).length);
+const blackPieces = computed(() => snapshot.value.board.filter((cell) => cell === 2).length);
 </script>
 
 <template>
