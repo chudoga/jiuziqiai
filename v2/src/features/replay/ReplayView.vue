@@ -6,9 +6,11 @@ import { Game } from '../../domain/game';
 import type { GameSnapshot } from '../../domain/types';
 import { GameRepository } from '../../storage/repositories';
 import { useStorageDatabase } from '../../storage/injection';
+import { useUiPreferences } from '../../services/uiPreferences';
 
 const route = useRoute();
 const repository = new GameRepository(useStorageDatabase());
+const { preferences } = useUiPreferences();
 const savedGames = ref<Awaited<ReturnType<GameRepository['list']>>>([]);
 const frames = ref<GameSnapshot[]>([]);
 const index = ref(0);
@@ -99,7 +101,7 @@ onBeforeUnmount(stopPlayback);
     </div>
     <p v-if="error" class="error-text" role="alert">{{ error }}</p>
     <div v-if="current" class="replay-layout">
-      <BoardCanvas :snapshot="current" :disabled="true" />
+      <BoardCanvas :snapshot="current" :disabled="true" :show-coordinates="preferences.coordinates" />
       <div class="card-actions">
         <button type="button" @click="goTo(0)" :disabled="index === 0">开局</button>
         <button type="button" @click="goTo(index - 1)" :disabled="index === 0">上一步</button>
