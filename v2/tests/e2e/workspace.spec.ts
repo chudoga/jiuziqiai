@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('root opens the analysis workspace with analysis mode off', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/#\/analysis$/);
-  await expect(page.getByRole('heading', { name: '分析主页' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '棋局分析' })).toBeVisible();
   await expect(page.getByText('分析模式：关闭')).toBeVisible();
 });
 
