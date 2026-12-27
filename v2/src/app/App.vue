@@ -1,6 +1,16 @@
 <script setup lang="ts">
+import { onErrorCaptured, ref } from 'vue';
 import { RouterLink, RouterView } from 'vue-router';
 import PwaUpdatePrompt from '../pwa/PwaUpdatePrompt.vue';
+
+const appError = ref('');
+onErrorCaptured((error) => {
+  appError.value = error instanceof Error ? error.message : '页面发生未知错误。';
+  return false;
+});
+function reloadPage(): void {
+  globalThis.location.reload();
+}
 
 const navigation = [
   { label: '分析', to: '/analysis' },
@@ -34,7 +44,12 @@ const navigation = [
     </header>
 
     <main class="main-content">
-      <RouterView />
+      <section v-if="appError" class="app-error" role="alert">
+        <h2>页面暂时无法正常显示</h2>
+        <p>{{ appError }}</p>
+        <button type="button" @click="reloadPage">重新加载</button>
+      </section>
+      <RouterView v-else />
     </main>
     <PwaUpdatePrompt />
   </div>
