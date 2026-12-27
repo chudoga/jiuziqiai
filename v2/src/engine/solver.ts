@@ -1,4 +1,4 @@
-import { bits, generateMoves, low, moveRemoved, moveTo, moveFrom, removable, MAX_MOVES } from './bitboard';
+import { bits, generateMoves, moveRemoved, moveTo, moveFrom, removable, MAX_MOVES } from './bitboard';
 
 export class EndgameSolver {
   private readonly memo = new Map<string, boolean>();
@@ -101,15 +101,6 @@ export class EndgameSolver {
     return bestMove;
   }
 
-  winningRemovalPoint(own: number, opponent: number, movesLeft: number): number {
-    const targets = removable(opponent);
-    for (let point = 0; point < 24; point += 1) {
-      if ((targets & (1 << point)) && this.wonAfter(own, opponent & ~(1 << point), movesLeft)) {
-        return point;
-      }
-    }
-    return -1;
-  }
 
   clear(): void {
     this.memo.clear();
