@@ -152,6 +152,35 @@ h2 { font-size: 1.05rem; }
 .engine-status div { display: flex; justify-content: space-between; gap: 1rem; }
 .engine-status dt { color: var(--muted); }
 .engine-status dd { margin: 0; color: #e8edf3; font-variant-numeric: tabular-nums; }
+.analysis-controls { display: grid; gap: 0.65rem; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.analysis-controls h3 { margin: 0; font-size: 0.98rem; }
+.analysis-controls label, .settings-card label { display: grid; gap: 0.35rem; color: var(--muted); font-size: 0.86rem; }
+.analysis-controls input, .analysis-controls select, .settings-card select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--surface-raised);
+}
+.analysis-controls .inline-check { display: flex; align-items: center; gap: 0.55rem; }
+.analysis-controls .inline-check input { width: auto; }
+.analysis-results { display: grid; gap: 0.5rem; margin-top: 1rem; }
+.analysis-line {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-raised);
+  font-size: 0.78rem;
+}
+.analysis-line strong { color: #e7c98e; }
+.analysis-line span { color: var(--muted); }
+.error-text { color: #ff9a8d; font-size: 0.82rem; }
 .settings-card { display: grid; max-width: 560px; gap: 1rem; padding: 1.2rem; }
 .play-layout .settings-card { max-width: none; align-self: start; }
 .settings-card label { display: grid; gap: 0.45rem; color: var(--muted); }
