@@ -21,7 +21,7 @@ const preferences = reactive<Preferences>({
   vibration: false, coordinates: false, threatWarning: true, flyAllowed: true, quietLimit: 100,
 });
 function applyTheme(): void {
-  document.documentElement.dataset.theme = preferences.theme;
+  globalThis.document.documentElement.dataset.theme = preferences.theme;
 }
 onMounted(() => {
   const saved = repository.get<Partial<Preferences>>('ui', {});
