@@ -18,7 +18,7 @@ test('play settings do not change home engine preference', async ({ page }) => {
 
   await page.getByRole('link', { name: '分析' }).click();
   await expect(page.getByRole('button', { name: '引擎执红' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('home-ai-mask')).toHaveText('当前偏好：1');
+  await expect(page.getByTestId('home-ai-mask')).toHaveText('1');
 });
 
 test('bundled module worker boots and returns a legal opening action', async ({ page }) => {
