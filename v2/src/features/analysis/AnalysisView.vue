@@ -38,6 +38,14 @@ const { status: engineStatus } = storeToRefs(runtime);
 const { revision } = storeToRefs(game);
 const activePanel = ref<'board' | 'moves' | 'engine'>('board');
 const moveRecords = computed(() => Game.deserialize(game.serialize()).records);
+const moveRows = computed(() => {
+  const records = moveRecords.value;
+  return Array.from({ length: Math.ceil(records.length / 2) }, (_, index) => ({
+    number: index + 1,
+    red: records[index * 2],
+    black: records[index * 2 + 1] ?? null,
+  }));
+});
 
 const phaseLabel = computed(() => {
   if (phase.value === 'placing') return '摆子阶段';
@@ -141,6 +149,20 @@ function updateArrows(event: Event): void {
   analysis.setShowArrows((event.target as HTMLInputElement).checked);
 }
 
+function formatMove(record: (typeof moveRecords.value)[number] | null | undefined): string {
+  if (!record) return '—';
+  const move = record.kind === 'place'
+    ? '落子 ' + (record.to + 1)
+    : (Number(record.from) + 1) + ' → ' + (record.to + 1);
+  return move + (record.remove !== null && record.remove >= 0 ? ' · 吃 ' + (record.remove + 1) : '');
+}
+
+function formatPv(line: AnalysisLine): string {
+  return line.pv.slice(0, 8)
+    .map((move) => move.from < 0 ? '落 ' + (move.to + 1) : (move.from + 1) + '→' + (move.to + 1))
+    .join(' · ') || '暂无候选着法';
+}
+
 function formatScore(score: number): string {
   if (score >= 900_000) return '胜势';
   if (score <= -900_000) return '败势';
@@ -185,14 +207,12 @@ function formatScore(score: number): string {
           <span class="move-count">{{ moveRecords.length }} 步</span>
         </div>
         <div class="move-list">
-          <template v-if="moveRecords.length">
-            <template v-for="(record, index) in moveRecords" :key="index">
-              <span v-if="index % 2 === 0" class="move-number">{{ Math.floor(index / 2) + 1 }}</span>
-              <span v-else class="move-number"></span>
-              <span class="move-cell">{{ record.kind === 'place' ? '落子 ' + (record.to + 1) : (Number(record.from) + 1) + ' → ' + (record.to + 1) }}{{ record.remove !== null && record.remove >= 0 ? ' · 吃 ' + (record.remove + 1) : '' }}</span>
-            </template>
-          </template>
-          <p v-else class="move-empty">新局已准备好，走棋后会在此记录。</p>
+          <div v-for="row in moveRows" :key="row.number" class="move-row">
+            <span class="move-number">{{ row.number }}</span>
+            <span class="move-cell">{{ formatMove(row.red) }}</span>
+            <span class="move-cell">{{ formatMove(row.black) }}</span>
+          </div>
+          <p v-if="moveRows.length === 0" class="move-empty">新局已准备好，走棋后会在此记录。</p>
         </div>
       </aside>
 
@@ -254,6 +274,7 @@ function formatScore(score: number): string {
             <span>{{ formatScore(line.score) }}</span>
             <span>深度 {{ line.depth }}</span>
             <span>{{ line.nodes.toLocaleString() }} 节点</span>
+            <span class="analysis-pv">{{ formatPv(line) }}</span>
           </div>
         </section>
       </aside>
