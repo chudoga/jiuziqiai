@@ -33,7 +33,8 @@ for (const file of files) {
     sourceType: 'script',
     allowHashBang: true,
     allowReturnOutsideFunction: true,
-    locations: true
+    locations: true,
+    ranges: true
   });
   const manager = eslintScope.analyze(ast, {
     ecmaVersion: 2022,
