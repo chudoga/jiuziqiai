@@ -81,12 +81,14 @@ test('play back button uses one simple stroked chevron without extra decoration'
   assert.ok(css.includes('content:none!important;display:none!important'));
 });
 
-test('service worker revision invalidates stale 1.16.4 app-shell caches',()=>{
+test('service worker revision invalidates stale 1.16.4 app-shell caches and isolates the 2.0 route',()=>{
   const sw=read('sw.js');
-  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-1.17.0-phase6';"));
+  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-2.0-primary-entry';"));
   assert.ok(sw.includes("'./js/services/app-state.js'"));
   assert.ok(sw.includes('self.skipWaiting()'));
   assert.ok(sw.includes('self.clients.claim()'));
+  assert.ok(sw.includes("if (path.startsWith(v2Path))"));
+  assert.ok(sw.includes('status: 503'));
 });
 
 test('1.17 unified state is loaded before compatibility services and synced from legacy session',()=>{

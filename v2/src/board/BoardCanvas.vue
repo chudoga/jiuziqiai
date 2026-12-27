@@ -1,0 +1,379 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { gridOf } from '../domain/notation';
+import type { Cell, GameSnapshot, MoveOption } from '../domain/types';
+import { boardLineSegments, boardPointPosition, hitTestBoardPoint } from './geometry';
+
+export interface BoardArrow {
+  from: number;
+  to: number;
+  score?: number;
+}
+
+const props = withDefaults(
+  defineProps<{
+    snapshot: GameSnapshot;
+    flipped?: boolean;
+    selectedPoint?: number | null;
+    legalMoves?: MoveOption[];
+    legalRemovals?: number[];
+    threatPoints?: number[];
+    arrows?: BoardArrow[];
+    disabled?: boolean;
+    showCoordinates?: boolean;
+  }>(),
+  {
+    flipped: false,
+    selectedPoint: null,
+    legalMoves: () => [],
+    legalRemovals: () => [],
+    threatPoints: () => [],
+    arrows: () => [],
+    disabled: false,
+    showCoordinates: false,
+  },
+);
+
+const emit = defineEmits<{
+  pointClick: [point: number];
+}>();
+
+const canvas = ref<HTMLCanvasElement | null>(null);
+const focusedPoint = ref(0);
+const isFocused = ref(false);
+let resizeObserver: ResizeObserver | null = null;
+let fallbackResize: (() => void) | null = null;
+
+function gridPosition(column: number, row: number, size: number): { x: number; y: number } {
+  const margin = size * 0.09;
+  const step = (size - margin * 2) / 6;
+  const x = margin + column * step;
+  const y = margin + row * step;
+  return props.flipped ? { x: size - x, y: size - y } : { x, y };
+}
+
+function drawArrow(
+  context: CanvasRenderingContext2D,
+  from: number,
+  to: number,
+  size: number,
+): void {
+  const start = boardPointPosition(from, size, 0.09, props.flipped);
+  const end = boardPointPosition(to, size, 0.09, props.flipped);
+  const angle = Math.atan2(end.y - start.y, end.x - start.x);
+  const head = Math.max(8, size * 0.022);
+
+  context.save();
+  context.strokeStyle = '#bd8c3f';
+  context.fillStyle = '#bd8c3f';
+  context.lineWidth = Math.max(2, size * 0.006);
+  context.globalAlpha = 0.88;
+  context.beginPath();
+  context.moveTo(start.x, start.y);
+  context.lineTo(end.x, end.y);
+  context.stroke();
+  context.beginPath();
+  context.moveTo(end.x, end.y);
+  context.lineTo(
+    end.x - head * Math.cos(angle - Math.PI / 6),
+    end.y - head * Math.sin(angle - Math.PI / 6),
+  );
+  context.lineTo(
+    end.x - head * Math.cos(angle + Math.PI / 6),
+    end.y - head * Math.sin(angle + Math.PI / 6),
+  );
+  context.closePath();
+  context.fill();
+  context.restore();
+}
+
+function drawPiece(
+  context: CanvasRenderingContext2D,
+  color: Cell,
+  x: number,
+  y: number,
+  radius: number,
+): void {
+  if (color === 0) return;
+  const red = color === 1;
+  const gradient = context.createRadialGradient(
+    x - radius * 0.35,
+    y - radius * 0.38,
+    radius * 0.08,
+    x,
+    y,
+    radius,
+  );
+  if (red) {
+    gradient.addColorStop(0, '#ff9a83');
+    gradient.addColorStop(0.5, '#c94c43');
+    gradient.addColorStop(1, '#762d2b');
+  } else {
+    gradient.addColorStop(0, '#7d8994');
+    gradient.addColorStop(0.45, '#303b47');
+    gradient.addColorStop(1, '#111820');
+  }
+
+  context.save();
+  context.beginPath();
+  context.arc(x, y, radius, 0, Math.PI * 2);
+  context.fillStyle = gradient;
+  context.fill();
+  context.lineWidth = Math.max(1.5, radius * 0.13);
+  context.strokeStyle = red ? '#692b29' : '#080d12';
+  context.stroke();
+  context.beginPath();
+  context.arc(x - radius * 0.28, y - radius * 0.3, radius * 0.2, 0, Math.PI * 2);
+  context.fillStyle = 'rgb(255 255 255 / 22%)';
+  context.fill();
+  context.restore();
+}
+
+function draw(): void {
+  const element = canvas.value;
+  if (!element) return;
+  const rect = element.getBoundingClientRect();
+  const size = Math.floor(Math.min(rect.width, rect.height));
+  if (size <= 0) return;
+
+  const ratio = Math.max(1, window.devicePixelRatio || 1);
+  const pixelSize = Math.round(size * ratio);
+  if (element.width !== pixelSize || element.height !== pixelSize) {
+    element.width = pixelSize;
+    element.height = pixelSize;
+  }
+
+  const context = element.getContext('2d');
+  if (!context) return;
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, size, size);
+
+  const background = context.createLinearGradient(0, 0, size, size);
+  background.addColorStop(0, '#f0dfbd');
+  background.addColorStop(1, '#d9bd8e');
+  context.fillStyle = background;
+  context.fillRect(0, 0, size, size);
+
+  const lineWidth = Math.max(2, size * 0.006);
+  context.strokeStyle = '#8c693b';
+  context.lineWidth = lineWidth;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+
+  for (const [x1, y1, x2, y2] of boardLineSegments()) {
+    const start = gridPosition(x1, y1, size);
+    const end = gridPosition(x2, y2, size);
+    context.beginPath();
+    context.moveTo(start.x, start.y);
+    context.lineTo(end.x, end.y);
+    context.stroke();
+  }
+
+  if (props.showCoordinates) {
+    context.fillStyle = '#6f583a';
+    context.font = String(Math.max(9, size * 0.022)) + 'px sans-serif';
+    context.textAlign = 'center';
+    for (let point = 0; point < 24; point += 1) {
+      const [column, row] = gridOf(point);
+      const position = boardPointPosition(point, size, 0.09, props.flipped);
+      context.fillText(
+        String.fromCharCode(97 + column) + (7 - row),
+        position.x,
+        position.y - size * 0.035,
+      );
+    }
+  }
+
+  const radius = Math.max(8, size * 0.027);
+  const legalTargets = new Set(props.legalMoves.map((move) => move.to));
+  const removableTargets = new Set(props.legalRemovals);
+  const threats = new Set(props.threatPoints);
+
+  for (const arrow of props.arrows) drawArrow(context, arrow.from, arrow.to, size);
+
+  for (let point = 0; point < 24; point += 1) {
+    const position = boardPointPosition(point, size, 0.09, props.flipped);
+
+    if (threats.has(point)) {
+      context.beginPath();
+      context.arc(position.x, position.y, radius * 1.55, 0, Math.PI * 2);
+      context.strokeStyle = '#d9a13f';
+      context.lineWidth = Math.max(2, size * 0.006);
+      context.stroke();
+    }
+
+    if (removableTargets.has(point)) {
+      context.beginPath();
+      context.arc(position.x, position.y, radius * 1.75, 0, Math.PI * 2);
+      context.strokeStyle = '#d84e48';
+      context.lineWidth = Math.max(2, size * 0.007);
+      context.stroke();
+    }
+
+    if (legalTargets.has(point) && props.snapshot.board[point] === 0) {
+      context.beginPath();
+      context.arc(position.x, position.y, radius * 0.42, 0, Math.PI * 2);
+      context.fillStyle = 'rgb(55 119 83 / 80%)';
+      context.fill();
+    }
+
+    if (props.selectedPoint === point || (isFocused.value && focusedPoint.value === point)) {
+      context.beginPath();
+      context.arc(
+        position.x,
+        position.y,
+        radius * (props.selectedPoint === point ? 1.55 : 1.35),
+        0,
+        Math.PI * 2,
+      );
+      context.strokeStyle = props.selectedPoint === point ? '#d84e48' : '#f8f1df';
+      context.lineWidth = Math.max(2, size * 0.006);
+      context.stroke();
+    }
+
+    if (props.snapshot.board[point] === 0) {
+      context.beginPath();
+      context.arc(position.x, position.y, Math.max(2.5, size * 0.008), 0, Math.PI * 2);
+      context.fillStyle = '#896a43';
+      context.fill();
+    } else {
+      drawPiece(context, props.snapshot.board[point]!, position.x, position.y, radius);
+    }
+  }
+
+}
+
+function onPointerDown(event: PointerEvent): void {
+  if (props.disabled || event.button !== 0) return;
+  const element = canvas.value;
+  if (!element) return;
+  const rect = element.getBoundingClientRect();
+  const size = Math.min(rect.width, rect.height);
+  const offsetX = (rect.width - size) / 2;
+  const offsetY = (rect.height - size) / 2;
+  const point = hitTestBoardPoint(
+    event.clientX - rect.left - offsetX,
+    event.clientY - rect.top - offsetY,
+    size,
+    Math.max(16, size * 0.065),
+    props.flipped,
+  );
+  if (point === null) return;
+  focusedPoint.value = point;
+  element.focus();
+  emit('pointClick', point);
+  draw();
+}
+
+function moveFocus(dx: number, dy: number): void {
+  const current = boardPointPosition(focusedPoint.value, 100, 0.09, props.flipped);
+  let bestPoint = focusedPoint.value;
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  for (let point = 0; point < 24; point += 1) {
+    if (point === focusedPoint.value) continue;
+    const candidate = boardPointPosition(point, 100, 0.09, props.flipped);
+    const vx = candidate.x - current.x;
+    const vy = candidate.y - current.y;
+    if (vx * dx + vy * dy <= 1) continue;
+    const primary = dx !== 0 ? Math.abs(vx) : Math.abs(vy);
+    const secondary = dx !== 0 ? Math.abs(vy) : Math.abs(vx);
+    const score = primary + secondary * 2.5;
+    if (score < bestScore) {
+      bestScore = score;
+      bestPoint = point;
+    }
+  }
+  focusedPoint.value = bestPoint;
+  draw();
+}
+
+function onKeyDown(event: KeyboardEvent): void {
+  if (event.key === 'ArrowLeft') moveFocus(-1, 0);
+  else if (event.key === 'ArrowRight') moveFocus(1, 0);
+  else if (event.key === 'ArrowUp') moveFocus(0, -1);
+  else if (event.key === 'ArrowDown') moveFocus(0, 1);
+  else if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    if (!props.disabled) emit('pointClick', focusedPoint.value);
+  } else return;
+  event.preventDefault();
+}
+
+onMounted(() => {
+  if (typeof ResizeObserver !== 'undefined' && canvas.value) {
+    resizeObserver = new ResizeObserver(draw);
+    resizeObserver.observe(canvas.value);
+  } else {
+    fallbackResize = draw;
+    window.addEventListener('resize', fallbackResize);
+  }
+  draw();
+});
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  if (fallbackResize) window.removeEventListener('resize', fallbackResize);
+});
+
+watch(
+  () => [
+    props.snapshot,
+    props.flipped,
+    props.selectedPoint,
+    props.legalMoves,
+    props.legalRemovals,
+    props.threatPoints,
+    props.arrows,
+    props.showCoordinates,
+    focusedPoint.value,
+    isFocused.value,
+  ],
+  draw,
+  { deep: true },
+);
+</script>
+
+<template>
+  <div class="board-canvas-wrap">
+    <canvas
+      ref="canvas"
+      class="board-canvas"
+      role="grid"
+      tabindex="0"
+      aria-label="九子棋棋盘，使用方向键选择交叉点，按回车确认"
+      :aria-disabled="disabled"
+      @pointerdown="onPointerDown"
+      @keydown="onKeyDown"
+      @focus="isFocused = true"
+      @blur="isFocused = false"
+    />
+  </div>
+</template>
+
+<style scoped>
+.board-canvas-wrap {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid #a78a5e;
+  border-radius: 14px;
+  background: #e7d3ad;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 18%);
+  touch-action: manipulation;
+}
+
+.board-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: manipulation;
+}
+
+.board-canvas:focus-visible {
+  outline: 3px solid #d6b36a;
+  outline-offset: -4px;
+}
+</style>

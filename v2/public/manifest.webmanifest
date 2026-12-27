@@ -1,0 +1,28 @@
+{
+  "id": "./",
+  "name": "九子棋 AI 2.0",
+  "short_name": "九子棋 AI",
+  "description": "九子棋分析、对弈、残局题库与研究工作区",
+  "start_url": "./#/analysis",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#17202b",
+  "theme_color": "#17202b",
+  "lang": "zh-CN",
+  "categories": ["games", "education"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

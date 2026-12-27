@@ -9,21 +9,25 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../js/services/engine-client.js'), 'utf8');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-function createEngineContext() {
+function createEngineContext({ readyTimeoutMs = 8000 } = {}) {
   class FakeWorker {
     static instances = [];
+    static readyModes = [];
+    static readyProtocols = [];
     constructor(url) {
       this.url = String(url);
       this.messages = [];
       this.terminated = false;
       FakeWorker.instances.push(this);
+      const shouldReady = FakeWorker.readyModes.length ? FakeWorker.readyModes.shift() : true;
+      const protocol = FakeWorker.readyProtocols.length ? FakeWorker.readyProtocols.shift() : 1;
       setTimeout(() => {
-        if (!this.terminated && this.onmessage) this.onmessage({ data: { ready: true, protocol: 1 } });
+        if (shouldReady && !this.terminated && this.onmessage) this.onmessage({ data: { ready: true, protocol } });
       }, 0);
     }
     postMessage(message) {
       this.messages.push(message);
-      const delay = message.job.type === 'review' ? 40 : 2;
+      const delay = message.job.type === 'ai' ? 80 : message.job.type === 'review' ? 40 : 2;
       setTimeout(() => {
         if (!this.terminated && this.onmessage) {
           this.onmessage({ data: {
@@ -46,7 +50,8 @@ function createEngineContext() {
     Promise,
     console
   });
-  vm.runInContext(source, context, { filename: 'engine-client.js', timeout: 5000 });
+  const configuredSource = source.replace('const ENGINE_READY_TIMEOUT = 8000;', 'const ENGINE_READY_TIMEOUT = ' + Number(readyTimeoutMs) + ';');
+  vm.runInContext(configuredSource, context, { filename: 'engine-client.js', timeout: 5000 });
   return { context, FakeWorker };
 }
 
@@ -142,4 +147,85 @@ test('cancelling a running task resets the published engine generation', async (
   await wait(10);handle.cancel();
   assert.ok(actions.some(x => x.action === 'ENGINE_TASK_STARTED'));
   assert.ok(actions.some(x => x.action === 'ENGINE_WORKER_RESET'));
+});
+
+
+test('Worker ready handshake timeout terminates the instance and a later task can recover', async () => {
+  const { context, FakeWorker } = createEngineContext({ readyTimeoutMs: 20 });
+  FakeWorker.readyModes = [false, true];
+  const compute = vm.runInContext('compute', context);
+  const timedOut = await new Promise(resolve => compute({ type: 'review' }, resolve));
+  assert.equal(timedOut, null);
+  assert.equal(FakeWorker.instances[0].terminated, true);
+  assert.equal(vm.runInContext('getEngineDiagnostics().state', context), 'idle');
+
+  const recovered = await new Promise(resolve => compute({ type: 'eval' }, resolve));
+  assert.equal(recovered, 'eval');
+  assert.equal(FakeWorker.instances.length, 2);
+});
+
+test('Worker protocol mismatch is rejected and the next Worker can recover', async () => {
+  const { context, FakeWorker } = createEngineContext();
+  FakeWorker.readyProtocols = [99, 1];
+  const compute = vm.runInContext('compute', context);
+  const incompatible = await new Promise(resolve => compute({ type: 'review' }, resolve));
+  assert.equal(incompatible, null);
+  assert.equal(FakeWorker.instances[0].terminated, true);
+
+  const recovered = await new Promise(resolve => compute({ type: 'ai' }, resolve));
+  assert.equal(recovered, 'ai');
+  assert.equal(FakeWorker.instances.length, 2);
+});
+
+test('messageerror releases the active task and allows a fresh Worker to recover', async () => {
+  const { context, FakeWorker } = createEngineContext();
+  const compute = vm.runInContext('compute', context);
+  const failed = new Promise(resolve => compute({ type: 'review' }, resolve));
+  await wait(10);
+  const worker = FakeWorker.instances[0];
+  worker.onmessageerror({ message: 'simulated decode failure', preventDefault() {} });
+  assert.equal(await failed, null);
+  assert.equal(worker.terminated, true);
+
+  const recovered = await new Promise(resolve => compute({ type: 'eval' }, resolve));
+  assert.equal(recovered, 'eval');
+  assert.equal(FakeWorker.instances.length, 2);
+});
+
+test('queued tasks can be cancelled without disturbing the active task', async () => {
+  const { context, FakeWorker } = createEngineContext();
+  const compute = vm.runInContext('compute', context);
+  const first = new Promise(resolve => compute({ type: 'ai' }, resolve));
+  await wait(10);
+  let cancelledCallbackCalled = false;
+  const cancelled = compute({ type: 'eval' }, () => { cancelledCallbackCalled = true; });
+  const retained = new Promise(resolve => compute({ type: 'review' }, resolve));
+  cancelled.cancel();
+
+  assert.equal(await first, 'ai');
+  assert.equal(await retained, 'review');
+  assert.equal(cancelledCallbackCalled, false);
+  assert.deepEqual(FakeWorker.instances[0].messages.map(x => x.job.type), ['ai', 'review']);
+  assert.equal(vm.runInContext('getEngineDiagnostics().queuedTasks', context), 0);
+});
+
+test('equal-priority queued tasks preserve FIFO order and stale duplicate replies are ignored', async () => {
+  const { context, FakeWorker } = createEngineContext();
+  const compute = vm.runInContext('compute', context);
+  const results = [];
+  const first = new Promise(resolve => compute({ type: 'ai' }, value => { results.push(value); resolve(value); }));
+  await wait(10);
+  const second = new Promise(resolve => compute({ type: 'eval' }, value => { results.push(value); resolve(value); }));
+  const third = new Promise(resolve => compute({ type: 'eval' }, value => { results.push(value); resolve(value); }));
+
+  assert.equal(await first, 'ai');
+  assert.equal(await second, 'eval');
+  assert.equal(await third, 'eval');
+  assert.deepEqual(results, ['ai', 'eval', 'eval']);
+  const worker = FakeWorker.instances[0];
+  const lastMessage = worker.messages[worker.messages.length - 1];
+  worker.onmessage({ data: { id: lastMessage.id, generation: lastMessage.generation, result: 'duplicate' } });
+  worker.onmessage({ data: { id: lastMessage.id + 100, generation: lastMessage.generation - 1, result: 'stale' } });
+  assert.deepEqual(results, ['ai', 'eval', 'eval']);
+  assert.deepEqual(worker.messages.map(x => x.job.type), ['ai', 'eval', 'eval']);
 });

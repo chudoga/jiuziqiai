@@ -1,0 +1,38 @@
+name: Jiuziqi 2.0 foundation
+
+on:
+  pull_request:
+    paths:
+      - 'v2/**'
+  push:
+    branches:
+      - 'feat/2.0-phase1-foundation'
+    paths:
+      - 'v2/**'
+      - '.github/workflows/v2-foundation.yml'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install
+      - name: Lint, typecheck and unit tests
+        run: npm run check
+      - name: Build production assets
+        run: VITE_ENABLE_E2E=true npm run build
+      - name: Build and validate GitHub Pages subpath
+        run: npm run build:pages
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+      - name: Run browser E2E
+        run: npm run test:e2e
