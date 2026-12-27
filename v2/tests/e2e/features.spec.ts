@@ -45,7 +45,7 @@ test('saved setup is visible in replay library without importing legacy records'
   await page.goto('/#/editor');
   await page.getByLabel('局面名称').fill('回放测试局');
   await page.getByRole('button', { name: '保存摆局' }).click();
-  await expect(page.getByRole('status')).toContainText('摆局已保存');
+  await expect(page.locator('.challenge-message')).toContainText('摆局已保存');
   await page.goto('/#/replay/demo');
   await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
   await expect(page.getByLabel('已保存对局')).toContainText('回放测试局');
@@ -89,7 +89,7 @@ test('replay starts from a saved custom FEN position', async ({ page }) => {
   await expect(page.getByText('FEN 局面已载入', { exact: false })).toBeVisible();
   await page.getByLabel('局面名称').fill('自定义起始棋谱');
   await page.getByRole('button', { name: '保存摆局' }).click();
-  await expect(page.getByRole('status')).toContainText('摆局已保存');
+  await expect(page.locator('.challenge-message')).toContainText('摆局已保存');
   await page.goto('/#/replay/demo');
   await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
   await expect(page.getByLabel('已保存对局')).toContainText('自定义起始棋谱');
