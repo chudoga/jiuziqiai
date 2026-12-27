@@ -223,10 +223,6 @@ function formatScore(score: number): string {
       <aside class="engine-panel">
         <div class="panel-heading"><h2>引擎</h2><span>{{ engineStatus }}</span></div>
         <p class="muted">主页执子设置独立于对弈会话。</p>
-        <div class="preference-row">
-          <button type="button" :aria-pressed="Boolean(aiMask & 1)" @click="homeEngine.setColorEnabled('red', !(aiMask & 1))">引擎执红</button>
-          <button type="button" :aria-pressed="Boolean(aiMask & 2)" @click="homeEngine.setColorEnabled('black', !(aiMask & 2))">引擎执黑</button>
-        </div>
         <dl class="engine-status">
           <div><dt>引擎状态</dt><dd>{{ engineStatus }}</dd></div>
           <div><dt>主页偏好掩码</dt><dd data-testid="home-ai-mask">{{ aiMask }}</dd></div>

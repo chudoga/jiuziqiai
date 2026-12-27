@@ -135,7 +135,7 @@ function previewMusic(): void {
 <template>
   <section class="workspace-page feature-page">
     <div class="page-heading"><div><p class="eyebrow">WORKSPACE / SETTINGS</p><h1>设置</h1>
-      <p class="muted">偏好保存在独立的 2.1 localStorage 命名空间中，不读取 1.17 设置。</p></div></div>
+      <p class="muted">偏好与棋局数据保存在独立的 2.1 数据空间中，不读取或覆盖 1.17 设置。</p></div></div>
     <div class="settings-card preferences-grid">
       <label>界面主题
         <select v-model="preferences.theme"><option value="dark">深色</option><option value="light">浅色</option><option value="green">青绿</option></select>
