@@ -69,11 +69,14 @@ export function validateSnapshot(value: unknown): asserts value is GameSnapshot 
   if (state.winner !== null && state.draw) throw new Error('胜负与和棋状态不能同时成立');
 
   const typed = state as unknown as GameSnapshot;
+  if (Math.abs(typed.inHand[1] - typed.inHand[2]) > 1) {
+    throw new Error('双方待摆棋子数量差距最多只能为 1');
+  }
   for (const color of [1, 2] as const) {
     const captured = typed.captured[color];
     if (
       captured !== null &&
-      typed.board.filter((cell) => cell === color).length + typed.inHand[color] + captured > 9
+      typed.board.filter((cell) => cell === color).length + typed.inHand[color] + captured !== 9
     ) {
       throw new Error('棋子总数超过每方 9 枚的上限');
     }
