@@ -1,6 +1,6 @@
-# 九子棋 AI 2.0
+# 九子棋 AI 2.0（备用版本）
 
-2.0 是独立于仓库根目录 1.17 应用的新工程。正式 Pages 路径为 `/jiuziqiai/v2/`，仓库根首页会转向 2.0；原有 1.17 页面仍保留在根目录，可由 `/analysis.html` 等旧入口打开。
+2.0 是独立于仓库根目录 1.17 主版本的备用工程。正式 Pages 路径为 `/jiuziqiai/v2/`。**仓库根首页默认进入 1.17**；1.17 左侧导航提供“2.0备用”入口，可在新标签页打开本版本。
 
 2.0 使用独立依赖、独立存储空间和独立 PWA 缓存，不会自动读取或导入 1.17 历史棋局、棋谱、研究存档或完整备份。
 
@@ -47,11 +47,11 @@ npm run test:e2e
 npm run preview
 ```
 
-生产构建会执行 bundle budget 检查。build:pages 会以 `/jiuziqiai/v2/` 为 base path 构建，并在模拟子目录中验证资源路径、Manifest、Service Worker scope 和离线恢复。Playwright 覆盖桌面 Chromium、iPhone WebKit、iPad WebKit 视口及 GitHub Pages 子目录。以上均为自动化浏览器测试，不是实机测试；项目已按用户决定豁免真机验收。详细结果见 [最终自动化验收记录](./docs/final-automated-acceptance.md) 和 [阶段 10 记录](./docs/phase10-pages-release-verification.md)。
+生产构建会执行 bundle budget 检查。build:pages 会以 `/jiuziqiai/v2/` 为 base path 构建，并在模拟子目录中验证资源路径、Manifest、Service Worker scope 和离线恢复。Playwright 覆盖桌面 Chromium、iPhone WebKit、iPad WebKit 视口及 GitHub Pages 子目录。以上均为自动化浏览器测试，不是实机测试；真实设备验收已按用户决定豁免。详细结果见 [最终自动化验收记录](./docs/final-automated-acceptance.md) 和 [阶段 10 记录](./docs/phase10-pages-release-verification.md)。
 
 ## Pages 发布
 
-根目录的 GitHub Actions 工作流会先运行 1.17 与 2.0 的回归；只有二者全部通过，才会构建并上传 Pages 产物。部署时将此目录的构建产物放入站点 `/v2/` 子目录，根首页转向这里。2.0 PWA 通过独立 Manifest 和 Service Worker 运行。
+本应用作为备用版本部署到 `/v2/` 子目录；仓库根入口由 1.17 主版本使用。两者分别注册 PWA Manifest 和 Service Worker，缓存范围互相隔离。
 
 ## 技术版本基线
 

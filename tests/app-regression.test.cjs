@@ -64,6 +64,14 @@ test('home new-game action preserves engine-side selection',()=>{
   assert.equal(body.includes('aiMask:0'),false);
   assert.equal(body.includes('syncMasterAiButtons();'),false);
 });
+test('homepage AI preference defaults to manual and never inherits a restored play-session mask',()=>{
+  const start=app.indexOf('function restoreHomeAiMask()');
+  const end=app.indexOf('function syncMasterAiButtons()',start);
+  const restore=app.slice(start,end);
+  assert.ok(restore.includes("store.get('homeAiMask',0)"));
+  assert.equal(restore.includes('aiMask'),false);
+  assert.ok(app.includes('homeAiMask=restoreHomeAiMask();'));
+});
 test('analysis workspace clears a saved puzzle mode before the home refresh',()=>{
   const marker=app.indexOf("const requestedView");
   const analysisBranch=app.slice(app.indexOf("} else {",app.indexOf("requestedView === 'puzzles'",marker)));
@@ -81,14 +89,21 @@ test('play back button uses one simple stroked chevron without extra decoration'
   assert.ok(css.includes('content:none!important;display:none!important'));
 });
 
-test('service worker revision invalidates stale 1.16.4 app-shell caches and isolates the 2.0 route',()=>{
+test('service worker caches the 1.17 primary shell and isolates the 2.0 backup route',()=>{
   const sw=read('sw.js');
-  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-2.0-primary-entry';"));
+  assert.ok(sw.includes("const CACHE = 'jiuziqi-pwa-1.17.1-main-analysis';"));
   assert.ok(sw.includes("'./js/services/app-state.js'"));
   assert.ok(sw.includes('self.skipWaiting()'));
   assert.ok(sw.includes('self.clients.claim()'));
   assert.ok(sw.includes("if (path.startsWith(v2Path))"));
   assert.ok(sw.includes('status: 503'));
+});
+
+test('default homepage opens 1.17 analysis and exposes 2.0 as the backup entry',()=>{
+  const index=read('index.html'),workspace=read('workspace.html');
+  assert.ok(index.includes("window.location.replace('./analysis.html')"));
+  assert.ok(index.includes('href="./v2/"'));
+  assert.ok(workspace.includes('id="v2BackupLink"'));
 });
 
 test('1.17 unified state is loaded before compatibility services and synced from legacy session',()=>{

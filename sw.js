@@ -1,5 +1,5 @@
 // Bump this revision whenever a precached application asset or entry route changes.
-const CACHE = 'jiuziqi-pwa-2.0-primary-entry';
+const CACHE = 'jiuziqi-pwa-1.17.1-main-analysis';
 
 const SHELL = [
   './',

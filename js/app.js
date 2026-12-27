@@ -722,6 +722,7 @@ function setMode(which, asCampaign) {
   restart();
 }
 
+function restoreHomeAiMask(){const stored=Number(store.get('homeAiMask',0));return Number.isFinite(stored)?(Math.trunc(stored)&3):0;}
 function syncMasterAiButtons(){const red=!!(homeAiMask&1),black=!!(homeAiMask&2);$('aiRedBtn').classList.toggle('selected',red);$('aiBlackBtn').classList.toggle('selected',black);$('aiRedBtn').setAttribute('aria-pressed',String(red));$('aiBlackBtn').setAttribute('aria-pressed',String(black));}
 function setMasterAiColor(color){if(puzzle>=0)exitPuzzle();stopAi();homeAiMask^=(1<<(color-1));store.set('homeAiMask',homeAiMask);aiMask=homeAiMask;mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;if(typeof AppState!=='undefined')AppState.dispatch('SET_AI_MASK',{mask:aiMask});if(researchMode.active&&researchMode.phase!=='editing')researchMode.phase=aiMask?'play':'analysis';SessionState.commit({mode,campaign,aiSide,aiMask,researchMode});syncMasterAiButtons();refresh();toast(aiMask===3?'大师 AI 对战大师 AI':aiMask===1?'大师 AI 执红；黑方由你执棋':aiMask===2?'大师 AI 执黑；红方由你执棋':'已切换为本地双人；当前局面保留');}
 function chooseColor(then) {
@@ -1033,7 +1034,7 @@ function boot() {
   applyTheme();
   applyMusic();
   const requestedView = new URLSearchParams(location.search).get('view') || document.body.dataset.page || 'analysis';
-  homeAiMask=Number.isFinite(Number(store.get('homeAiMask',aiMask)))?(Math.trunc(Number(store.get('homeAiMask',aiMask)))&3):0;
+  homeAiMask=restoreHomeAiMask();
   if(requestedView==='analysis'||requestedView==='editor'){
     aiMask=homeAiMask;
     mode=aiMask?LEVELS.length:0;aiSide=aiMask===1?1:aiMask===2?2:0;campaign=false;
