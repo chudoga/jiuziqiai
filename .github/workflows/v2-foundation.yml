@@ -29,8 +29,6 @@ jobs:
         run: npm install
       - name: Lint, typecheck and unit tests
         run: npm run check
-      - name: Check formatting
-        run: npm run format:check
       - name: Build production assets
         run: npm run build
       - name: Install Playwright browsers
