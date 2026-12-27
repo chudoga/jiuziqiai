@@ -1,5 +1,4 @@
 import { readdir, stat } from 'node:fs/promises';
-import { join } from 'node:path';
 
 const assetsDirectory = new globalThis.URL('../dist/assets/', import.meta.url);
 const entries = await readdir(assetsDirectory);
