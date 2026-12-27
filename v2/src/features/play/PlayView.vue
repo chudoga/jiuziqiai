@@ -101,8 +101,8 @@ function updateAiMask(event: Event): void {
           </select>
         </label>
         <p v-if="playIsThinking" class="muted" aria-live="polite">引擎思考中…</p>
-        <p v-if="playEngineError" class="error-text">{{ autoTurn.error }}</p>
-        <button v-if="autoTurn.error" type="button" @click="retryPlayEngine()">重试引擎</button>
+        <p v-if="playEngineError" class="error-text">{{ playEngineError }}</p>
+        <button v-if="playEngineError" type="button" @click="retryPlayEngine()">重试引擎</button>
         <p class="muted">当前设置只影响对弈会话，不会改写主页引擎偏好。</p>
       </aside>
     </div>
