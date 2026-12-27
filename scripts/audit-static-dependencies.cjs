@@ -78,7 +78,7 @@ for (const module of modules) {
 
 const html = fs.readFileSync(htmlPath, 'utf8');
 const css = fs.readFileSync(cssPath, 'utf8');
-const htmlIds = new Set([...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((match) => match[1]));
+const htmlIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]));
 const jsIdRefs = new Map();
 const jsClassRefs = new Set();
 
@@ -91,16 +91,16 @@ function addIdRef(file, id, line) {
 for (const module of modules) {
   const src = module.source;
   const file = module.file;
-  for (const match of src.matchAll(/(?:getElementById|querySelector)\\(\\s*['"]#?([A-Za-z_][\\w:-]*)['"]\\s*\\)/g)) {
-    addIdRef(file, match[1], src.slice(0, match.index).split('\\n').length);
+  for (const match of src.matchAll(/(?:getElementById|querySelector)\(\s*['"]#?([A-Za-z_][\w:-]*)['"]\s*\)/g)) {
+    addIdRef(file, match[1], src.slice(0, match.index).split('\n').length);
   }
-  for (const match of src.matchAll(/\\$\\(\\s*['"]([A-Za-z_][\\w:-]*)['"]\\s*\\)/g)) {
-    addIdRef(file, match[1], src.slice(0, match.index).split('\\n').length);
+  for (const match of src.matchAll(/\$\(\s*['"]([A-Za-z_][\w:-]*)['"]\s*\)/g)) {
+    addIdRef(file, match[1], src.slice(0, match.index).split('\n').length);
   }
-  for (const match of src.matchAll(/classList\\.(?:add|remove|toggle|contains)\\([^)]*?['"]([A-Za-z_][\\w-]*)['"]/g)) jsClassRefs.add(match[1]);
+  for (const match of src.matchAll(/classList\.(?:add|remove|toggle|contains)\([^)]*?['"]([A-Za-z_][\w-]*)['"]/g)) jsClassRefs.add(match[1]);
 }
 
-const cssClasses = new Set([...css.matchAll(/\\.([A-Za-z_][\\w-]*)/g)].map((match) => match[1]));
+const cssClasses = new Set([...css.matchAll(/\.([A-Za-z_][\w-]*)/g)].map((match) => match[1]));
 const missingIds = [...jsIdRefs.keys()].filter((id) => !htmlIds.has(id));
 const dynamicClassNames = [...jsClassRefs].filter((name) => !cssClasses.has(name));
 
@@ -118,4 +118,4 @@ const result = {
   jsRuntimeClassNamesNotFoundInCss: dynamicClassNames
 };
 
-process.stdout.write(JSON.stringify(result, null, 2) + '\\n');
+process.stdout.write(JSON.stringify(result, null, 2) + '\n');
