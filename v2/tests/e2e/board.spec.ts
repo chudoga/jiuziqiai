@@ -19,6 +19,7 @@ test('analysis board supports placement, turn switching and new-game reset', asy
   });
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
 
+  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '新局' }).click();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
 });
@@ -71,4 +72,13 @@ test('play AI controls only the configured side and applies its Worker move', as
 
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 15000 });
   await expect(page.getByText('黑方行棋', { exact: true })).toBeVisible();
+});
+
+
+test('analysis toolbar can request an immediate legal engine move without changing AI-side preferences', async ({ page }) => {
+  await page.goto('/#/analysis');
+  await expect(page.getByTestId('home-ai-mask')).toHaveText('0');
+  await page.getByRole('button', { name: '立即出着' }).click();
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 20000 });
+  await expect(page.getByTestId('home-ai-mask')).toHaveText('0');
 });
