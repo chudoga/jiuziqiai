@@ -47,5 +47,5 @@ export function clonePosition(position: Position): Position {
 }
 
 export function pieceCount(position: Position, color: Color): number {
-  return position.board.reduce((count, cell) => count + Number(cell === color), 0);
+  return position.board.reduce<number>((count, cell) => count + Number(cell === color), 0);
 }
