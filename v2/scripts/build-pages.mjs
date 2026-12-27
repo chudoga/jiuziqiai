@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { env, execPath, exit } from 'node:process';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
+const root = fileURLToPath(new globalThis.URL('../', import.meta.url));
 const viteCli = resolve(root, 'node_modules/vite/bin/vite.js');
 const result = spawnSync(execPath, [viteCli, 'build', '--outDir', 'dist-pages'], {
   cwd: root,
