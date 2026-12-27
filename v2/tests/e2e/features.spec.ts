@@ -66,7 +66,7 @@ test('settings can create and restore an independent 2.0 backup', async ({ page 
   await page.goto('/#/settings');
   await page.getByRole('button', { name: '创建内部备份' }).click();
   await expect(page.locator('p[role="status"]')).toContainText('内部备份已创建');
-  await expect(page.getByText('九子棋 AI 2.0 备份')).toBeVisible();
+  await expect(page.getByText('九子棋 AI 2.1 备份')).toBeVisible();
   page.on('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '恢复' }).click();
   await expect(page.locator('p[role="status"]')).toContainText('备份已恢复');

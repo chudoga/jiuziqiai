@@ -33,3 +33,34 @@ test('bundled module worker boots and returns a legal opening action', async ({ 
   expect((result as { to: number }).to).toBeGreaterThanOrEqual(0);
   expect((result as { to: number }).to).toBeLessThan(24);
 });
+
+test('2.1 uses a persistent left navigation rail and shared workspace routes', async ({ page }) => {
+  await page.goto('/#/analysis');
+  await expect(page.locator('.side-rail')).toBeVisible();
+  for (const label of ['分析', '对弈', '题库', '摆局', '棋谱', '研究', '设置']) {
+    await expect(page.getByRole('link', { name: label, exact: true })).toBeVisible();
+  }
+  await page.getByRole('link', { name: '题库', exact: true }).click();
+  await expect(page).toHaveURL(/#\\/puzzles$/);
+  await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
+  await page.getByRole('link', { name: '设置', exact: true }).click();
+  await expect(page).toHaveURL(/#\\/settings$/);
+  await expect(page.getByRole('heading', { name: '设置' })).toBeVisible();
+});
+
+test('2.1 mobile analysis switches between board, move list and engine panels', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/analysis');
+  await expect(page.locator('.side-rail')).toBeVisible();
+  const tabs = page.locator('.mobile-panel-tabs');
+  await expect(tabs).toBeVisible();
+  await tabs.getByRole('button', { name: '棋谱' }).click();
+  await expect(page.locator('.analysis-layout')).toHaveAttribute('data-panel', 'moves');
+  await expect(page.locator('.move-panel')).toBeVisible();
+  await tabs.getByRole('button', { name: '引擎' }).click();
+  await expect(page.locator('.analysis-layout')).toHaveAttribute('data-panel', 'engine');
+  await expect(page.locator('.engine-panel')).toBeVisible();
+  await tabs.getByRole('button', { name: '棋盘' }).click();
+  await expect(page.locator('.analysis-layout')).toHaveAttribute('data-panel', 'board');
+  await expect(page.locator('canvas[role="grid"]')).toBeVisible();
+});
