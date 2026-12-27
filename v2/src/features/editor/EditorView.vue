@@ -38,7 +38,7 @@ function updateSnapshot(mutator: (next: GameSnapshot) => void): void {
   game.loadSnapshot(next);
 }
 function editPoint(point: number): void {
-  const current = snapshot.value.board[point];
+  const current = snapshot.value.board[point] ?? 0;
   if (tool.value === 'erase') {
     if (current === 0) return;
     const nextHand = snapshot.value.inHand[current] + 1;
