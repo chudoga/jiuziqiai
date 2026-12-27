@@ -479,3 +479,95 @@ h3 { font-size: .95rem; }
   border-color: var(--accent);
   background: var(--active);
 }
+
+
+/* Phase 4: classic game workspace */
+.play-layout {
+  grid-template-columns: minmax(180px, 22%) minmax(340px, 53%) minmax(245px, 25%);
+  grid-template-areas: "moves board settings";
+  align-items: start;
+}
+.play-layout .play-move-panel { grid-area: moves; }
+.play-layout .board-region { grid-area: board; max-width: min(76vh, 720px); }
+.play-layout .settings-card { grid-area: settings; }
+.play-toolbar {
+  justify-content: flex-start;
+  padding: .55rem .65rem;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.play-toolbar button { min-height: 38px; }
+.play-toolbar [role='status'] { color: var(--muted); font-size: .78rem; }
+.game-result {
+  display: inline-flex;
+  align-items: center;
+  padding: .35rem .7rem;
+  border: 1px solid #d9b66c;
+  border-radius: 999px;
+  color: #875d17;
+  background: #fff1c9;
+  font-size: .85rem;
+}
+.puzzle-workspace {
+  display: grid;
+  grid-template-columns: minmax(190px, 23%) minmax(340px, 52%) minmax(245px, 25%);
+  grid-template-areas: "puzzle-list puzzle-board puzzle-detail";
+  align-items: start;
+  gap: .8rem;
+}
+.puzzle-list-panel { grid-area: puzzle-list; }
+.puzzle-board-panel { grid-area: puzzle-board; min-width: 0; }
+.puzzle-detail-panel { grid-area: puzzle-detail; }
+.puzzle-list {
+  display: grid;
+  gap: .35rem;
+  max-height: min(72vh, 720px);
+  overflow: auto;
+  padding: .55rem;
+}
+.puzzle-list button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  text-align: left;
+}
+.puzzle-list button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent-dark);
+  background: var(--active);
+}
+.puzzle-list small { color: var(--muted); white-space: nowrap; }
+.puzzle-detail-panel { display: grid; gap: .7rem; }
+.puzzle-detail-panel .feature-toolbar { display: grid; }
+.puzzle-detail-panel .feature-toolbar label { display: grid; }
+.puzzle-detail-panel .feature-toolbar select { width: 100%; }
+.puzzle-detail-panel .card-actions { display: grid; grid-template-columns: 1fr 1fr; }
+.puzzle-board-panel .active-challenge { max-width: min(100%, 720px); }
+@media (max-width: 1160px) {
+  .play-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(245px, 295px);
+    grid-template-areas: "board settings" "moves settings";
+  }
+  .play-layout .play-move-panel { max-height: 34vh; min-height: 180px; }
+  .puzzle-workspace {
+    grid-template-columns: minmax(180px, 28%) minmax(0, 1fr);
+    grid-template-areas: "puzzle-list puzzle-detail" "puzzle-board puzzle-board";
+  }
+}
+@media (max-width: 760px) {
+  .play-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "board" "moves" "settings";
+  }
+  .play-layout .play-move-panel { max-height: 32vh; min-height: 140px; }
+  .play-layout .board-region { max-width: min(100%, 66vh); }
+  .puzzle-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "puzzle-detail" "puzzle-board" "puzzle-list";
+  }
+  .puzzle-list { max-height: 38vh; }
+  .puzzle-board-panel .active-challenge { width: 100%; }
+}
