@@ -1,6 +1,8 @@
 import { readdir, stat } from 'node:fs/promises';
+import { argv } from 'node:process';
 
-const assetsDirectory = new globalThis.URL('../dist/assets/', import.meta.url);
+const outputDirectory = argv[2] ?? 'dist';
+const assetsDirectory = new globalThis.URL('../' + outputDirectory + '/assets/', import.meta.url);
 const entries = await readdir(assetsDirectory);
 const assets = await Promise.all(entries.map(async (name) => ({
   name,

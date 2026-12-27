@@ -2,7 +2,7 @@
 
 2.0 是独立于仓库根目录 1.17 正式版的新工程，位于本目录。2.0 使用独立依赖、独立存储空间和独立 PWA 缓存，不会自动读取或导入 1.17 历史棋局、棋谱、研究存档或完整备份。
 
-## 当前实现（阶段 0—9 已建立，阶段 9 自动化验收进行中）
+## 当前实现（阶段 0—10 已完成自动化验收，尚未部署）
 
 - **工程与路由：** Vue 3、TypeScript、Vite、Pinia、Vue Router；路由使用 Hash History，兼容 GitHub Pages 子目录。
 - **棋局核心：** 九子棋规则、局面/FEN、走子/撤销重做、棋谱记录、结果判定与新格式序列化。
@@ -40,15 +40,16 @@ npm run lint
 npm run typecheck
 npm run test:unit
 npm run build
+npm run build:pages
 npm run test:e2e
 npm run preview
 ```
 
-生产构建会执行 bundle budget 检查。Playwright 覆盖桌面 Chromium、iPhone WebKit 与 iPad WebKit 视口；PWA 离线恢复在 Chromium 中测试。这些是自动化浏览器测试，不是实机测试；项目当前已按用户决定豁免真机验收。
+生产构建会执行 bundle budget 检查。build:pages 会以 /jiuziqiai/v2/ 为 base path 构建，并在模拟子目录中验证资源路径、Manifest、Service Worker scope 和离线恢复。Playwright 覆盖桌面 Chromium、iPhone WebKit、iPad WebKit 视口及 GitHub Pages 子目录。以上均为自动化浏览器测试，不是实机测试；项目已按用户决定豁免真机验收。阶段 9 详细结果见 [最终自动化验收记录](./docs/final-automated-acceptance.md)。
 
 ## 最终验收
 
-发布依赖顺序、数据安全边界和正式切换条件见 [2.0 最终验收与发布清单](docs/2.0-final-acceptance-checklist.md)。
+发布依赖顺序、数据安全边界和正式切换条件见 [2.0 最终验收与发布清单](docs/2.0-final-acceptance-checklist.md)。GitHub Pages 子目录验证说明见 [阶段 10 记录](docs/phase10-pages-release-verification.md)。
 
 ## GitHub Pages
 

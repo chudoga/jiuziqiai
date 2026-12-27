@@ -30,6 +30,8 @@ jobs:
         run: npm run check
       - name: Build production assets
         run: VITE_ENABLE_E2E=true npm run build
+      - name: Build and validate GitHub Pages subpath
+        run: npm run build:pages
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
       - name: Run browser E2E
