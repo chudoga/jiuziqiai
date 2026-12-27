@@ -24,7 +24,7 @@ const { preferences } = useUiPreferences();
 const puzzleStore = usePuzzleStore();
 const { status, attempts, hintsUsed } = storeToRefs(puzzleStore);
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
-  useGameBoardInteraction();
+  useGameBoardInteraction('puzzle');
 const filter = ref<'all' | 'unsolved' | 'solved' | 'favorites'>('all');
 const progress = ref<PuzzleProgress>({ solved: [], wrong: {}, hints: {}, favorites: [] });
 const selectedId = ref<string | null>(null);
