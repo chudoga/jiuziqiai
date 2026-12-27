@@ -7,10 +7,12 @@ import type { Color, GameSnapshot } from '../../domain/types';
 import { GameRepository } from '../../storage/repositories';
 import { useStorageDatabase } from '../../storage/injection';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
+import { useUiPreferences } from '../../services/uiPreferences';
 
 const router = useRouter();
 const repository = new GameRepository(useStorageDatabase());
 const { game, snapshot, selectedPoint, legalMoves, legalRemovals, threatPoints } = useGameBoardInteraction();
+const { preferences } = useUiPreferences();
 const tool = ref<'red' | 'black' | 'erase'>('red');
 const turn = ref<Color>(1);
 const name = ref('自定义摆局');
@@ -136,7 +138,8 @@ function openAnalysis(): void {
     <div class="editor-layout">
       <section class="board-region">
         <BoardCanvas :snapshot="snapshot" :selected-point="selectedPoint" :legal-moves="legalMoves"
-          :legal-removals="legalRemovals" :threat-points="threatPoints" @point-click="editPoint" />
+          :legal-removals="legalRemovals" :threat-points="preferences.threatWarning ? threatPoints : []"
+          :show-coordinates="preferences.coordinates" @point-click="editPoint" />
         <p class="challenge-message" role="status">{{ message }}</p>
       </section>
       <aside class="settings-card editor-tools">
