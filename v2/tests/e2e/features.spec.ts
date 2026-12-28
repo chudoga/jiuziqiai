@@ -162,7 +162,7 @@ test('research workspace persists, renames and reloads a branch', async ({ page 
   await page.getByLabel('分支名称').fill('测试分支');
   await page.getByRole('button', { name: '保存当前局面为分支' }).click();
   await expect(page.getByRole('heading', { name: '测试分支' })).toBeVisible();
-  await page.getByRole('button', { name: '重命名' }).click();
+  await page.locator('.branch-list li').getByRole('button', { name: '重命名' }).click();
   const renameDialog = page.getByRole('dialog', { name: '重命名研究分支' });
   await expect(renameDialog).toBeVisible();
   await renameDialog.locator('textarea').fill('重命名后的分支');
@@ -330,5 +330,5 @@ test('analysis FEN import uses the shared text dialog and Escape preserves the c
   const retryDialog = page.getByRole('dialog', { name: '导入 FEN' });
   await retryDialog.locator('textarea').fill('r.......b..............._8_8_1_0_1_0_0');
   await retryDialog.getByRole('button', { name: '载入 FEN' }).click();
-  await expect(page.getByText('FEN 局面已载入。')).toBeVisible();
+  await expect(page.locator('.analysis-feedback')).toContainText('FEN 局面已载入。');
 });
