@@ -286,3 +286,36 @@ test('A-02 reports an application bundle load failure instead of leaving a blank
   await expect(page.locator('#app [role="alert"]')).toContainText('程序文件加载失败');
   await expect(page.locator('#app').getByRole('link', { name: /重新加载/ })).toBeVisible();
 });
+
+
+test('A-06 panel resizers support keyboard, pointer drag, bounds and persisted widths', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto('/#/analysis');
+
+  const notationResizer = page.getByRole('separator', { name: '调整棋谱面板宽度' });
+  const engineResizer = page.getByRole('separator', { name: '调整引擎面板宽度' });
+  await expect(notationResizer).toHaveAttribute('aria-valuenow', '240');
+  await expect(engineResizer).toHaveAttribute('aria-valuenow', '280');
+
+  await notationResizer.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(notationResizer).toHaveAttribute('aria-valuenow', '256');
+
+  await engineResizer.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(engineResizer).toHaveAttribute('aria-valuenow', '296');
+
+  const bounds = await notationResizer.boundingBox();
+  if (!bounds) throw new Error('Notation panel resizer is not laid out');
+  const startX = bounds.x + bounds.width / 2;
+  const startY = bounds.y + Math.min(80, bounds.height / 2);
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 32, startY, { steps: 4 });
+  await page.mouse.up();
+  await expect(notationResizer).toHaveAttribute('aria-valuenow', '288');
+
+  await page.reload();
+  await expect(page.getByRole('separator', { name: '调整棋谱面板宽度' })).toHaveAttribute('aria-valuenow', '288');
+  await expect(page.getByRole('separator', { name: '调整引擎面板宽度' })).toHaveAttribute('aria-valuenow', '296');
+});
