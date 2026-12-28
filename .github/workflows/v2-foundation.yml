@@ -34,24 +34,7 @@ jobs:
         with:
           node-version: 24
       - name: Install dependencies
-        run: npm install
-      - name: Export generated dependency lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: v2-generated-package-lock
-          path: v2/package-lock.json
-          if-no-files-found: error
-          retention-days: 3
-      - name: Commit generated dependency lockfile
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/2.2-completion'
-        run: |
-          git add package-lock.json
-          if git diff --cached --quiet; then
-            echo "Dependency lockfile is already committed."
-            exit 0
-          fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "build: add generated v2 dependency lockfile"
-          git push
+        run: npm ci
       - name: Lint, typecheck and unit tests
         run: npm run check
       - name: Build production assets
