@@ -146,6 +146,24 @@ test('analysis, play, puzzle and editor keep independent board positions', async
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
 });
 
+test('play recovery restores the difficulty and random color resolution', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByLabel('难度').selectOption('advanced');
+  await page.getByLabel('执子选择').selectOption('black');
+  await page.getByRole('button', { name: '下棋' }).click();
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 20000 });
+
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: '对弈设置' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '继续上一局' })).toBeEnabled();
+  await page.getByRole('button', { name: '继续上一局' }).click();
+
+  const session = page.locator('.play-session-card');
+  await expect(session).toContainText('难度：高手');
+  await expect(session).toContainText('你执黑方');
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+});
+
 test('play automatically saves and restores an unfinished game', async ({ page }) => {
   await page.goto('/#/play');
   await page.getByLabel('对弈模式').selectOption('local-two-player');
