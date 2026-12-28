@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { Game } from '../../domain/game';
@@ -18,6 +18,7 @@ import { useGamePersistence } from '../../services/useGamePersistence';
 import { confirmDialog, showToast } from '../../services/feedback';
 import { shouldIgnoreWorkspaceShortcut } from '../../services/keyboardShortcuts';
 
+const route = useRoute();
 const router = useRouter();
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
   useGameBoardInteraction('play');
@@ -285,6 +286,18 @@ async function agreeDraw(): Promise<void> {
     actionMessage.value = '双方以和棋结束。';
   }
 }
+
+watch(() => route.query.intent, async (intent) => {
+  if (intent !== 'resign' && intent !== 'draw') return;
+  if (!gameStarted.value) {
+    actionMessage.value = '请先开始对局，再使用该操作。';
+  } else if (intent === 'resign') {
+    await resignGame();
+  } else {
+    await agreeDraw();
+  }
+  await router.replace({ query: { ...route.query, intent: undefined } });
+});
 
 function returnToAnalysis(): void {
   optionsOpen.value = false;
