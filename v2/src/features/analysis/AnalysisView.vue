@@ -862,6 +862,7 @@ function formatScore(score: number): string {
           :arrows="arrows"
           :disabled="phase === 'finished' || shouldHomeMove || Boolean(historyArchive)"
           :show-coordinates="preferences.coordinates"
+          :piece-patterns="preferences.piecePatterns"
           @point-click="handlePointClick"
         />
         <div class="board-status" aria-live="polite">
