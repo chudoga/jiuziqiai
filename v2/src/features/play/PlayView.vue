@@ -133,6 +133,7 @@ const stopRecoveryWatch = watch(revision, () => {
         humanColorChoice: humanColorChoice.value,
         humanColor: humanColor.value,
       });
+      hasRecovery.value = true;
     } else if (game.isOver) await clearRecovery();
   }).catch((error: unknown) => {
     actionMessage.value = error instanceof Error ? error.message : '自动存档失败。';
@@ -200,7 +201,7 @@ onBeforeUnmount(() => stopRecoveryWatch());
       <div>
         <p class="eyebrow">WORKSPACE / PLAY</p>
         <h1>人机对弈</h1>
-        <p class="muted">选择难度与执棋方，开始九子棋对局。</p>
+        <p class="muted">对局进行中，棋谱与状态会自动保存。</p>
       </div>
       <span class="state-chip">{{ turnLabel }} · {{ phaseLabel }}</span>
     </div>
