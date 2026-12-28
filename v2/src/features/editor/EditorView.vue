@@ -34,13 +34,13 @@ const totalCounts = computed(() => ({
   black: snapshot.value.inHand[2] + boardCounts.value.black,
 }));
 const isValid = computed(() =>
-  totalCounts.value.red === 9 &&
-  totalCounts.value.black === 9 &&
+  totalCounts.value.red <= 9 &&
+  totalCounts.value.black <= 9 &&
   Math.abs(snapshot.value.inHand[1] - snapshot.value.inHand[2]) <= 1,
 );
 const validityMessage = computed(() => {
-  if (totalCounts.value.red !== 9 || totalCounts.value.black !== 9) {
-    return '每方棋盘与棋盒合计必须为 9 枚。';
+  if (totalCounts.value.red > 9 || totalCounts.value.black > 9) {
+    return '每方棋盘与棋盒合计不能超过 9 枚。';
   }
   if (Math.abs(snapshot.value.inHand[1] - snapshot.value.inHand[2]) > 1) {
     return '红黑待摆棋子数量差距不能超过 1。';
@@ -71,6 +71,29 @@ function setTurn(color: Color): void {
   turn.value = color;
   tool.value = 'place';
   updateSnapshot((next) => { next.turn = color; });
+}
+
+function selectTray(color: Color): void {
+  if (tool.value !== 'erase') {
+    setTurn(color);
+    return;
+  }
+  if (snapshot.value.inHand[color] <= 0) {
+    message.value = '该方棋盒已经没有可擦除的棋子。';
+    return;
+  }
+  const nextRed = snapshot.value.inHand[1] - (color === 1 ? 1 : 0);
+  const nextBlack = snapshot.value.inHand[2] - (color === 2 ? 1 : 0);
+  if (Math.abs(nextRed - nextBlack) > 1) {
+    message.value = '擦除后双方待摆棋子数量差距不能超过 1。';
+    return;
+  }
+  updateSnapshot((next) => {
+    next.inHand[color] -= 1;
+    next.turn = color;
+  });
+  turn.value = color;
+  message.value = '已从' + (color === 1 ? '红' : '黑') + '方棋盒擦除一枚棋子。';
 }
 
 function editPoint(point: number): void {
@@ -159,7 +182,7 @@ function loadInitial(): void {
 
 async function savePosition(): Promise<boolean> {
   if (!isValid.value) {
-    message.value = '局面不合法：每方总数必须为 9，待摆棋子差最多为 1。';
+    message.value = '局面不合法：每方棋子总数不能超过 9，待摆棋子差最多为 1。';
     return false;
   }
   try {
@@ -244,11 +267,11 @@ async function copyText(value: string, label: string): Promise<void> {
         <aside class="settings-card editor-tools">
           <h2>棋子棋盒</h2>
           <div class="editor-piece-trays">
-            <button type="button" :aria-pressed="turn === 1 && tool === 'place'" @click="setTurn(1)">
+            <button type="button" :aria-pressed="turn === 1 && tool === 'place'" @click="selectTray(1)">
               <span class="editor-piece-dot red-piece"></span>
               <span>红棋</span><strong>{{ snapshot.inHand[1] }}</strong>
             </button>
-            <button type="button" :aria-pressed="turn === 2 && tool === 'place'" @click="setTurn(2)">
+            <button type="button" :aria-pressed="turn === 2 && tool === 'place'" @click="selectTray(2)">
               <span class="editor-piece-dot black-piece"></span>
               <span>黑棋</span><strong>{{ snapshot.inHand[2] }}</strong>
             </button>
