@@ -370,18 +370,18 @@ function formatScore(score: number): string {
         <section class="analysis-controls">
           <h3>引擎设置</h3>
           <label>Multi-PV
-            <select :value="multiPV" :disabled="!enabled" @change="updateMultiPV">
+            <select :value="multiPV" :disabled="!liveAnalysisEnabled" @change="updateMultiPV">
               <option v-for="count in [1, 2, 3, 4, 5]" :key="count" :value="count">{{ count }} 条</option>
             </select>
           </label>
           <label>搜索深度
-            <input :value="depth" type="number" min="1" max="32" :disabled="!enabled" @change="updateDepth">
+            <input :value="depth" type="number" min="1" max="32" :disabled="!liveAnalysisEnabled" @change="updateDepth">
           </label>
           <label>时间预算（毫秒）
-            <input :value="timeBudgetMs" type="number" min="100" max="120000" :disabled="!enabled" @change="updateTimeBudget">
+            <input :value="timeBudgetMs" type="number" min="100" max="120000" :disabled="!liveAnalysisEnabled" @change="updateTimeBudget">
           </label>
           <label class="inline-check">
-            <input :checked="showArrows" type="checkbox" :disabled="!enabled" @change="updateArrows">
+            <input :checked="showArrows" type="checkbox" :disabled="!liveAnalysisEnabled" @change="updateArrows">
             显示最佳变例箭头
           </label>
           <p v-if="isAnalyzing" class="muted" aria-live="polite">实时分析中…</p>
