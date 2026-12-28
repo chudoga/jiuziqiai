@@ -582,7 +582,7 @@ async function shareFen(): Promise<void> {
 }
 
 function handleMoreAction(event: Event): void {
-  const action = (event as CustomEvent<string>).detail;
+  const action = (event as globalThis.CustomEvent<string>).detail;
   if (typeof action !== 'string') return;
   if (action === 'undo') {
     if (historyArchive.value) {
