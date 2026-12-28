@@ -42,13 +42,18 @@ const { revision } = storeToRefs(game);
 const activePanel = ref<'board' | 'moves' | 'engine'>('board');
 const activeLineIndex = ref(0);
 const moveNowMessage = ref('');
-const moveRecords = computed(() => Game.deserialize(game.serialize()).records);
+const historyArchive = ref<string | null>(null);
+const historyCursor = ref<number | null>(null);
+const skipNextRecoverySave = ref(false);
+const moveRecords = computed(() => Game.deserialize(historyArchive.value ?? game.serialize()).records);
 const moveRows = computed(() => {
   const records = moveRecords.value;
   return Array.from({ length: Math.ceil(records.length / 2) }, (_, index) => ({
     number: index + 1,
     red: records[index * 2],
+    redIndex: index * 2,
     black: records[index * 2 + 1] ?? null,
+    blackIndex: index * 2 + 1,
   }));
 });
 const selectedLine = computed(() => lines.value[activeLineIndex.value] ?? lines.value[0] ?? null);
@@ -63,7 +68,7 @@ const turnLabel = computed(() => (snapshot.value.turn === 1 ? '红方行棋' : '
 const redPieces = computed(() => snapshot.value.board.filter((cell) => cell === 1).length);
 const blackPieces = computed(() => snapshot.value.board.filter((cell) => cell === 2).length);
 const shouldHomeMove = computed(
-  () => !game.isOver && Boolean(aiMask.value & (snapshot.value.turn === 1 ? 1 : 2)),
+  () => !historyArchive.value && !game.isOver && Boolean(aiMask.value & (snapshot.value.turn === 1 ? 1 : 2)),
 );
 const masterLevel = computed(() => 4);
 const { isThinking: homeIsThinking, error: homeEngineError, retry: retryHomeEngine } =
@@ -171,6 +176,8 @@ function startNewGame(): void {
   if (game.steps > 0 && !globalThis.confirm('当前分析棋局尚有着法。开始新局将清除当前未保存局面，已保存棋谱不会受影响。确定继续吗？')) {
     return;
   }
+  historyArchive.value = null;
+  historyCursor.value = null;
   game.newGame();
   moveNowMessage.value = '';
 }
@@ -184,6 +191,39 @@ function selectCandidate(index: number): void {
   activeLineIndex.value = index;
 }
 
+function jumpToMove(index: number): void {
+  const archive = historyArchive.value ?? game.serialize();
+  try {
+    const fullGame = Game.deserialize(archive);
+    const replay = Game.fromSnapshot(fullGame.initialSnapshot);
+    const records = fullGame.records.slice(0, index + 1);
+    for (const record of records) {
+      const moved = record.kind === 'place'
+        ? replay.place(record.to)
+        : replay.move(record.from ?? -1, record.to);
+      if (!moved || (record.remove !== null && !replay.remove(record.remove))) {
+        throw new Error('无法重建所选棋谱局面。');
+      }
+    }
+    historyArchive.value = archive;
+    historyCursor.value = index;
+    skipNextRecoverySave.value = true;
+    game.loadSerialized(replay.serialize());
+  } catch (error) {
+    skipNextRecoverySave.value = false;
+    moveNowMessage.value = error instanceof Error ? error.message : '棋谱定位失败。';
+  }
+}
+
+function restoreLatestPosition(): void {
+  if (!historyArchive.value) return;
+  const archive = historyArchive.value;
+  historyArchive.value = null;
+  historyCursor.value = null;
+  skipNextRecoverySave.value = true;
+  game.loadSerialized(archive);
+}
+
 function applyEngineMove(move: EngineMove): boolean {
   if (move.from < 0 && move.to < 0 && move.remove >= 0) return game.remove(move.remove);
   const moved = move.from < 0 ? game.place(move.to) : game.move(move.from, move.to);
@@ -192,7 +232,7 @@ function applyEngineMove(move: EngineMove): boolean {
 }
 
 function moveNow(): void {
-  if (game.isOver || homeIsThinking.value || moveTask.value) return;
+  if (historyArchive.value || game.isOver || homeIsThinking.value || moveTask.value) return;
   moveNowMessage.value = '引擎正在计算着法…';
   const expectedRevision = revision.value;
   const task = runtime.submit<EngineMove | null>({
@@ -228,6 +268,8 @@ function importFen(): void {
   if (fen === null || !fen.trim()) return;
   try {
     game.loadFEN(fen.trim());
+    historyArchive.value = null;
+    historyCursor.value = null;
     moveNowMessage.value = 'FEN 局面已载入。';
   } catch (error) {
     moveNowMessage.value = error instanceof Error ? error.message : 'FEN 格式无效。';
@@ -283,12 +325,13 @@ function formatScore(score: number): string {
       <button type="button" :aria-pressed="Boolean(aiMask & 1)" @click="homeEngine.setColorEnabled('red', !(aiMask & 1))">引擎执红</button>
       <button type="button" :aria-pressed="Boolean(aiMask & 2)" @click="homeEngine.setColorEnabled('black', !(aiMask & 2))">引擎执黑</button>
       <button type="button" :aria-pressed="enabled" @click="analysis.setEnabled(!enabled)">分析模式</button>
-      <button type="button" :disabled="game.isOver || homeIsThinking || isMovePending" @click="moveNow">立即出着</button>
+      <button type="button" :disabled="Boolean(historyArchive) || game.isOver || homeIsThinking || isMovePending" @click="moveNow">立即出着</button>
+      <button v-if="historyArchive" type="button" @click="restoreLatestPosition">回到最新</button>
       <button type="button" :disabled="lines.length < 2" @click="switchCandidate">换着</button>
       <button type="button" @click="workspace.flipBoard()">翻转</button>
       <button type="button" @click="importFen">导入</button>
       <label>棋局名称 <input v-model="saveName" maxlength="60" /></label>
-      <button type="button" :disabled="saving" @click="saveCurrentGame(game.serialize())">保存</button>
+      <button type="button"  :disabled="saving || Boolean(historyArchive)" @click="saveCurrentGame(game.serialize())">保存</button>
       <button v-if="savedGameId" type="button" @click="openSavedReplay">查看棋谱</button>
       <button type="button" @click="shareFen">分享/FEN</button>
       <button type="button" @click="router.push('/editor')">摆局</button>
@@ -310,8 +353,10 @@ function formatScore(score: number): string {
         <div class="move-list">
           <div v-for="row in moveRows" :key="row.number" class="move-row">
             <span class="move-number">{{ row.number }}</span>
-            <span class="move-cell">{{ formatMove(row.red) }}</span>
-            <span class="move-cell">{{ formatMove(row.black) }}</span>
+            <button v-if="row.red" type="button" class="move-cell move-jump" :aria-label="'跳转到第' + (row.redIndex + 1) + '手'" :aria-pressed="historyCursor === row.redIndex" @click="jumpToMove(row.redIndex)">{{ formatMove(row.red) }}</button>
+            <span v-else class="move-cell">—</span>
+            <button v-if="row.black" type="button" class="move-cell move-jump" :aria-label="'跳转到第' + (row.blackIndex + 1) + '手'" :aria-pressed="historyCursor === row.blackIndex" @click="jumpToMove(row.blackIndex)">{{ formatMove(row.black) }}</button>
+            <span v-else class="move-cell">—</span>
           </div>
           <p v-if="moveRows.length === 0" class="move-empty">新局已准备好，走棋后会在此记录。</p>
         </div>
@@ -326,7 +371,7 @@ function formatScore(score: number): string {
           :legal-removals="legalRemovals"
           :threat-points="visibleThreatPoints"
           :arrows="arrows"
-          :disabled="phase === 'finished' || shouldHomeMove"
+           :disabled="phase === 'finished' || shouldHomeMove || Boolean(historyArchive)"
           :show-coordinates="preferences.coordinates"
           @point-click="handlePointClick"
         />
