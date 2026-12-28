@@ -6,7 +6,9 @@ import type {
   GameSaveRecord,
   MatchRecord,
   PuzzleRecord,
+  ResearchArchivePayload,
   ResearchBranchRecord,
+  ResearchWorkspaceRecord,
   SettingRecord,
 } from './types';
 
@@ -129,6 +131,126 @@ export class PuzzleRepository {
 
 export class ResearchRepository {
   constructor(private readonly database: JiuziqiDatabase) {}
+
+  private workspaceKey(id: string): string {
+    return 'research-workspace:' + id;
+  }
+
+  async saveWorkspace(record: ResearchWorkspaceRecord): Promise<void> {
+    if (!record.id.trim() || !record.name.trim()) {
+      throw new Error('Research id and name are required');
+    }
+    if (!Number.isInteger(record.anchorIndex) || record.anchorIndex < 0) {
+      throw new Error('Research anchor index is invalid');
+    }
+    Game.deserialize(record.mainlineSerialized);
+    Game.deserialize(record.activeSerialized);
+    if (record.anchorSerialized) Game.deserialize(record.anchorSerialized);
+    if (record.activeBranchId) {
+      const branches = await this.listBranches(record.id);
+      if (!branches.some((branch) => branch.id === record.activeBranchId)) {
+        throw new Error('Active research branch does not exist');
+      }
+    }
+    const setting: SettingRecord = {
+      key: this.workspaceKey(record.id),
+      value: { ...record, updatedAt: Date.now() },
+      updatedAt: Date.now(),
+    };
+    await this.database.put('settings', setting);
+  }
+
+  async loadWorkspace(id: string): Promise<ResearchWorkspaceRecord | null> {
+    const setting = await this.database.get('settings', this.workspaceKey(id));
+    if (!setting || !setting.value || typeof setting.value !== 'object') return null;
+    const record = setting.value as ResearchWorkspaceRecord;
+    if (record.id !== id || typeof record.name !== 'string') throw new Error('Research workspace metadata is invalid');
+    Game.deserialize(record.mainlineSerialized);
+    Game.deserialize(record.activeSerialized);
+    if (record.anchorSerialized) Game.deserialize(record.anchorSerialized);
+    if (!Number.isInteger(record.anchorIndex) || record.anchorIndex < 0) {
+      throw new Error('Research anchor index is invalid');
+    }
+    if (record.mode !== 'browse' && record.mode !== 'edit') throw new Error('Research mode is invalid');
+    return record;
+  }
+
+  async listWorkspaces(): Promise<ResearchWorkspaceRecord[]> {
+    const settings = await this.database.getAll('settings');
+    const records: ResearchWorkspaceRecord[] = [];
+    for (const setting of settings) {
+      if (!setting.key.startsWith('research-workspace:') || !setting.value || typeof setting.value !== 'object') continue;
+      const record = setting.value as ResearchWorkspaceRecord;
+      try {
+        if (record.id !== setting.key.slice('research-workspace:'.length)) continue;
+        Game.deserialize(record.mainlineSerialized);
+        Game.deserialize(record.activeSerialized);
+        if (record.anchorSerialized) Game.deserialize(record.anchorSerialized);
+        records.push(record);
+      } catch {
+        // Ignore corrupted workspace metadata in the manager list; it can still be deleted.
+      }
+    }
+    return records.sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  async renameWorkspace(id: string, name: string): Promise<ResearchWorkspaceRecord> {
+    const record = await this.loadWorkspace(id);
+    if (!record) throw new Error('Research workspace does not exist');
+    const updated = { ...record, name: name.trim().slice(0, 60), updatedAt: Date.now() };
+    if (!updated.name) throw new Error('Research name cannot be empty');
+    await this.saveWorkspace(updated);
+    return updated;
+  }
+
+  async deleteWorkspace(id: string): Promise<void> {
+    const branches = await this.listBranches(id);
+    for (const branch of branches) await this.deleteBranch(branch.id);
+    await this.database.delete('settings', this.workspaceKey(id));
+  }
+
+  async exportArchive(id: string): Promise<ResearchArchivePayload> {
+    const workspace = await this.loadWorkspace(id);
+    if (!workspace) throw new Error('Research workspace does not exist');
+    return {
+      format: 'jiuziqi-v2-research',
+      schemaVersion: 1,
+      createdAt: Date.now(),
+      workspace,
+      branches: await this.listBranches(id),
+    };
+  }
+
+  async importArchive(payload: ResearchArchivePayload): Promise<ResearchWorkspaceRecord> {
+    if (payload.format !== 'jiuziqi-v2-research' || payload.schemaVersion !== 1) {
+      throw new Error('Unsupported research archive format');
+    }
+    const workspace = payload.workspace;
+    if (!workspace || !workspace.id.trim() || !workspace.name.trim() || !Array.isArray(payload.branches)) {
+      throw new Error('Research archive metadata is invalid');
+    }
+    Game.deserialize(workspace.mainlineSerialized);
+    Game.deserialize(workspace.activeSerialized);
+    if (workspace.anchorSerialized) Game.deserialize(workspace.anchorSerialized);
+    const ids = new Set(payload.branches.map((branch) => branch.id));
+    if (new Set(ids).size !== payload.branches.length) throw new Error('Duplicate research branch id');
+    for (const branch of payload.branches) {
+      if (!branch.id.trim() || branch.researchId !== workspace.id) {
+        throw new Error('Research branch belongs to another workspace');
+      }
+      if (branch.parentId && !ids.has(branch.parentId)) {
+        throw new Error('Research branch parent is missing');
+      }
+      Game.deserialize(branch.serialized);
+    }
+    if (workspace.activeBranchId && !ids.has(workspace.activeBranchId)) {
+      throw new Error('Active branch is missing from the archive');
+    }
+    await this.deleteWorkspace(workspace.id);
+    for (const branch of payload.branches) await this.saveBranch(branch);
+    await this.saveWorkspace(workspace);
+    return workspace;
+  }
 
   async saveBranch(record: ResearchBranchRecord): Promise<void> {
     if (!record.id.trim() || !record.researchId.trim()) {
