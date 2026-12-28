@@ -44,7 +44,6 @@ const activeLineIndex = ref(0);
 const moveNowMessage = ref('');
 const historyArchive = ref<string | null>(null);
 const historyCursor = ref<number | null>(null);
-const skipNextRecoverySave = ref(false);
 const moveRecords = computed(() => Game.deserialize(historyArchive.value ?? game.serialize()).records);
 const moveRows = computed(() => {
   const records = moveRecords.value;
@@ -207,10 +206,8 @@ function jumpToMove(index: number): void {
     }
     historyArchive.value = archive;
     historyCursor.value = index;
-    skipNextRecoverySave.value = true;
     game.loadSerialized(replay.serialize());
   } catch (error) {
-    skipNextRecoverySave.value = false;
     moveNowMessage.value = error instanceof Error ? error.message : '棋谱定位失败。';
   }
 }
@@ -220,7 +217,6 @@ function restoreLatestPosition(): void {
   const archive = historyArchive.value;
   historyArchive.value = null;
   historyCursor.value = null;
-  skipNextRecoverySave.value = true;
   game.loadSerialized(archive);
 }
 
@@ -331,7 +327,7 @@ function formatScore(score: number): string {
       <button type="button" @click="workspace.flipBoard()">翻转</button>
       <button type="button" @click="importFen">导入</button>
       <label>棋局名称 <input v-model="saveName" maxlength="60" /></label>
-      <button type="button"  :disabled="saving || Boolean(historyArchive)" @click="saveCurrentGame(game.serialize())">保存</button>
+      <button type="button" :disabled="saving || Boolean(historyArchive)" @click="saveCurrentGame(game.serialize())">保存</button>
       <button v-if="savedGameId" type="button" @click="openSavedReplay">查看棋谱</button>
       <button type="button" @click="shareFen">分享/FEN</button>
       <button type="button" @click="router.push('/editor')">摆局</button>
@@ -371,7 +367,7 @@ function formatScore(score: number): string {
           :legal-removals="legalRemovals"
           :threat-points="visibleThreatPoints"
           :arrows="arrows"
-           :disabled="phase === 'finished' || shouldHomeMove || Boolean(historyArchive)"
+          :disabled="phase === 'finished' || shouldHomeMove || Boolean(historyArchive)"
           :show-coordinates="preferences.coordinates"
           @point-click="handlePointClick"
         />
