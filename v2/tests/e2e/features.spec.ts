@@ -4,12 +4,27 @@ test('puzzle workspace exposes the migrated 30-puzzle catalog and progress filte
   await page.goto('/#/puzzles');
   await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
   await expect(page.locator('.puzzle-list button[data-puzzle-id]')).toHaveCount(30);
+  await expect(page.locator('.puzzle-card-preview canvas[role="img"]')).toHaveCount(30);
   await page.getByLabel('筛选').selectOption('favorites');
+  await expect(page.getByText('当前筛选没有题目。')).toBeVisible();
+  await page.getByLabel('筛选').selectOption('wrong');
   await expect(page.getByText('当前筛选没有题目。')).toBeVisible();
   await page.getByLabel('筛选').selectOption('all');
   await page.locator('.puzzle-list button[data-puzzle-id]').first().click();
   await expect(page.getByRole('heading', { name: /挑战中/ })).toBeVisible();
   await expect(page.locator('canvas[role="grid"]')).toBeVisible();
+});
+
+test('puzzle practice saves and restores the active challenge', async ({ page }) => {
+  await page.goto('/#/puzzles');
+  await page.locator('.puzzle-list button[data-puzzle-id]').first().click();
+  await expect(page.getByRole('heading', { name: /挑战中/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: '继续练习' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: '继续练习' })).toBeVisible();
+  await page.getByRole('button', { name: '继续练习' }).click();
+  await expect(page.getByRole('heading', { name: /挑战中/ })).toBeVisible();
+  await expect(page.locator('.puzzle-board-panel canvas[role="grid"]')).toBeVisible();
 });
 
 test('editor validates piece inventory and saves a 2.0 setup', async ({ page }) => {
