@@ -152,6 +152,7 @@ test('play recovery restores the difficulty and random color resolution', async 
   await page.getByLabel('执子选择').selectOption('black');
   await page.getByRole('button', { name: '下棋' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 20000 });
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('jiuziqi.v2.play-recovery-settings'))).not.toBeNull();
 
   await page.reload();
   await expect(page.getByRole('dialog', { name: '对弈设置' })).toBeVisible();
