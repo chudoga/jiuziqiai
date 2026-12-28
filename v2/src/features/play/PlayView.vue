@@ -124,7 +124,7 @@ function updateHumanColor(event: Event): void {
 
 const humanColorLabel = computed(() => humanColor.value === 'red' ? '红方' : '黑方');
 const modeLabel = computed(() => mode.value === 'ai' ? '人机对弈' : '本地双人');
-const difficultyLabel = computed(() => ({ beginner: '菜鸟', novice: '初级', intermediate: '中级', advanced: '高手', master: '大师' })[difficulty.value]);
+const difficultyLabel = computed(() => ({ beginner: '菜鸟', novice: '学徒', intermediate: '高手', advanced: '专家', master: '大师' })[difficulty.value]);
 
 const stopRecoveryWatch = watch(revision, () => {
   recoveryQueue = recoveryQueue.then(async () => {
@@ -184,9 +184,9 @@ onBeforeUnmount(() => stopRecoveryWatch());
           难度等级
           <select :value="difficulty" aria-label="难度" @change="updateDifficulty">
             <option value="beginner">菜鸟</option>
-            <option value="novice">初级</option>
-            <option value="intermediate">中级</option>
-            <option value="advanced">高手</option>
+            <option value="novice">学徒</option>
+            <option value="intermediate">高手</option>
+            <option value="advanced">专家</option>
             <option value="master">大师</option>
           </select>
         </label>
