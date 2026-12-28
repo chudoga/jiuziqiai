@@ -249,6 +249,9 @@ async function checkRecovery(): Promise<void> {
   recoveryCheckFailed.value = false;
   try {
     hasRecovery.value = Boolean(await loadRecovery());
+    if (!hasRecovery.value && mode.value === 'ai' && humanColorChoice.value === 'random') {
+      play.resolveRandomHumanColor();
+    }
   } catch (error) {
     recoveryCheckFailed.value = true;
     actionMessage.value = error instanceof Error ? error.message : '无法检查上一局自动存档。';
@@ -326,6 +329,7 @@ onBeforeUnmount(() => {
             >{{ option.label }}</button>
           </div>
         </section>
+        <p class="play-color-summary">本局你执{{ humanColorLabel }}，引擎执{{ humanColor === 'red' ? '黑方' : '红方' }}。</p>
       </template>
       <p v-else class="muted">本地双人模式：红方先手，双方轮流操作。</p>
       <p v-if="!recoveryChecked" class="muted" role="status">正在检查上一局自动存档…</p>
