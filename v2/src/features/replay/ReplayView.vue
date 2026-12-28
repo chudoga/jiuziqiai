@@ -154,12 +154,14 @@ onMounted(async () => {
         Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string') : [],
       );
       savedGames.value = savedGames.value.filter((item) => favoriteIds.has(item.id));
-      message.value = savedGames.value.length ? '已显示收藏的棋谱。' : '收藏夹暂时为空。';
     }
     const routeId = String(route.params.id ?? '');
     selectedGameId.value = savedGames.value.some((item) => item.id === routeId)
       ? routeId : savedGames.value[0]?.id ?? '';
     await loadSelected();
+    if (route.query.filter === 'favorites') {
+      message.value = savedGames.value.length ? '已显示收藏的棋谱。' : '收藏夹暂时为空。';
+    }
     if (route.query.action === 'export') {
       if (frames.value.length) downloadNotation();
       else message.value = '当前没有可导出的棋谱。';
