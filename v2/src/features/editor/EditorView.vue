@@ -123,7 +123,7 @@ function mirrorPointHorizontal(point: number): number {
 }
 
 function mirrorHorizontal(): void {
-  const board = Array<number>(24).fill(0);
+  const board = Array<Cell>(24).fill(0);
   for (let point = 0; point < 24; point += 1) {
     board[mirrorPointHorizontal(point)] = snapshot.value.board[point] ?? 0;
   }
