@@ -14,7 +14,7 @@ const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatP
   useGameBoardInteraction('play');
 const play = usePlayStore();
 const workspace = useWorkspaceStore();
-const { difficulty, mode, aiMask } = storeToRefs(play);
+const { difficulty, mode, aiMask, humanColorChoice, humanColor } = storeToRefs(play);
 const { boardFlipped } = storeToRefs(workspace);
 const { revision } = storeToRefs(game);
 const { preferences } = useUiPreferences();
@@ -62,6 +62,7 @@ async function startNewGame(): Promise<void> {
   }
   await clearRecovery();
   hasRecovery.value = false;
+  play.resolveRandomHumanColor();
   game.newGame();
   actionMessage.value = '新局已开始。';
 }
@@ -107,9 +108,11 @@ function formatMove(record: (typeof moveRecords.value)[number] | null | undefine
     : (Number(record.from) + 1) + ' → ' + (record.to + 1);
 }
 
-function updateAiMask(event: Event): void {
-  play.setAiMask(Number((event.target as HTMLSelectElement).value));
+function updateHumanColor(event: Event): void {
+  play.setHumanColorChoice((event.target as HTMLSelectElement).value as 'red' | 'random' | 'black');
 }
+
+const humanColorLabel = computed(() => humanColor.value === 'red' ? '红方' : '黑方');
 
 const stopRecoveryWatch = watch(revision, () => {
   recoveryQueue = recoveryQueue.then(async () => {
@@ -121,6 +124,7 @@ const stopRecoveryWatch = watch(revision, () => {
 });
 
 onMounted(async () => {
+  play.resolveRandomHumanColor();
   try { hasRecovery.value = Boolean(await loadRecovery()); }
   catch (error) { actionMessage.value = error instanceof Error ? error.message : '无法检查上一局自动存档。'; }
 });
@@ -205,15 +209,16 @@ onBeforeUnmount(() => stopRecoveryWatch());
             <option value="master">大师</option>
           </select>
         </label>
-        <label>
-          对弈 AI 控制位
-          <select :value="aiMask" @change="updateAiMask">
-            <option :value="0">双方关闭</option>
-            <option :value="1">AI 执红</option>
-            <option :value="2">AI 执黑</option>
-            <option :value="3">双方 AI</option>
+        <label v-if="mode === 'ai'">
+          执子选择
+          <select aria-label="执子选择" :value="humanColorChoice" @change="updateHumanColor">
+            <option value="red">红</option>
+            <option value="random">随机</option>
+            <option value="black">黑</option>
           </select>
         </label>
+        <p v-if="mode === 'ai'" class="muted">本局你执{{ humanColorLabel }}，引擎执{{ humanColor === 'red' ? '黑方' : '红方' }}。</p>
+        <p v-else class="muted">本地双人模式：红方先手，双方轮流操作。</p>
         <p v-if="playIsThinking" class="muted" aria-live="polite">引擎思考中…</p>
         <p v-if="playEngineError" class="error-text">{{ playEngineError }}</p>
         <button v-if="playEngineError" type="button" @click="retryPlayEngine()">重试引擎</button>
