@@ -20,6 +20,8 @@ const props = withDefaults(
     threatPoints?: number[];
     arrows?: BoardArrow[];
     disabled?: boolean;
+    interactive?: boolean;
+    ariaLabel?: string;
     showCoordinates?: boolean;
   }>(),
   {
@@ -30,6 +32,8 @@ const props = withDefaults(
     threatPoints: () => [],
     arrows: () => [],
     disabled: false,
+    interactive: true,
+    ariaLabel: '九子棋棋盘，使用方向键选择交叉点，按回车确认',
     showCoordinates: false,
   },
 );
@@ -339,10 +343,10 @@ watch(
     <canvas
       ref="canvas"
       class="board-canvas"
-      role="grid"
-      tabindex="0"
-      aria-label="九子棋棋盘，使用方向键选择交叉点，按回车确认"
-      :aria-disabled="disabled"
+      :role="interactive ? 'grid' : 'img'"
+      :tabindex="interactive ? 0 : -1"
+      :aria-label="ariaLabel"
+      :aria-disabled="interactive ? disabled : undefined"
       @pointerdown="onPointerDown"
       @keydown="onKeyDown"
       @focus="isFocused = true"
