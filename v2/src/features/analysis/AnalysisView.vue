@@ -613,7 +613,27 @@ function handleMoreAction(event: Event): void {
   } else if (action === 'flip') {
     workspace.flipBoard();
   } else if (action === 'favorite') {
-    showToast('收藏本局功能将在棋谱收藏模块中提供。');
+    void favoriteCurrentGame();
+  }
+}
+
+async function favoriteCurrentGame(): Promise<void> {
+  const favoriteKey = 'jiuziqi.v2.favorite-game-ids';
+  savedGameId.value = null;
+  await saveCurrentGame(game.serialize());
+  const id = savedGameId.value;
+  if (!id) {
+    showToast(saveMessage.value || '保存棋局失败，未加入收藏夹。');
+    return;
+  }
+  try {
+    const raw = globalThis.localStorage.getItem(favoriteKey);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    const ids = Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string') : [];
+    globalThis.localStorage.setItem(favoriteKey, JSON.stringify([id, ...ids.filter((value) => value !== id)]));
+    showToast('当前局面已加入收藏夹。');
+  } catch {
+    showToast('浏览器存储不可用，无法保存收藏。');
   }
 }
 
