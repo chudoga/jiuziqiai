@@ -61,6 +61,8 @@ const hintVisible = ref(false);
 const isApplyingOpponentMove = ref(false);
 const message = ref('选择一道残局题开始挑战。');
 const loading = ref(true);
+const pendingSessionSaves = ref(0);
+const savingSession = computed(() => pendingSessionSaves.value > 0);
 
 const previewById = new Map(
   PUZZLE_CATALOG.map((puzzle) => [puzzle.id, Game.fromFEN(puzzle.fen).snapshot] as const),
@@ -159,32 +161,41 @@ async function loadProgress(): Promise<void> {
 async function saveProgress(): Promise<void> {
   progress.value.filter = filter.value;
   progress.value.activeSession = activeSession.value;
-  await settings.set('puzzle-progress', {
-    solved: [...progress.value.solved],
-    wrong: { ...progress.value.wrong },
-    hints: { ...progress.value.hints },
-    favorites: [...progress.value.favorites],
-    filter: filter.value,
-    activeSession: activeSession.value ? { ...activeSession.value } : null,
-  });
+  try {
+    await settings.set('puzzle-progress', {
+      solved: [...progress.value.solved],
+      wrong: { ...progress.value.wrong },
+      hints: { ...progress.value.hints },
+      favorites: [...progress.value.favorites],
+      filter: filter.value,
+      activeSession: activeSession.value ? { ...activeSession.value } : null,
+    });
+  } catch (error) {
+    message.value = error instanceof Error ? error.message : '保存题库进度失败。';
+  }
 }
 
 async function saveSession(): Promise<void> {
-  const puzzle = selectedPuzzle.value;
-  if (!puzzle || status.value === 'idle' || status.value === 'solved') {
-    activeSession.value = null;
-  } else {
-    activeSession.value = {
-      puzzleId: puzzle.id,
-      serialized: game.serialize(),
-      status: status.value as 'solving' | 'failed',
-      attempts: attempts.value,
-      hintsUsed: hintsUsed.value,
-      solutionCursor: solutionCursor.value,
-      hintVisible: hintVisible.value,
-    };
+  pendingSessionSaves.value += 1;
+  try {
+    const puzzle = selectedPuzzle.value;
+    if (!puzzle || status.value === 'idle' || status.value === 'solved') {
+      activeSession.value = null;
+    } else {
+      activeSession.value = {
+        puzzleId: puzzle.id,
+        serialized: game.serialize(),
+        status: status.value as 'solving' | 'failed',
+        attempts: attempts.value,
+        hintsUsed: hintsUsed.value,
+        solutionCursor: solutionCursor.value,
+        hintVisible: hintVisible.value,
+      };
+    }
+    await saveProgress();
+  } finally {
+    pendingSessionSaves.value = Math.max(0, pendingSessionSaves.value - 1);
   }
-  await saveProgress();
 }
 
 function startPuzzle(puzzle: PuzzleDefinition): void {
@@ -373,7 +384,7 @@ void loadProgress();
         <p class="muted">30 道残局，按难度分组；练习进度、错题、提示、收藏和当前局面自动保存。</p>
       </div>
       <div class="puzzle-header-actions">
-        <button v-if="activeSession" type="button" @click="continuePuzzle">继续练习</button>
+        <button v-if="activeSession" type="button" :disabled="loading || savingSession" @click="continuePuzzle">继续练习</button>
         <button type="button" class="primary" @click="randomChallenge">随机挑战</button>
         <span class="state-chip">{{ solvedCount }} / {{ PUZZLE_CATALOG.length }} 已完成</span>
       </div>
