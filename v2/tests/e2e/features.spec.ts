@@ -4,7 +4,7 @@ test('puzzle workspace exposes the migrated 30-puzzle catalog and progress filte
   await page.goto('/#/puzzles');
   await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
   await expect(page.locator('.puzzle-list button[data-puzzle-id]')).toHaveCount(30);
-  await expect(page.locator('.puzzle-card-preview canvas[role="img"]')).toHaveCount(30);
+  await expect(page.locator('.puzzle-preview canvas[role="img"]')).toHaveCount(30);
   await page.getByLabel('筛选').selectOption('favorites');
   await expect(page.getByText('当前筛选没有题目。')).toBeVisible();
   await page.getByLabel('筛选').selectOption('wrong');
