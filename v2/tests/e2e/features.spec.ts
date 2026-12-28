@@ -268,6 +268,17 @@ test('normal play can save a match and open its replay', async ({ page }) => {
   await expect(page).toHaveURL(/analysis$/);
 });
 
+test('analysis positions can be saved to and opened from the favorites library', async ({ page }) => {
+  await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '待完善' }).click();
+  await page.getByRole('menuitem', { name: '收藏本局' }).click();
+  await expect(page.getByText('当前局面已加入收藏夹。')).toBeVisible();
+  await page.goto('/#/replay/demo?filter=favorites');
+  await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
+  await expect(page.getByLabel('已保存对局')).toContainText('分析棋局');
+  await expect(page.getByText('已显示收藏的棋谱。')).toBeVisible();
+});
+
 test('settings can create and restore an independent 2.2 backup', async ({ page }) => {
   await page.goto('/#/settings');
   await page.getByRole('button', { name: '创建内部备份' }).click();
