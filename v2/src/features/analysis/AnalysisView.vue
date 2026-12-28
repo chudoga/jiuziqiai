@@ -772,7 +772,7 @@ function formatScore(score: number): string {
               @pointerleave="hoveredEvaluationPoint = null"
               @focus="hoveredEvaluationPoint = point"
               @blur="hoveredEvaluationPoint = null"
-              @click="jumpToMove(point.index - 1)"
+              @pointerup.prevent.stop="jumpToMove(point.index - 1)"
               @keydown.enter.prevent="jumpToMove(point.index - 1)"
               @keydown.space.prevent="jumpToMove(point.index - 1)"
             >
