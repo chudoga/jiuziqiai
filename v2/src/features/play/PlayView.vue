@@ -69,8 +69,8 @@ const { isThinking: playIsThinking, error: playEngineError, retry: retryPlayEngi
   useAutoEngineTurn(shouldPlayAiMove, aiLevel, 'play');
 const turnLabel = computed(() => (snapshot.value.turn === 1 ? '红方行棋' : '黑方行棋'));
 const moveRecords = computed(() => {
-  revision.value;
-  return Game.deserialize(game.serialize()).records;
+  const turn = snapshot.value.turn;
+  return turn === 1 || turn === 2 ? Game.deserialize(game.serialize()).records : [];
 });
 const moveRows = computed(() => Array.from({ length: Math.ceil(moveRecords.value.length / 2) }, (_, index) => ({
   number: index + 1,
