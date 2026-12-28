@@ -295,13 +295,13 @@ async function exportArchive(): Promise<void> {
   try {
     await saveWorkspace(false);
     const archive = await repository.exportArchive(researchId.value);
-    const blob = new Blob([JSON.stringify(archive, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const blob = new globalThis.Blob([JSON.stringify(archive, null, 2)], { type: 'application/json' });
+    const url = globalThis.URL.createObjectURL(blob);
+    const link = globalThis.document.createElement('a');
     link.href = url;
     link.download = researchId.value + '.jiuziqi-research.json';
     link.click();
-    globalThis.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    globalThis.setTimeout(() => globalThis.URL.revokeObjectURL(url), 1000);
     message.value = '完整研究存档已导出。';
   } catch (error) {
     message.value = error instanceof Error ? error.message : '导出研究存档失败。';
