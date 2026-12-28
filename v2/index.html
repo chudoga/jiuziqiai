@@ -13,7 +13,21 @@
     <title>九子棋 AI 2.1</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app"><p role="status">正在载入九子棋工作区……</p></div>
+    <script>
+      // Covers failures that happen before the application bundle can report them.
+      function showLoadFailure(event) {
+        var status = document.querySelector('#app > p[role="status"]');
+        if (!status || (event.target !== window && event.target.tagName !== 'SCRIPT')) return;
+        status.setAttribute('role', 'alert');
+        status.textContent = '九子棋暂时无法启动：程序文件加载失败。';
+        var retry = document.createElement('a');
+        retry.href = '';
+        retry.textContent = ' 重新加载';
+        status.appendChild(retry);
+      }
+      window.addEventListener('error', showLoadFailure, true);
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

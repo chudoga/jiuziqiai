@@ -17,6 +17,7 @@ import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
 import type { AnalysisLine, EngineMove } from '../../engine/search';
 import type { TaskHandle } from '../../engine/client';
 import { useUiPreferences } from '../../services/uiPreferences';
+import { DEFAULT_LAYOUT, useLayoutPreferences } from '../../services/layoutPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
 
 const router = useRouter();
@@ -47,6 +48,26 @@ const { status: engineStatus } = storeToRefs(runtime);
 const { revision } = storeToRefs(game);
 const activePanel = ref<'board' | 'moves' | 'engine'>('board');
 const activeLineIndex = ref(0);
+const { layout } = useLayoutPreferences();
+const layoutOpen = ref(false);
+const layoutAnchor = ref<globalThis.HTMLElement | null>(null);
+const alignOptions = [
+  { value: 'left', label: '靠左' },
+  { value: 'center', label: '居中' },
+  { value: 'right', label: '靠右' },
+] as const;
+const panelOptions = [
+  { key: 'showEngine', label: '引擎' },
+  { key: 'showChart', label: '局势图' },
+  { key: 'showNotation', label: '棋谱' },
+] as const;
+function resetLayout(): void {
+  layout.value = { ...DEFAULT_LAYOUT };
+}
+function closeLayoutOnOutsideClick(event: PointerEvent): void {
+  if (layoutOpen.value && !layoutAnchor.value?.contains(event.target as globalThis.Node)) layoutOpen.value = false;
+}
+const showSidePanel = computed(() => layout.value.showNotation || layout.value.showChart);
 const moveNowMessage = ref('');
 const historyArchive = ref<string | null>(null);
 const historyCursor = ref<number | null>(null);
@@ -186,11 +207,21 @@ function runAnalysis(): void {
     });
 }
 
+// Hiding the engine panel also stops live analysis; showing it resumes.
+watch(() => layout.value.showEngine, (visible) => {
+  analysis.setLiveAnalysisEnabled(visible);
+  if (!visible && activePanel.value === 'engine') activePanel.value = 'board';
+}, { immediate: true });
+watch(showSidePanel, (visible) => {
+  if (!visible && activePanel.value === 'moves') activePanel.value = 'board';
+});
+
 const stopAnalysisWatch = watch(
   [liveAnalysisEnabled, revision, multiPV, depth, timeBudgetMs],
   runAnalysis,
 );
 onMounted(() => {
+  globalThis.document.addEventListener('pointerdown', closeLayoutOnOutsideClick);
   const sharedFen = route.query.fen;
   if (typeof sharedFen === 'string' && sharedFen.trim()) {
     try {
@@ -209,6 +240,7 @@ watch(() => lines.value.length, (length) => {
 });
 
 onBeforeUnmount(() => {
+  globalThis.document.removeEventListener('pointerdown', closeLayoutOnOutsideClick);
   stopAnalysisWatch();
   cancelAnalysis();
   moveTask.value?.cancel();
@@ -417,23 +449,40 @@ function formatScore(score: number): string {
       <button v-if="savedGameId" type="button" @click="openSavedReplay">查看棋谱</button>
       <button type="button" @click="shareFen">分享/FEN</button>
       <button type="button" @click="router.push('/editor')">摆局</button>
+      <span ref="layoutAnchor" class="layout-anchor" @keydown.esc="layoutOpen = false">
+        <button type="button" :aria-expanded="layoutOpen" @click="layoutOpen = !layoutOpen">布局⌄</button>
+        <div v-if="layoutOpen" class="layout-panel" role="group" aria-label="布局设置">
+          <div class="layout-panel-head">
+            <strong>布局</strong>
+            <button type="button" @click="resetLayout">恢复默认</button>
+          </div>
+          <div class="layout-position" role="group" aria-label="棋盘位置">
+            <span>棋盘位置</span>
+            <button v-for="option in alignOptions" :key="option.value" type="button" :aria-pressed="layout.boardAlign === option.value" @click="layout.boardAlign = option.value">{{ option.label }}</button>
+          </div>
+          <label v-for="option in panelOptions" :key="option.key" class="layout-toggle">
+            <span>{{ option.label }}</span>
+            <input v-model="layout[option.key]" type="checkbox" role="switch">
+          </label>
+        </div>
+      </span>
       <button type="button" @click="openResearch">研究</button>
       <span role="status">{{ saveMessage }} {{ moveNowMessage }}</span>
     </div>
 
     <nav class="mobile-panel-tabs" aria-label="分析工作区面板">
       <button type="button" :aria-pressed="activePanel === 'board'" @click="activePanel = 'board'">棋盘</button>
-      <button type="button" :aria-pressed="activePanel === 'moves'" @click="activePanel = 'moves'">棋谱</button>
-      <button type="button" :aria-pressed="activePanel === 'engine'" @click="activePanel = 'engine'">引擎</button>
+      <button v-if="showSidePanel" type="button" :aria-pressed="activePanel === 'moves'" @click="activePanel = 'moves'">棋谱</button>
+      <button v-if="layout.showEngine" type="button" :aria-pressed="activePanel === 'engine'" @click="activePanel = 'engine'">引擎</button>
     </nav>
 
-    <div class="analysis-layout" :data-panel="activePanel">
-      <aside class="move-panel" aria-label="棋谱">
-        <div class="move-panel-head">
+    <div class="analysis-layout" :data-panel="activePanel" :data-align="layout.boardAlign" :data-side="showSidePanel" :data-engine="layout.showEngine">
+      <aside v-show="showSidePanel" class="move-panel" aria-label="棋谱">
+        <div v-show="layout.showNotation" class="move-panel-head">
           <h2>棋谱</h2>
           <span class="move-count">{{ moveRecords.length }} 步</span>
         </div>
-        <div class="move-list">
+        <div v-show="layout.showNotation" class="move-list">
           <div v-for="row in moveRows" :key="row.number" class="move-row">
             <span class="move-number">{{ row.number }}</span>
             <button v-if="row.red" type="button" class="move-cell move-jump" :aria-label="'跳转到第' + (row.redIndex + 1) + '手'" :aria-pressed="historyCursor === row.redIndex" @click="jumpToMove(row.redIndex)">{{ formatMove(row.red) }}</button>
@@ -443,7 +492,7 @@ function formatScore(score: number): string {
           </div>
           <p v-if="moveRows.length === 0" class="move-empty">新局已准备好，走棋后会在此记录。</p>
         </div>
-        <section class="evaluation-curve" aria-label="局势曲线">
+        <section v-show="layout.showChart" class="evaluation-curve" aria-label="局势曲线">
           <div class="evaluation-curve-head">
             <h3>局势曲线</h3>
             <span>{{ evaluationHistory.length - 1 }} 手</span>
@@ -494,7 +543,7 @@ function formatScore(score: number): string {
         </div>
       </section>
 
-      <aside class="engine-panel">
+      <aside v-show="layout.showEngine" class="engine-panel">
         <div class="panel-heading"><h2>局势与引擎</h2><span>{{ engineStatus }}</span></div>
         <section class="evaluation-summary" aria-label="局势评估">
           <div><span>当前评估</span><strong>{{ selectedLine ? formatScore(selectedLine.score) : '等待分析' }}</strong></div>

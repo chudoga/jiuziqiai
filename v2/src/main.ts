@@ -2,6 +2,7 @@ import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import App from './app/App.vue';
 import { router } from './app/router';
+import { showBootError } from './app/bootError';
 import './styles/base.css';
 import { EngineClient } from './engine/client';
 import { ENGINE_CLIENT_KEY } from './engine/injection';
@@ -25,4 +26,5 @@ app.onUnmount(() => {
   void storageDatabase.close();
 });
 app.use(router);
-app.mount('#app');
+// Keep the loading text on screen until the first route has loaded.
+router.isReady().then(() => app.mount('#app')).catch(showBootError);
