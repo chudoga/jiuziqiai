@@ -38,7 +38,8 @@ const importInput = ref<HTMLInputElement | null>(null);
 const { preferences } = useUiPreferences();
 
 const activeBranch = computed(() => branches.value.find((branch) => branch.id === activeBranchId.value) ?? null);
-const currentMoveCount = computed(() => Game.deserialize(game.serialize()).records.length);
+const currentRecords = computed(() => Game.deserialize(game.serialize()).records);
+const currentMoveCount = computed(() => currentRecords.value.length);
 const mainlineMoveCount = computed(() =>
   mainlineSerialized.value ? Game.deserialize(mainlineSerialized.value).records.length : 0,
 );
@@ -156,6 +157,26 @@ async function returnToLatest(): Promise<void> {
   research.setMode('browse');
   await saveWorkspace(false);
   message.value = '已返回主线最新局面。';
+}
+
+async function promoteToMainline(): Promise<void> {
+  if (mode.value !== 'edit') return;
+  mainlineSerialized.value = game.serialize();
+  anchorSerialized.value = null;
+  anchorIndex.value = 0;
+  activeBranchId.value = null;
+  mode.value = 'browse';
+  research.clearActiveBranch();
+  research.setMode('browse');
+  await saveWorkspace(false);
+  message.value = '当前局面已设为主线最新局面。';
+}
+
+function formatRecord(record: (typeof currentRecords.value)[number], index: number): string {
+  const player = record.player === 1 ? '红' : '黑';
+  const move = record.from === null ? '落子 ' + (record.to + 1) : (record.from + 1) + ' → ' + (record.to + 1);
+  const removal = record.remove === null ? '' : '，吃 ' + (record.remove + 1);
+  return (index + 1) + '. ' + player + ' ' + move + removal;
 }
 
 async function saveBranch(): Promise<void> {
@@ -352,8 +373,16 @@ onMounted(async () => {
           <button type="button" :disabled="!canExitBranch" @click="exitBranch">退出分支</button>
           <button type="button" @click="returnToLatest">返回最新局面</button>
           <button type="button" class="primary" :disabled="mode !== 'edit'" @click="saveBranch">保存研究分支</button>
+          <button type="button" :disabled="mode !== 'edit'" @click="promoteToMainline">设为主线最新局面</button>
         </div>
         <p v-if="canExitBranch" class="muted">分支锚点：第 {{ anchorIndex }} 手。</p>
+        <section class="research-move-history">
+          <h3>当前着法记录</h3>
+          <ol>
+            <li v-for="(record, index) in currentRecords" :key="record.id">{{ formatRecord(record, index) }}</li>
+          </ol>
+          <p v-if="!currentRecords.length" class="muted">当前局面尚无着法记录。</p>
+        </section>
       </section>
 
       <aside class="settings-card research-tools">
