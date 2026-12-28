@@ -79,8 +79,8 @@ test('analysis toolbar matches the nine 1.17 controls and groups secondary actio
     '新局', '引擎执红', '引擎执黑', '分析模式', '翻转', '导入', '分享', '摆局', '布局⌄',
   ]);
 
-  const engineActions = page.locator('.engine-panel .engine-actions');
-  await expect(engineActions).toContainText(['立即出着', '换着', '研究']);
+  const engineActions = page.locator('.engine-panel .engine-actions button');
+  await expect(engineActions).toHaveText(['立即出着', '换着', '研究']);
   await expect(page.locator('.move-panel .notation-save-controls')).toBeVisible();
 
   const canvas = page.locator('canvas[role="grid"]');
@@ -88,7 +88,7 @@ test('analysis toolbar matches the nine 1.17 controls and groups secondary actio
   if (!bounds) throw new Error('Analysis board is not laid out');
   await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
   await expect(page.locator('.move-panel .notation-history-actions')).toBeVisible();
-  await expect(page.locator('.move-panel .notation-history-actions')).toContainText(['首步', '上一步', '下一步']);
+  await expect(page.locator('.move-panel .notation-history-actions button')).toHaveText(['首步', '上一步', '下一步']);
 });
 
 test('share control copies a reloadable analysis URL', async ({ page }) => {
