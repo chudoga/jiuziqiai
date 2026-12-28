@@ -724,7 +724,7 @@ function formatScore(score: number): string {
               :key="point.index"
               :cx="point.x"
               :cy="point.y"
-              r="3.5"
+              r="7"
               class="evaluation-curve-point"
               role="button"
               tabindex="0"
