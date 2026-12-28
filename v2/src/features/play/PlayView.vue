@@ -22,6 +22,8 @@ const { revision } = storeToRefs(game);
 const { preferences } = useUiPreferences();
 const { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay, saveRecovery, loadRecovery, clearRecovery } = useGamePersistence('对弈棋局');
 const hasRecovery = ref(false);
+const recoveryChecked = ref(false);
+const recoveryCheckFailed = ref(false);
 const gameStarted = ref(false);
 let recoveryQueue = Promise.resolve();
 const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
@@ -140,9 +142,21 @@ const stopRecoveryWatch = watch(revision, () => {
   });
 });
 
-onMounted(async () => {
-  try { hasRecovery.value = Boolean(await loadRecovery()); }
-  catch (error) { actionMessage.value = error instanceof Error ? error.message : '无法检查上一局自动存档。'; }
+async function checkRecovery(): Promise<void> {
+  recoveryChecked.value = false;
+  recoveryCheckFailed.value = false;
+  try {
+    hasRecovery.value = Boolean(await loadRecovery());
+  } catch (error) {
+    recoveryCheckFailed.value = true;
+    actionMessage.value = error instanceof Error ? error.message : '无法检查上一局自动存档。';
+  } finally {
+    recoveryChecked.value = true;
+  }
+}
+
+onMounted(() => {
+  void checkRecovery();
 });
 
 onBeforeUnmount(() => stopRecoveryWatch());
@@ -186,10 +200,13 @@ onBeforeUnmount(() => stopRecoveryWatch());
         </label>
       </template>
       <p v-else class="muted">本地双人模式：红方先手，双方轮流操作。</p>
+      <p v-if="!recoveryChecked" class="muted" role="status">正在检查上一局自动存档…</p>
+      <p v-else-if="recoveryCheckFailed" class="error-text" role="alert">{{ actionMessage }} 请重试检查，避免误覆盖上一局。</p>
+      <button v-if="recoveryCheckFailed" type="button" class="secondary-button" @click="checkRecovery">重试检查</button>
       <p v-if="hasRecovery" class="recovery-note" role="status">检测到上一局未完成的对局，可以继续，也可以开始新局。</p>
       <div class="play-setup-actions">
         <button v-if="hasRecovery" type="button" class="secondary-button" @click="continueGame">继续上一局</button>
-        <button type="button" class="primary-button" @click="startNewGame">下棋</button>
+        <button type="button" class="primary-button" :disabled="!recoveryChecked || recoveryCheckFailed" @click="startNewGame">下棋</button>
       </div>
       <p v-if="playEngineError" class="error-text">{{ playEngineError }}</p>
       <p class="muted play-setup-footnote">开始新局会覆盖未完成的自动存档；已手动保存的棋谱不会受影响。</p>
