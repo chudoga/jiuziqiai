@@ -1,3 +1,7 @@
+import { Game } from '../../domain/game';
+import { bits, moveFrom, moveRemoved, moveTo, toBitboards } from '../../engine/bitboard';
+import { EndgameSolver } from '../../engine/solver';
+
 export interface PuzzleDefinition {
   id: string;
   title: string;
@@ -31,3 +35,63 @@ export const PUZZLE_CATALOG: readonly PuzzleDefinition[] = source.map(([red, bla
   movesToWin: moves,
   fen: puzzleFen(red, black),
 }));
+
+
+export interface PuzzleSolutionStep {
+  player: 1 | 2;
+  from: number;
+  to: number;
+  remove: number;
+}
+
+function applyMaskMove(own: number, move: number): number {
+  const from = moveFrom(move);
+  const to = moveTo(move);
+  return from < 0
+    ? own | (1 << to)
+    : (own & ~(1 << from)) | (1 << to);
+}
+
+/**
+ * Builds one principal solution line: red's forced winning moves interleaved
+ * with the solver's strongest delaying replies for black.
+ */
+export function solvePuzzleLine(puzzle: PuzzleDefinition): PuzzleSolutionStep[] {
+  const initial = Game.fromFEN(puzzle.fen).snapshot;
+  const masks = toBitboards(initial.board, 1);
+  let red = masks.own;
+  let black = masks.opponent;
+  const solver = new EndgameSolver();
+  const line: PuzzleSolutionStep[] = [];
+
+  for (let redTurn = 0; redTurn < puzzle.movesToWin; redTurn += 1) {
+    const redMove = solver.winningMove(red, black, puzzle.movesToWin - redTurn);
+    if (redMove < 0) return [];
+    line.push({
+      player: 1,
+      from: moveFrom(redMove),
+      to: moveTo(redMove),
+      remove: moveRemoved(redMove),
+    });
+    red = applyMaskMove(red, redMove);
+    const redCapture = moveRemoved(redMove);
+    if (redCapture >= 0) black &= ~(1 << redCapture);
+    if (bits(black) < 3) break;
+
+    const remainingRedMoves = puzzle.movesToWin - redTurn - 1;
+    if (remainingRedMoves <= 0) break;
+    const blackMove = solver.defend(black, red, remainingRedMoves);
+    if (blackMove < 0) break;
+    line.push({
+      player: 2,
+      from: moveFrom(blackMove),
+      to: moveTo(blackMove),
+      remove: moveRemoved(blackMove),
+    });
+    black = applyMaskMove(black, blackMove);
+    const blackCapture = moveRemoved(blackMove);
+    if (blackCapture >= 0) red &= ~(1 << blackCapture);
+  }
+
+  return line;
+}
