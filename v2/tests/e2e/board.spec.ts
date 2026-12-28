@@ -70,9 +70,9 @@ test('play-session AI settings do not overwrite homepage AI preferences', async 
   await expect(page.getByTestId('home-ai-mask')).toHaveText('1');
   await page.goto('/#/play');
 
-  await page.getByLabel('对弈模式').selectOption('local-two-player');
   await page.getByLabel('执子选择').selectOption('black');
   await page.getByLabel('难度').selectOption('beginner');
+  await page.getByLabel('对弈模式').selectOption('local-two-player');
   await page.goto('/#/analysis');
 
   await expect(page.getByTestId('home-ai-mask')).toHaveText('1');
