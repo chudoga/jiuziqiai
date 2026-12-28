@@ -54,6 +54,7 @@ test('saved setup is visible in replay library without importing legacy records'
 
 test('normal play can save a match and open its replay', async ({ page }) => {
   await page.goto('/#/play');
+  await page.getByRole('button', { name: '下棋' }).click();
   await page.getByLabel('棋局名称').fill('保存的正式对局');
   await page.getByRole('button', { name: '保存棋局' }).click();
   await expect(page.locator('.analysis-toolbar [role="status"]')).toContainText('棋局已保存');
