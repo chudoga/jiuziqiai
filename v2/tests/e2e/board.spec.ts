@@ -165,6 +165,27 @@ test('play recovery restores the difficulty and random color resolution', async 
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
 });
 
+test('canceling overwrite keeps the unfinished game available to continue', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await page.getByRole('button', { name: '下棋' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('jiuziqi.v2.play-recovery-settings'))).not.toBeNull();
+
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: '对弈设置' })).toBeVisible();
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: '下棋' }).click();
+  await expect(page.getByRole('dialog', { name: '对弈设置' })).toBeVisible();
+  await page.getByRole('button', { name: '继续上一局' }).click();
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await expect(page.locator('.play-session-card')).toContainText('本地双人');
+});
+
 test('play automatically saves and restores an unfinished game', async ({ page }) => {
   await page.goto('/#/play');
   await page.getByLabel('对弈模式').selectOption('local-two-player');
@@ -174,7 +195,7 @@ test('play automatically saves and restores an unfinished game', async ({ page }
   if (!bounds) throw new Error('Play board is not laid out');
   await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
-  await page.waitForTimeout(400);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('jiuziqi.v2.play-recovery-settings'))).not.toBeNull();
   await page.reload();
   const continueButton = page.getByRole('button', { name: '继续上一局' });
   await expect(continueButton).toBeEnabled({ timeout: 10000 });
