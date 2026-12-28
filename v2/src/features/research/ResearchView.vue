@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
 import { Game } from '../../domain/game';
@@ -15,6 +15,7 @@ import type {
 import { useUiPreferences } from '../../services/uiPreferences';
 
 const route = useRoute();
+const router = useRouter();
 const { game, snapshot, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
   useGameBoardInteraction('research');
 const research = useResearchStore();
@@ -108,6 +109,7 @@ async function loadWorkspaceById(id: string): Promise<void> {
   if (!record) throw new Error('找不到该研究存档。');
   researchId.value = record.id;
   selectedWorkspaceId.value = record.id;
+  if (String(route.params.id ?? '') !== record.id) await router.replace('/research/' + record.id);
   workspaceName.value = record.name;
   workspaceCreatedAt.value = record.createdAt;
   mainlineSerialized.value = record.mainlineSerialized;
@@ -279,6 +281,7 @@ async function deleteWorkspace(): Promise<void> {
   try {
     await repository.deleteWorkspace(researchId.value);
     researchId.value = 'research-' + Date.now().toString(36);
+    await router.replace('/research/' + researchId.value);
     workspaceName.value = '未命名研究';
     await createWorkspace();
     await refreshWorkspaces();
