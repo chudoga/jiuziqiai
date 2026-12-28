@@ -1270,16 +1270,24 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
   stroke-linejoin: round;
 }
 .evaluation-curve-point {
-  fill: #fffaf1;
-  stroke: #a33a2b;
-  stroke-width: 2;
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 1;
   cursor: pointer;
+  pointer-events: all;
 }
 .evaluation-curve-point:hover,
 .evaluation-curve-point:focus {
-  fill: #e8b66d;
-  stroke-width: 3;
+  fill: rgb(232 182 109 / 18%);
+  stroke: #d39a4f;
+  stroke-width: 2;
   outline: none;
+}
+.evaluation-curve-marker {
+  fill: #fffaf1;
+  stroke: #a33a2b;
+  stroke-width: 2;
+  pointer-events: none;
 }
 
 
