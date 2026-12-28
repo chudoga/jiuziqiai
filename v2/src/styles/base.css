@@ -315,6 +315,12 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
     border-top: 1px solid var(--border); border-right: 0; background: #fffaf1; box-shadow: 0 -5px 18px rgb(75 45 28 / 6%);
   }
   .rail-brand, .rail-version { display: none; }
+  .rail-more-menu {
+    left: 8px;
+    right: 8px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 96px - env(safe-area-inset-bottom));
+  }
   .rail-nav { flex-direction: row; justify-content: space-around; gap: 2px; }
   .nav-link { flex: 1; min-width: 0; min-height: 50px; gap: 2px; border-radius: 8px; }
   .nav-icon { font-size: 17px; }
@@ -877,13 +883,13 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
   cursor: pointer;
 }
 .rail-more-menu {
-  position: absolute;
-  left: calc(100% + 9px);
-  bottom: 0;
+  position: fixed;
+  left: 82px;
+  bottom: 12px;
   z-index: 70;
   display: grid;
   min-width: 220px;
-  max-height: min(70vh, 560px);
+  max-height: calc(100dvh - 24px);
   overflow-y: auto;
   gap: 4px;
   padding: 7px;
