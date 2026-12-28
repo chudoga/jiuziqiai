@@ -1017,3 +1017,25 @@ h3 { font-size: .95rem; }
 @media (prefers-reduced-motion: reduce) {
   .play-result-card, .result-emblem { animation: none; }
 }
+
+
+/* Clickable analysis move history with an explicit current-position marker. */
+.move-jump {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.move-jump:hover,
+.move-jump[aria-pressed='true'] {
+  border-color: #e6c4aa;
+  color: #963b2e;
+  background: #f5e4d8;
+}
