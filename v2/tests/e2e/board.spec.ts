@@ -181,6 +181,32 @@ test('analysis, play, puzzle and editor keep independent board positions', async
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
 });
 
+test('play options can hide the move list, offer a draw and show hint feedback', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await page.getByRole('button', { name: '下棋' }).click();
+  await expect(page.getByRole('complementary', { name: '对局棋谱' })).toBeVisible();
+
+  await page.getByRole('button', { name: '选项' }).click();
+  await page.getByRole('menuitem', { name: '隐藏棋谱' }).click();
+  await expect(page.getByRole('complementary', { name: '对局棋谱' })).toHaveCount(0);
+  await page.getByRole('button', { name: '选项' }).click();
+  await page.getByRole('menuitem', { name: '显示棋谱' }).click();
+  await expect(page.getByRole('complementary', { name: '对局棋谱' })).toBeVisible();
+
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await page.getByRole('button', { name: '提示' }).click();
+  await expect(page.locator('.board-status')).toContainText(/建议/,{ timeout: 20000 });
+
+  await page.getByRole('button', { name: '选项' }).click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('menuitem', { name: '求和' }).click();
+  await expect(page.getByRole('dialog', { name: '对局结果' })).toContainText('双方和棋');
+});
+
 test('play result overlay reports a resignation and offers a clean rematch', async ({ page }) => {
   await page.goto('/#/play');
   await page.getByLabel('对弈模式').selectOption('local-two-player');
@@ -214,7 +240,7 @@ test('play recovery restores the difficulty and random color resolution', async 
   await expect(page.getByRole('button', { name: '继续上一局' })).toBeEnabled();
   await page.getByRole('button', { name: '继续上一局' }).click();
 
-  const session = page.locator('.play-session-card');
+  const session = page.locator('.play-session-meta');
   await expect(session).toContainText('难度：专家');
   await expect(session).toContainText('你执黑方');
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
@@ -238,7 +264,7 @@ test('canceling overwrite keeps the unfinished game available to continue', asyn
   await expect(page.getByRole('dialog', { name: '对弈设置' })).toBeVisible();
   await page.getByRole('button', { name: '继续上一局' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
-  await expect(page.locator('.play-session-card')).toContainText('本地双人');
+  await expect(page.locator('.play-session-meta')).toContainText('本地双人');
 });
 
 test('play automatically saves and restores an unfinished game', async ({ page }) => {
