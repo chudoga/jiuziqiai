@@ -108,7 +108,7 @@ h3 { font-size: .95rem; }
 .move-panel-head, .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .72rem .85rem; border-bottom: 1px solid #eee3d5; }
 .move-panel-head h2, .panel-heading h2 { margin: 0; font-size: .95rem; }
 .move-count { color: var(--muted); font-size: .72rem; }
-.move-list { display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: 4px; overflow: auto; padding: .5rem; font-size: .78rem; }
+.move-list { display: grid; min-height: 0; flex: 1; grid-template-columns: minmax(0,1fr); align-content: start; gap: 4px; overflow: auto; padding: .5rem; font-size: .78rem; }
 .move-row { display: grid; grid-template-columns: 30px minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 3px; padding: 2px 0; border-bottom: 1px solid #f0e7da; }
 .move-number { padding: .34rem 0; color: #a08d7c; text-align: center; font-variant-numeric: tabular-nums; }
 .move-cell { min-width: 0; padding: .34rem .45rem; border-radius: 6px; color: #6f5545; }
