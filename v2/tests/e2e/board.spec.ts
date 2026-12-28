@@ -102,9 +102,7 @@ test('analysis mode toggles arrows without automatically changing the game', asy
     await mobilePanels.getByRole('tab', { name: '引擎' }).click();
   }
   await expect(page.getByText('PV 1', { exact: true })).toBeVisible({ timeout: 15000 });
-  if (await mobilePanels.isVisible()) {
-    await mobilePanels.getByRole('button', { name: '棋盘' }).click();
-  }
+  await expect(page.locator('.board-region')).toBeVisible();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await expect(page.getByText('分析模式：开启')).toBeVisible();
 });

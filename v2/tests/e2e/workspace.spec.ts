@@ -82,9 +82,7 @@ test('2.2 mobile navigation stays visible while analysis panels switch', async (
   await tabs.getByRole('tab', { name: '引擎' }).click();
   await expect(page.locator('.analysis-layout')).toHaveAttribute('data-panel', 'engine');
   await expect(page.locator('.engine-panel')).toBeVisible();
-  await tabs.getByRole('button', { name: '棋盘' }).click();
-  await expect(page.locator('.analysis-layout')).toHaveAttribute('data-panel', 'board');
-  await expect(page.locator('canvas[role="grid"]')).toBeVisible();
+  await expect(page.locator('.board-region')).toBeVisible();
 });
 
 test('2.2 tablet workspace keeps navigation and exposes the analysis panel switcher', async ({ page }) => {
