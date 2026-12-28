@@ -158,7 +158,7 @@ test('normal play can save a match and open its replay', async ({ page }) => {
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出文本棋谱' }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/\\.txt$/);
+  expect(download.suggestedFilename()).toMatch(/\.txt$/);
   await page.getByRole('button', { name: '从当前局面继续分析' }).click();
   await expect(page).toHaveURL(/analysis$/);
 });
