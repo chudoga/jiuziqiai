@@ -17,7 +17,6 @@ const { preferences } = useUiPreferences();
 const savedGames = ref<Awaited<ReturnType<GameRepository['list']>>>([]);
 const frames = ref<GameSnapshot[]>([]);
 const records = ref<ReturnType<typeof Game.deserialize>['records']>([]);
-const loadedGame = ref<Game | null>(null);
 const index = ref(0);
 const selectedGameId = ref('');
 const error = ref('');
@@ -73,7 +72,6 @@ async function loadSelected(): Promise<void> {
   if (!selectedGameId.value) {
     frames.value = [];
     records.value = [];
-    loadedGame.value = null;
     return;
   }
   try {
@@ -81,12 +79,10 @@ async function loadSelected(): Promise<void> {
     if (!saved) throw new Error('找不到该棋谱。');
     frames.value = buildFrames(saved.serialize());
     records.value = saved.records;
-    loadedGame.value = saved;
     index.value = 0;
   } catch (cause) {
     frames.value = [];
     records.value = [];
-    loadedGame.value = null;
     error.value = cause instanceof Error ? cause.message : '棋谱加载失败。';
   }
 }
