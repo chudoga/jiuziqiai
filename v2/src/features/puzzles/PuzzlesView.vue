@@ -297,7 +297,7 @@ function retryPuzzle(): void {
 
 function useHint(): void {
   const puzzle = selectedPuzzle.value;
-  if (!puzzle || !solution.value || status.value !== 'solving') return;
+  if (!puzzle || !solution.value || status.value !== 'solving' || phase.value === 'removing' || isApplyingOpponentMove.value) return;
   puzzleStore.useHint();
   hintVisible.value = true;
   progress.value.hints[puzzle.id] = (progress.value.hints[puzzle.id] ?? 0) + 1;
@@ -458,7 +458,7 @@ void loadProgress();
             :legal-removals="legalRemovals"
             :threat-points="preferences.threatWarning ? threatPoints : []"
             :show-coordinates="preferences.coordinates"
-            :arrows="hintVisible && solution && solution.from >= 0 ? [{ from: solution.from, to: solution.to }] : []"
+            :arrows="hintVisible && phase !== 'removing' && solution && solution.from >= 0 ? [{ from: solution.from, to: solution.to }] : []"
             :disabled="status !== 'solving' || isApplyingOpponentMove"
             @point-click="handlePointClick"
           />
@@ -479,7 +479,7 @@ void loadProgress();
           <p class="muted">错误 {{ progress.wrong[selectedPuzzle.id] ?? 0 }} 次 · 提示 {{ progress.hints[selectedPuzzle.id] ?? 0 }} 次</p>
           <div class="card-actions puzzle-detail-actions">
             <button type="button" class="primary" @click="retryPuzzle">重新挑战</button>
-            <button type="button" @click="useHint" :disabled="status !== 'solving' || !solution">查看提示</button>
+            <button type="button" @click="useHint":disabled="status !== 'solving' || !solution || phase === 'removing' || isApplyingOpponentMove">查看提示</button>
             <button
               type="button"
               :aria-pressed="progress.favorites.includes(selectedPuzzle.id)"
