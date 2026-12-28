@@ -301,21 +301,38 @@ onBeforeUnmount(() => {
     <div class="page-heading">
       <div>
         <p class="eyebrow">WORKSPACE / PLAY</p>
-        <h1>人机对弈</h1>
+        <h1>{{ modeLabel }}</h1>
         <p class="muted">对局进行中，棋谱与状态会自动保存。</p>
       </div>
       <span class="state-chip">{{ turnLabel }} · {{ phaseLabel }}</span>
     </div>
 
     <div class="feature-toolbar play-toolbar" aria-label="对弈操作">
-      <button type="button" @click="gameStarted = false">设置</button>
+      <button type="button" @click="returnToSettings">设置</button>
       <button type="button" @click="startNewGame">新局</button>
       <button type="button" :disabled="!game.canUndo" @click="undoMove">悔棋</button>
+      <button type="button" :disabled="game.isOver || Boolean(hintTask)" @click="requestHint">提示</button>
       <button type="button" :disabled="game.isOver || game.steps === 0" @click="resignGame">认输</button>
-      <span role="status">{{ hasRecovery ? "检测到上一局自动存档。" : "" }} {{ actionMessage }}</span>
+      <div class="play-options-anchor">
+        <button type="button" aria-haspopup="menu" :aria-expanded="optionsOpen" @click="optionsOpen = !optionsOpen">选项</button>
+        <div v-if="optionsOpen" class="play-options-menu" role="menu" aria-label="对局选项">
+          <button type="button" role="menuitem" @click="optionsOpen = false; startNewGame()">重新开始本局</button>
+          <button type="button" role="menuitem" @click="showMoveList = !showMoveList; optionsOpen = false">{{ showMoveList ? '隐藏棋谱' : '显示棋谱' }}</button>
+          <button type="button" role="menuitem" :disabled="game.isOver || game.steps === 0" @click="agreeDraw">求和</button>
+          <button type="button" role="menuitem" @click="returnToSettings">返回对弈设置</button>
+          <button type="button" role="menuitem" @click="returnToAnalysis">返回分析主页</button>
+        </div>
+      </div>
+      <span role="status">{{ hasRecovery ? "检测到上一局自动存档。" : "" }} {{ actionMessage }} {{ hintMessage }}</span>
     </div>
-    <div class="play-layout">
-      <aside class="move-panel play-move-panel" aria-label="对局棋谱">
+    <div class="play-session-meta">
+      <strong>{{ modeLabel }}</strong>
+      <span v-if="mode === 'ai'">难度：{{ difficultyLabel }}</span>
+      <span v-if="mode === 'ai'">你执{{ humanColorLabel }} · 引擎执{{ humanColor === 'red' ? '黑方' : '红方' }}</span>
+      <span v-else>红方先手 · 双方轮流操作</span>
+    </div>
+    <div class="play-layout" :class="{ 'play-layout--moves-hidden': !showMoveList }">
+      <aside v-if="showMoveList" class="move-panel play-move-panel" aria-label="对局棋谱">
         <div class="move-panel-head"><h2>对局棋谱</h2><span class="move-count">{{ moveRecords.length }} 步</span></div>
         <div class="move-list">
           <div v-for="row in moveRows" :key="row.number" class="move-row">
@@ -342,6 +359,7 @@ onBeforeUnmount(() => {
           :legal-moves="legalMoves"
           :legal-removals="legalRemovals"
           :threat-points="visibleThreatPoints"
+          :arrows="hintArrows"
           :disabled="phase === 'finished' || shouldPlayAiMove"
           @point-click="handlePointClick"
         />
@@ -350,22 +368,13 @@ onBeforeUnmount(() => {
           <span>{{ phaseLabel }}</span>
           <span>红 {{ redPieces }} / 黑 {{ blackPieces }}</span>
           <span v-if="playIsThinking">引擎思考中…</span>
+          <span v-if="hintMessage">{{ hintMessage }}</span>
+          <span v-if="playEngineError" class="error-text">{{ playEngineError }}</span>
           <strong v-if="resultLabel" class="game-result">{{ resultLabel }}</strong>
         </div>
       </section>
 
-      <aside class="settings-card play-session-card">
-        <h2>本局设置</h2>
-        <p>{{ modeLabel }}</p>
-        <p v-if="mode === 'ai'">难度：{{ difficultyLabel }}</p>
-        <p v-if="mode === 'ai'">你执{{ humanColorLabel }} · 引擎执{{ humanColor === 'red' ? '黑方' : '红方' }}</p>
-        <p v-else>红方先手，双方轮流操作。</p>
-        <p v-if="playIsThinking" class="muted" aria-live="polite">引擎思考中…</p>
-        <p v-if="playEngineError" class="error-text">{{ playEngineError }}</p>
-        <button v-if="playEngineError" type="button" @click="retryPlayEngine()">重试引擎</button>
-        <p class="muted">当前对弈设置与主页引擎偏好相互独立。</p>
-        <button type="button" class="secondary-button" @click="gameStarted = false">返回设置</button>
-      </aside>
+
     </div>
 
     <div v-if="game.isOver" class="play-result-overlay" role="dialog" aria-modal="true" aria-label="对局结果">
