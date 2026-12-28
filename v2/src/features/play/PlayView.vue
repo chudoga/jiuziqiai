@@ -132,7 +132,7 @@ function resignGame(): void {
 }
 
 async function requestHint(): Promise<void> {
-  if (game.isOver || hintTask.value) return;
+  if (game.isOver || playIsThinking.value || hintTask.value) return;
   hintMessage.value = '大师级引擎正在计算提示…';
   // Hints intentionally use fixed master parameters, independent of the
   // selected opponent difficulty.
@@ -299,10 +299,13 @@ onBeforeUnmount(() => {
 
   <section v-else class="workspace-page">
     <div class="page-heading">
-      <div>
-        <p class="eyebrow">WORKSPACE / PLAY</p>
-        <h1>{{ modeLabel }}</h1>
-        <p class="muted">对局进行中，棋谱与状态会自动保存。</p>
+      <div class="play-page-heading">
+        <button type="button" class="play-back-button" aria-label="返回分析" @click="returnToAnalysis">‹</button>
+        <div>
+          <p class="eyebrow">WORKSPACE / PLAY</p>
+          <h1>{{ modeLabel }}</h1>
+          <p class="muted">对局进行中，棋谱与状态会自动保存。</p>
+        </div>
       </div>
       <span class="state-chip">{{ turnLabel }} · {{ phaseLabel }}</span>
     </div>
@@ -311,7 +314,7 @@ onBeforeUnmount(() => {
       <button type="button" @click="returnToSettings">设置</button>
       <button type="button" @click="startNewGame">新局</button>
       <button type="button" :disabled="!game.canUndo" @click="undoMove">悔棋</button>
-      <button type="button" :disabled="game.isOver || Boolean(hintTask)" @click="requestHint">提示</button>
+      <button type="button" :disabled="game.isOver || playIsThinking || Boolean(hintTask)" @click="requestHint">提示</button>
       <button type="button" :disabled="game.isOver || game.steps === 0" @click="resignGame">认输</button>
       <div class="play-options-anchor">
         <button type="button" aria-haspopup="menu" :aria-expanded="optionsOpen" @click="optionsOpen = !optionsOpen">选项</button>
