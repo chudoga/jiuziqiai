@@ -375,10 +375,13 @@ test('analysis view reports a crashed engine worker and recovers after retry', a
         super(scriptURL, options);
         const tracked = this as TrackedWorker;
         tracked.__taskPosted = false;
+        const blockRequests = (testWindow.__testWorkers?.length ?? 0) === 0;
         const nativePostMessage = this.postMessage.bind(this);
         this.postMessage = ((message: unknown) => {
           tracked.__taskPosted = true;
-          nativePostMessage(message);
+          // Keep the first task pending so the failure injection always hits
+          // an active request, even on fast CI workers and WebKit.
+          if (!blockRequests) nativePostMessage(message);
         }) as typeof this.postMessage;
         testWindow.__testWorkers?.push(tracked);
       }
