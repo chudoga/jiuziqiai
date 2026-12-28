@@ -17,12 +17,13 @@ interface Preferences {
   threatWarning: boolean;
   flyAllowed: boolean;
   quietLimit: number;
+  timeLimit: number;
 }
 const repository = new LocalPreferencesRepository();
 const backupService = new BackupService(useStorageDatabase());
 const preferences = reactive<Preferences>({
   theme: 'light', sound: true, soundVolume: 70, music: false, musicVolume: 35,
-  vibration: false, coordinates: false, threatWarning: true, flyAllowed: true, quietLimit: 100,
+  vibration: false, coordinates: false, threatWarning: true, flyAllowed: true, quietLimit: 100, timeLimit: 0,
 });
 const archives = ref<ArchiveRecord[]>([]);
 const backupMessage = ref('');
@@ -155,13 +156,23 @@ function previewMusic(): void {
       <label class="toggle-setting"><input v-model="preferences.threatWarning" type="checkbox" /> 成三威胁预警</label>
       <label class="toggle-setting"><input v-model="preferences.flyAllowed" type="checkbox" /> 剩余 3 子时允许飞子</label>
       <label>无吃子和棋限步
-        <select v-model.number="preferences.quietLimit"><option :value="60">60 半回合</option><option :value="100">100 半回合</option><option :value="150">150 半回合</option></select>
+        <select v-model.number="preferences.quietLimit">
+          <option :value="60">双方各 30 步</option>
+          <option :value="100">双方各 50 步</option>
+        </select>
+      </label>
+      <label>限时对局（超时判负）
+        <select v-model.number="preferences.timeLimit">
+          <option :value="0">不限时</option>
+          <option :value="300">每方 5 分钟</option>
+          <option :value="600">每方 10 分钟</option>
+        </select>
       </label>
     </div>
 
     <section class="settings-card backup-panel">
       <div class="page-heading"><div><h2>数据备份与恢复</h2>
-        <p class="muted">仅备份和恢复九子棋 AI 2.1 数据，不会读取或转换 1.17 旧存档。</p></div></div>
+        <p class="muted">仅备份和恢复九子棋 AI 2.2 数据，不会读取或转换 1.17 旧存档。</p></div></div>
       <div class="card-actions">
         <button type="button" @click="createBackup">创建内部备份</button>
         <button type="button" @click="exportBackup">导出 JSON 备份</button>

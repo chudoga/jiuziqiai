@@ -10,6 +10,7 @@ export interface PlayRecoverySettings {
   difficulty: PlayDifficulty;
   humanColorChoice: PlayColorChoice;
   humanColor: PieceColor;
+  clockRemaining?: [number, number];
 }
 
 const RECOVERY_SETTINGS_KEY = 'jiuziqi.v2.play-recovery-settings';
@@ -22,15 +23,17 @@ export function useGamePersistence(defaultName: string) {
   const savedGameId = ref<string | null>(null);
   const saving = ref(false);
 
+  function saveRecoverySettings(settings: PlayRecoverySettings): void {
+    try {
+      globalThis.localStorage.setItem(RECOVERY_SETTINGS_KEY, JSON.stringify(settings));
+    } catch {
+      // The IndexedDB game save remains usable if browser storage is unavailable.
+    }
+  }
+
   async function saveRecovery(serialized: string, settings?: PlayRecoverySettings): Promise<void> {
     await repository.save('play-recovery', '未完成对局自动存档', serialized);
-    if (settings) {
-      try {
-        globalThis.localStorage.setItem(RECOVERY_SETTINGS_KEY, JSON.stringify(settings));
-      } catch {
-        // The game save remains usable if browser storage is unavailable.
-      }
-    }
+    if (settings) saveRecoverySettings(settings);
   }
 
   async function loadRecovery(): Promise<{ serialized: string; settings: PlayRecoverySettings | null } | null> {
@@ -50,7 +53,11 @@ export function useGamePersistence(defaultName: string) {
           ['beginner', 'novice', 'intermediate', 'advanced', 'master'].includes(String(parsed.difficulty)) &&
           'humanColorChoice' in parsed &&
           ['red', 'random', 'black'].includes(String(parsed.humanColorChoice)) &&
-          'humanColor' in parsed && (parsed.humanColor === 'red' || parsed.humanColor === 'black')
+          'humanColor' in parsed && (parsed.humanColor === 'red' || parsed.humanColor === 'black') &&
+          (!('clockRemaining' in parsed) || (
+            Array.isArray(parsed.clockRemaining) && parsed.clockRemaining.length === 2 &&
+            parsed.clockRemaining.every((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0)
+          ))
         ) {
           settings = parsed as PlayRecoverySettings;
         }
@@ -90,5 +97,5 @@ export function useGamePersistence(defaultName: string) {
     if (savedGameId.value) void router.push('/replay/' + encodeURIComponent(savedGameId.value));
   }
 
-  return { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay, saveRecovery, loadRecovery, clearRecovery };
+  return { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay, saveRecovery, saveRecoverySettings, loadRecovery, clearRecovery };
 }

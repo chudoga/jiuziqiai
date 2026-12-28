@@ -11,6 +11,7 @@ import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
 import { useEngineRuntimeStore } from '../../stores/engineRuntimeStore';
 import type { EngineMove } from '../../engine/search';
+import type { Color } from '../../domain/types';
 import type { TaskHandle } from '../../engine/client';
 import { useUiPreferences } from '../../services/uiPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
@@ -41,7 +42,7 @@ const colorOptions: { value: PlayColorChoice; label: string }[] = [
 const { boardFlipped } = storeToRefs(workspace);
 const { revision } = storeToRefs(game);
 const { preferences } = useUiPreferences();
-const { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay, saveRecovery, loadRecovery, clearRecovery } = useGamePersistence('对弈棋局');
+const { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay, saveRecovery, saveRecoverySettings, loadRecovery, clearRecovery } = useGamePersistence('对弈棋局');
 const hasRecovery = ref(false);
 const recoveryChecked = ref(false);
 const recoveryCheckFailed = ref(false);
@@ -50,6 +51,11 @@ const optionsOpen = ref(false);
 const showMoveList = ref(true);
 const hintMessage = ref('');
 const hintMove = ref<EngineMove | null>(null);
+const clockRemaining = ref<[number, number]>([0, 0]);
+let clockTimer: ReturnType<typeof globalThis.setInterval> | null = null;
+let clockTurn: Color = snapshot.value.turn;
+let lastClockTick = Date.now();
+let lastClockPersistSecond = -1;
 const hintTask = ref<TaskHandle<EngineMove | null> | null>(null);
 const showOpening = ref(false);
 let openingTimer: ReturnType<typeof globalThis.setTimeout> | null = null;
@@ -90,6 +96,7 @@ const resultTone = computed(() => {
   return game.result.winner === humanSide ? 'win' : 'loss';
 });
 const resultMessage = computed(() => {
+  if (game.result?.type === 'win' && game.result.reason === 'timeout') return '对局因超时结束，计时归零的一方判负。';
   if (!game.result || game.result.type === 'draw') return '双方势均力敌，本局以和棋结束。';
   if (mode.value !== 'ai') return '本局对局已经结束。';
   return resultTone.value === 'win' ? '恭喜你赢得本局！' : '别灰心，调整策略再来一局。';
@@ -104,10 +111,76 @@ const phaseLabel = computed(() => {
   return '本局结束';
 });
 
+function currentRecoverySettings() {
+  return {
+    mode: mode.value,
+    difficulty: difficulty.value,
+    humanColorChoice: humanColorChoice.value,
+    humanColor: humanColor.value,
+    clockRemaining: [...clockRemaining.value] as [number, number],
+  };
+}
+function resetClock(remaining?: [number, number]): void {
+  const limit = snapshot.value.timeLimit;
+  const source = remaining ?? [limit, limit];
+  clockRemaining.value = [
+    Math.min(limit, Math.max(0, source[0])),
+    Math.min(limit, Math.max(0, source[1])),
+  ];
+  clockTurn = snapshot.value.turn;
+  lastClockTick = Date.now();
+  lastClockPersistSecond = Math.floor(clockRemaining.value[clockTurn === 1 ? 0 : 1]);
+}
+function formatClock(seconds: number): string {
+  const total = Math.max(0, Math.ceil(seconds));
+  return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+}
+function persistClockSettings(): void {
+  if (gameStarted.value && snapshot.value.timeLimit > 0 && game.steps > 0 && !game.isOver) {
+    saveRecoverySettings(currentRecoverySettings());
+  }
+}
+function consumeClock(now: number, side: Color): boolean {
+  const elapsed = Math.max(0, (now - lastClockTick) / 1000);
+  lastClockTick = now;
+  if (elapsed <= 0) return false;
+  const index = side === 1 ? 0 : 1;
+  const next: [number, number] = [...clockRemaining.value];
+  next[index] = Math.max(0, next[index] - elapsed);
+  clockRemaining.value = next;
+  const wholeSeconds = Math.floor(next[index]);
+  if (wholeSeconds !== lastClockPersistSecond) {
+    lastClockPersistSecond = wholeSeconds;
+    persistClockSettings();
+  }
+  return next[index] <= 0;
+}
+function finishOnTimeout(side: Color): void {
+  hintTask.value?.cancel();
+  hintTask.value = null;
+  if (game.timeout(side)) {
+    actionMessage.value = (side === 1 ? '红方' : '黑方') + '超时，' + (side === 1 ? '黑方' : '红方') + '获胜。';
+  }
+}
+function tickClock(): void {
+  if (!gameStarted.value || game.isOver || snapshot.value.timeLimit <= 0) {
+    lastClockTick = Date.now();
+    clockTurn = snapshot.value.turn;
+    return;
+  }
+  if (snapshot.value.turn !== clockTurn) return;
+  if (consumeClock(Date.now(), clockTurn)) finishOnTimeout(clockTurn);
+}
+function handlePlayPointClick(point: number): void {
+  tickClock();
+  if (!game.isOver) handlePointClick(point);
+}
+
 async function startNewGame(): Promise<void> {
   if (!game.isOver && (game.steps > 0 || hasRecovery.value)) {
     if (!globalThis.confirm('检测到未完成的对局。开始新局将覆盖上一局自动存档，已手动保存的棋谱不受影响。确定开始新局吗？')) return;
   }
+  gameStarted.value = false;
   await clearRecovery();
   hasRecovery.value = false;
   hintTask.value?.cancel();
@@ -116,6 +189,7 @@ async function startNewGame(): Promise<void> {
   hintMessage.value = '';
   play.resolveRandomHumanColor();
   game.newGame();
+  resetClock();
   gameStarted.value = true;
   showOpening.value = true;
   if (openingTimer !== null) globalThis.clearTimeout(openingTimer);
@@ -131,9 +205,11 @@ async function continueGame(): Promise<void> {
       actionMessage.value = '没有找到可恢复的未完成对局。';
       return;
     }
+    gameStarted.value = false;
     game.loadSerialized(recovery.serialized);
     if (recovery.settings) play.restoreSessionSettings(recovery.settings);
     else play.resolveRandomHumanColor();
+    resetClock(recovery.settings?.clockRemaining);
     gameStarted.value = true;
     hasRecovery.value = false;
     actionMessage.value = '已从自动存档恢复上一局。';
@@ -226,13 +302,24 @@ const hintArrows = computed(() => hintMove.value && hintMove.value.from >= 0
   : []);
 
 const stopRecoveryWatch = watch(revision, () => {
+  if (gameStarted.value && snapshot.value.timeLimit > 0 && !game.isOver) {
+    const previousTurn = clockTurn;
+    const expired = consumeClock(Date.now(), previousTurn);
+    if (expired) {
+      if (snapshot.value.turn !== previousTurn && game.canUndo) game.undo();
+      if (snapshot.value.turn === previousTurn) finishOnTimeout(previousTurn);
+    } else {
+      clockTurn = snapshot.value.turn;
+      lastClockTick = Date.now();
+    }
+  } else {
+    clockTurn = snapshot.value.turn;
+    lastClockTick = Date.now();
+  }
   recoveryQueue = recoveryQueue.then(async () => {
     if (gameStarted.value && game.steps > 0 && !game.isOver) {
       await saveRecovery(game.serialize(), {
-        mode: mode.value,
-        difficulty: difficulty.value,
-        humanColorChoice: humanColorChoice.value,
-        humanColor: humanColor.value,
+        ...currentRecoverySettings(),
       });
       hasRecovery.value = true;
     } else if (game.isOver) {
@@ -262,6 +349,7 @@ async function checkRecovery(): Promise<void> {
 
 onMounted(() => {
   void checkRecovery();
+  clockTimer = globalThis.setInterval(tickClock, 200);
 });
 
 watch(revision, () => {
@@ -272,6 +360,8 @@ watch(revision, () => {
 });
 
 onBeforeUnmount(() => {
+  if (clockTimer !== null) globalThis.clearInterval(clockTimer);
+  clockTimer = null;
   stopRecoveryWatch();
   hintTask.value?.cancel();
   hintTask.value = null;
@@ -381,6 +471,7 @@ onBeforeUnmount(() => {
       <span v-if="mode === 'ai'">难度：{{ difficultyLabel }}</span>
       <span v-if="mode === 'ai'">你执{{ humanColorLabel }} · 引擎执{{ humanColor === 'red' ? '黑方' : '红方' }}</span>
       <span v-else>红方先手 · 双方轮流操作</span>
+      <span v-if="snapshot.timeLimit > 0" class="play-clock" aria-label="双方剩余时间">红方 {{ formatClock(clockRemaining[0]) }} · 黑方 {{ formatClock(clockRemaining[1]) }}</span>
     </div>
     <div class="play-layout" :class="{ 'play-layout--moves-hidden': !showMoveList }">
       <aside v-if="showMoveList" class="move-panel play-move-panel" aria-label="对局棋谱">
@@ -412,7 +503,7 @@ onBeforeUnmount(() => {
           :threat-points="visibleThreatPoints"
           :arrows="hintArrows"
           :disabled="phase === 'finished' || shouldPlayAiMove"
-          @point-click="handlePointClick"
+          @point-click="handlePlayPointClick"
         />
         <div class="board-status" aria-live="polite">
           <strong>{{ turnLabel }}</strong>

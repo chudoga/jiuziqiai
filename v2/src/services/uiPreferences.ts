@@ -12,6 +12,7 @@ export interface UiPreferences {
   threatWarning: boolean;
   flyAllowed: boolean;
   quietLimit: number;
+  timeLimit: number;
 }
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
@@ -25,6 +26,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   threatWarning: true,
   flyAllowed: true,
   quietLimit: 100,
+  timeLimit: 0,
 };
 
 export function readUiPreferences(): UiPreferences {

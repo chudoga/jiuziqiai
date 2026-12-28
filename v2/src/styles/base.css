@@ -1131,6 +1131,7 @@ h3 { font-size: .95rem; }
   background: var(--surface);
   font-size: .78rem;
 }
+.play-clock { font-variant-numeric: tabular-nums; font-weight: 800; }
 .play-session-meta strong { color: var(--accent-dark); }
 .play-options-anchor { position: relative; }
 .play-options-menu {

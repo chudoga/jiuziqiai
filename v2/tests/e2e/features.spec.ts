@@ -29,6 +29,37 @@ test('puzzle practice saves and restores the active challenge', async ({ page })
   await expect(page.locator('.puzzle-board-panel canvas[role="grid"]')).toBeVisible();
 });
 
+test('settings persist the 1.17 draw-limit and timed-game choices', async ({ page }) => {
+  await page.goto('/#/settings');
+  await page.getByLabel('无吃子和棋限步').selectOption('60');
+  await page.getByLabel('限时对局（超时判负）').selectOption('300');
+  await expect.poll(() => page.evaluate(() => {
+    const value = JSON.parse(localStorage.getItem('jiuziqi.v2.ui') ?? '{}') as { quietLimit?: number; timeLimit?: number };
+    return [value.quietLimit, value.timeLimit];
+  })).toEqual([60, 300]);
+
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  await expect(page.locator('.play-clock')).toContainText('05:00');
+});
+
+test('timed play declares a loss when the active player runs out of time', async ({ page }) => {
+  await page.addInitScript(() => {
+    const key = 'jiuziqi.v2.ui';
+    const value = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>;
+    value.timeLimit = 1;
+    localStorage.setItem(key, JSON.stringify(value));
+  });
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  const result = page.getByRole('dialog', { name: '对局结果' });
+  await expect(result).toBeVisible({ timeout: 5000 });
+  await expect(result).toContainText('黑方获胜');
+  await expect(result).toContainText('超时');
+});
+
 test('editor validates piece inventory and saves a 2.0 setup', async ({ page }) => {
   await page.goto('/#/editor');
   await expect(page.getByRole('heading', { name: '摆棋' })).toBeVisible();
