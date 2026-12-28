@@ -71,7 +71,7 @@ test('play-session AI settings do not overwrite homepage AI preferences', async 
   await page.goto('/#/play');
 
   await page.getByLabel('对弈模式').selectOption('local-two-player');
-  await page.getByLabel('对弈 AI 控制位').selectOption('3');
+  await page.getByLabel('执子选择').selectOption('black');
   await page.getByLabel('难度').selectOption('beginner');
   await page.goto('/#/analysis');
 
@@ -80,9 +80,28 @@ test('play-session AI settings do not overwrite homepage AI preferences', async 
 });
 
 
+test('play defaults to random player color and maps red/black choices to the opposite AI side', async ({ page }) => {
+  await page.goto('/#/play');
+  const color = page.getByLabel('执子选择');
+  await expect(color).toHaveValue('random');
+  await expect(page.getByText(/本局你执(红方|黑方)，引擎执(黑方|红方)。/)).toBeVisible();
+
+  await color.selectOption('red');
+  await expect(page.getByText('本局你执红方，引擎执黑方。')).toBeVisible();
+  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+
+  await color.selectOption('black');
+  await expect(page.getByText('本局你执黑方，引擎执红方。')).toBeVisible();
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 20000 });
+
+  await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await expect(page.getByLabel('执子选择')).toHaveCount(0);
+  await expect(page.getByText('本地双人模式：红方先手，双方轮流操作。')).toBeVisible();
+});
+
 test('play AI controls only the configured side and applies its Worker move', async ({ page }) => {
   await page.goto('/#/play');
-  await page.getByLabel('对弈 AI 控制位').selectOption('1');
+  await page.getByLabel('执子选择').selectOption('black');
 
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 15000 });
   await expect(page.getByText('黑方行棋', { exact: true })).toBeVisible();
