@@ -348,6 +348,8 @@ test('evaluation curve exposes hover and keyboard feedback and navigates the sel
   if (!bounds) throw new Error('Analysis board is not laid out');
   await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
   await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
+  const mobilePanels = page.locator('.mobile-panel-tabs');
+  if (await mobilePanels.isVisible()) await mobilePanels.getByRole('tab', { name: '局势图' }).click();
   const points = page.locator('.evaluation-curve-point');
   await expect(points).toHaveCount(3);
   await points.nth(1).hover();
@@ -375,6 +377,8 @@ test('analysis view reports a crashed engine worker and recovers after retry', a
     } as typeof Worker;
   });
   await page.goto('/#/analysis');
+  const mobilePanels = page.locator('.mobile-panel-tabs');
+  if (await mobilePanels.isVisible()) await mobilePanels.getByRole('tab', { name: '引擎' }).click();
   const errorAlert = page.getByRole('alert');
   await expect(errorAlert).toContainText('Injected engine worker failure', { timeout: 20_000 });
   await page.getByRole('button', { name: '重试分析' }).click();
