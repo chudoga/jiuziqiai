@@ -98,7 +98,7 @@ async function startNewGame(): Promise<void> {
   game.newGame();
   gameStarted.value = true;
   showOpening.value = true;
-  if (openingTimer !== null) globalThis.clearTimeout(openingTimer);
+  if (openingTimer !== null) globalThis.globalThis.clearTimeout(openingTimer);
   openingTimer = globalThis.setTimeout(() => { showOpening.value = false; openingTimer = null; }, 850);
   actionMessage.value = '新局已开始。';
 }
@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
   stopRecoveryWatch();
   hintTask.value?.cancel();
   hintTask.value = null;
-  if (openingTimer !== null) clearTimeout(openingTimer);
+  if (openingTimer !== null) globalThis.clearTimeout(openingTimer);
 });
 </script>
 
