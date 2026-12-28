@@ -937,3 +937,83 @@ h3 { font-size: .95rem; }
   .play-setup-card { gap: 13px; border-radius: 15px; }
   .play-setup-actions { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* 2.2 match result feedback: distinct win/loss/draw states with a short entrance animation. */
+.play-result-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(30 22 17 / 56%);
+  backdrop-filter: blur(6px);
+}
+.play-result-card {
+  display: grid;
+  width: min(100%, 460px);
+  justify-items: center;
+  gap: 12px;
+  padding: clamp(24px, 5vw, 38px);
+  border: 1px solid #e4cfad;
+  border-radius: 20px;
+  background: #fffaf1;
+  box-shadow: 0 24px 90px rgb(24 15 10 / 30%);
+  text-align: center;
+  animation: play-result-enter .38s cubic-bezier(.2,.8,.25,1) both;
+}
+.play-result-card .eyebrow { margin: 0; }
+.play-result-card h2 {
+  margin: 0;
+  color: #593d2c;
+  font-size: clamp(1.5rem, 5vw, 2rem);
+}
+.result-emblem {
+  display: grid;
+  width: 68px;
+  height: 68px;
+  place-items: center;
+  border: 1px solid #d7b77d;
+  border-radius: 50%;
+  color: #9b6b1c;
+  background: #fff0c9;
+  font-size: 34px;
+  animation: play-result-emblem 1.8s ease-in-out infinite;
+}
+.result-win .result-emblem { color: #8b651d; background: #fff0c9; }
+.result-loss .result-emblem { color: #9a4437; background: #f8e1d8; border-color: #e2b7aa; }
+.result-draw .result-emblem { color: #756b5d; background: #eee8dc; border-color: #d6cbbb; }
+.result-message { margin: 0; color: var(--muted); }
+.result-actions {
+  display: grid;
+  width: 100%;
+  gap: 9px;
+  margin-top: 7px;
+}
+.result-actions button {
+  min-height: 44px;
+  border-radius: 11px;
+  font-weight: 700;
+}
+.result-actions .primary-button {
+  border: 1px solid #8e3025;
+  color: #fff9ed;
+  background: #a83b2d;
+}
+.result-actions .secondary-button {
+  border: 1px solid #d9c4ad;
+  color: #684b38;
+  background: #f8ead9;
+}
+@keyframes play-result-enter {
+  from { opacity: 0; transform: translateY(16px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes play-result-emblem {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .play-result-card, .result-emblem { animation: none; }
+}
