@@ -32,6 +32,12 @@ test('analysis move history jumps to a past position and restores the latest pos
   await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
   await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  await expect(page.getByRole('region', { name: '局势曲线' })).toBeVisible();
+  await expect(page.locator('.evaluation-curve-point')).toHaveCount(3);
+  await page.locator('.evaluation-curve-point').first().click();
+  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await page.getByRole('button', { name: '末步' }).click();
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
 
   await page.getByRole('button', { name: '跳转到第1手' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
