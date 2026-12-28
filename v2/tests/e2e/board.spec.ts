@@ -160,7 +160,7 @@ test('play recovery restores the difficulty and random color resolution', async 
   await page.getByRole('button', { name: '继续上一局' }).click();
 
   const session = page.locator('.play-session-card');
-  await expect(session).toContainText('难度：高手');
+  await expect(session).toContainText('难度：专家');
   await expect(session).toContainText('你执黑方');
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
 });
