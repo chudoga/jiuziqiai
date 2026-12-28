@@ -50,7 +50,7 @@ test('2.2 restores the persistent left rail and preserves the 1.17 More-menu ent
   await expect(page.getByRole('menu', { name: '更多功能' })).toBeVisible();
   await page.getByRole('menuitem', { name: /摆局/ }).click();
   await expect(page).toHaveURL(/editor$/);
-  await expect(page.getByRole('heading', { name: '摆局研究模式' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '摆棋' })).toBeVisible();
   await expect(page.locator('.side-rail')).toBeVisible();
 
   await page.getByRole('link', { name: '设置', exact: true }).click();
