@@ -61,7 +61,67 @@ const panelOptions = [
   { key: 'showChart', label: '局势图' },
   { key: 'showNotation', label: '棋谱' },
 ] as const;
+const analysisLayoutElement = ref<globalThis.HTMLElement | null>(null);
+interface ActiveWorkspaceResize {
+  side: 'analysis' | 'engine';
+  pointerId: number;
+  startX: number;
+  startWidth: number;
+  value: number;
+}
+const activeWorkspaceResize = ref<ActiveWorkspaceResize | null>(null);
+function workspaceResizeValue(side: ActiveWorkspaceResize['side']): number {
+  if (activeWorkspaceResize.value?.side === side) return Math.round(activeWorkspaceResize.value.value);
+  return side === 'analysis' ? layout.value.analysisPanelWidth : layout.value.enginePanelWidth;
+}
+function clampWorkspacePanelWidth(side: ActiveWorkspaceResize['side'], requested: number): number {
+  const min = side === 'analysis' ? 180 : 220;
+  const max = side === 'analysis' ? 360 : 380;
+  const otherVisible = side === 'analysis' ? layout.value.showEngine : showSidePanel.value;
+  const otherWidth = side === 'analysis' ? layout.value.enginePanelWidth : layout.value.analysisPanelWidth;
+  const containerWidth = analysisLayoutElement.value?.clientWidth ?? globalThis.innerWidth;
+  const maxByBoard = containerWidth - 320 - 24 - (otherVisible ? otherWidth + 12 : 0);
+  return Math.max(min, Math.min(max, Math.max(min, maxByBoard), requested));
+}
+function beginWorkspaceResize(side: ActiveWorkspaceResize['side'], event: PointerEvent): void {
+  if (event.button !== 0 || globalThis.matchMedia('(max-width: 1160px)').matches) return;
+  const startWidth = workspaceResizeValue(side);
+  activeWorkspaceResize.value = {
+    side,
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startWidth,
+    value: startWidth,
+  };
+  (event.currentTarget as globalThis.HTMLElement).setPointerCapture?.(event.pointerId);
+  globalThis.document.body.classList.add('workspace-resizing');
+  event.preventDefault();
+}
+function updateWorkspaceResize(event: PointerEvent): void {
+  const active = activeWorkspaceResize.value;
+  if (!active || active.pointerId !== event.pointerId) return;
+  const delta = event.clientX - active.startX;
+  active.value = clampWorkspacePanelWidth(active.side, active.startWidth + (active.side === 'analysis' ? delta : -delta));
+}
+function finishWorkspaceResize(event: PointerEvent): void {
+  const active = activeWorkspaceResize.value;
+  if (!active || active.pointerId !== event.pointerId) return;
+  if (active.side === 'analysis') layout.value.analysisPanelWidth = Math.round(active.value);
+  else layout.value.enginePanelWidth = Math.round(active.value);
+  activeWorkspaceResize.value = null;
+  globalThis.document.body.classList.remove('workspace-resizing');
+}
+function handleWorkspaceResizeKey(side: ActiveWorkspaceResize['side'], event: KeyboardEvent): void {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  const delta = event.key === 'ArrowRight' ? 16 : -16;
+  const next = clampWorkspacePanelWidth(side, workspaceResizeValue(side) + (side === 'analysis' ? delta : -delta));
+  if (side === 'analysis') layout.value.analysisPanelWidth = next;
+  else layout.value.enginePanelWidth = next;
+}
 function resetLayout(): void {
+  activeWorkspaceResize.value = null;
+  globalThis.document.body.classList.remove('workspace-resizing');
   layout.value = { ...DEFAULT_LAYOUT };
 }
 function closeLayoutOnOutsideClick(event: PointerEvent): void {
@@ -230,6 +290,9 @@ const stopAnalysisWatch = watch(
 );
 onMounted(() => {
   globalThis.document.addEventListener('pointerdown', closeLayoutOnOutsideClick);
+  globalThis.document.addEventListener('pointermove', updateWorkspaceResize);
+  globalThis.document.addEventListener('pointerup', finishWorkspaceResize);
+  globalThis.document.addEventListener('pointercancel', finishWorkspaceResize);
   const sharedFen = route.query.fen;
   if (typeof sharedFen === 'string' && sharedFen.trim()) {
     try {
@@ -249,6 +312,10 @@ watch(() => lines.value.length, (length) => {
 
 onBeforeUnmount(() => {
   globalThis.document.removeEventListener('pointerdown', closeLayoutOnOutsideClick);
+  globalThis.document.removeEventListener('pointermove', updateWorkspaceResize);
+  globalThis.document.removeEventListener('pointerup', finishWorkspaceResize);
+  globalThis.document.removeEventListener('pointercancel', finishWorkspaceResize);
+  globalThis.document.body.classList.remove('workspace-resizing');
   stopAnalysisWatch();
   cancelAnalysis();
   moveTask.value?.cancel();
@@ -476,7 +543,15 @@ function formatScore(score: number): string {
       <button v-if="layout.showEngine" type="button" role="tab" :aria-pressed="activePanel === 'engine'" @click="activePanel = 'engine'">引擎</button>
     </nav>
 
-    <div class="analysis-layout" :data-panel="activePanel" :data-align="layout.boardAlign" :data-side="showSidePanel" :data-engine="layout.showEngine">
+    <div
+      ref="analysisLayoutElement"
+      class="analysis-layout"
+      :data-panel="activePanel"
+      :data-align="layout.boardAlign"
+      :data-side="showSidePanel"
+      :data-engine="layout.showEngine"
+      :style="{ '--analysis-panel-width': workspaceResizeValue('analysis') + 'px', '--engine-panel-width': workspaceResizeValue('engine') + 'px' }"
+    >
       <aside v-show="showSidePanel" class="move-panel" aria-label="棋谱">
         <div v-show="layout.showNotation" class="move-panel-head">
           <h2>棋谱</h2>
@@ -532,6 +607,20 @@ function formatScore(score: number): string {
         </section>
       </aside>
 
+      <div
+        v-if="showSidePanel"
+        class="workspace-resizer analysis-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="调整棋谱面板宽度"
+        aria-valuemin="180"
+        aria-valuemax="360"
+        :aria-valuenow="workspaceResizeValue('analysis')"
+        :aria-valuetext="workspaceResizeValue('analysis') + ' 像素'"
+        tabindex="0"
+        @pointerdown="beginWorkspaceResize('analysis', $event)"
+        @keydown="handleWorkspaceResizeKey('analysis', $event)"
+      />
       <section class="board-region" aria-label="九子棋棋盘">
         <BoardCanvas
           :snapshot="snapshot"
@@ -556,6 +645,20 @@ function formatScore(score: number): string {
         </div>
       </section>
 
+      <div
+        v-if="layout.showEngine"
+        class="workspace-resizer engine-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="调整引擎面板宽度"
+        aria-valuemin="220"
+        aria-valuemax="380"
+        :aria-valuenow="workspaceResizeValue('engine')"
+        :aria-valuetext="workspaceResizeValue('engine') + ' 像素'"
+        tabindex="0"
+        @pointerdown="beginWorkspaceResize('engine', $event)"
+        @keydown="handleWorkspaceResizeKey('engine', $event)"
+      />
       <aside v-show="layout.showEngine" class="engine-panel">
         <div class="panel-heading"><h2>局势与引擎</h2><span>{{ engineStatus }}</span></div>
         <section class="evaluation-summary" aria-label="局势评估">

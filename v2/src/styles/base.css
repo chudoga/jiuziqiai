@@ -108,6 +108,54 @@ h3 { font-size: .95rem; }
   display: grid; grid-template-columns: minmax(180px, 220px) minmax(320px, 1fr) minmax(245px, 295px);
   grid-template-areas: "moves board engine"; align-items: start; gap: .75rem; min-width: 0;
 }
+.workspace-resizer { display: none; }
+@media (min-width: 1161px) {
+  .analysis-layout {
+    grid-template-columns: minmax(180px, var(--analysis-panel-width, 240px)) 6px minmax(320px, 1fr) 6px minmax(220px, var(--engine-panel-width, 280px));
+    grid-template-areas: "moves resize-analysis board resize-engine engine";
+  }
+  .analysis-layout[data-side='false'] {
+    grid-template-columns: minmax(320px, 1fr) 6px minmax(220px, var(--engine-panel-width, 280px));
+    grid-template-areas: "board resize-engine engine";
+  }
+  .analysis-layout[data-engine='false'] {
+    grid-template-columns: minmax(180px, var(--analysis-panel-width, 240px)) 6px minmax(320px, 1fr);
+    grid-template-areas: "moves resize-analysis board";
+  }
+  .analysis-layout[data-side='false'][data-engine='false'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "board";
+  }
+  .workspace-resizer {
+    display: block;
+    position: relative;
+    z-index: 2;
+    width: 6px;
+    min-height: min(76vh, 760px);
+    align-self: stretch;
+    justify-self: center;
+    cursor: col-resize;
+    touch-action: none;
+    border-radius: 6px;
+    outline-offset: 3px;
+  }
+  .analysis-resizer { grid-area: resize-analysis; }
+  .engine-resizer { grid-area: resize-engine; }
+  .workspace-resizer::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 2px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--border);
+    content: '';
+  }
+  .workspace-resizer:hover::after,
+  .workspace-resizer:focus-visible::after { background: var(--accent); }
+}
+body.workspace-resizing,
+body.workspace-resizing * { cursor: col-resize !important; user-select: none !important; }
 .move-panel, .engine-panel, .settings-card, .feature-card, .active-challenge {
   min-width: 0; border: 1px solid var(--border); border-radius: 13px; background: var(--surface);
   box-shadow: var(--shadow);
@@ -202,6 +250,7 @@ h3 { font-size: .95rem; }
 .pwa-update-banner button { flex: 0 0 auto; }
 @media (max-width: 1160px) {
   .analysis-layout { grid-template-columns: minmax(0, 1fr) minmax(245px, 295px); grid-template-areas: "board engine"; }
+  .analysis-layout .workspace-resizer { display: none; }
   .move-panel { display: none; }
 }
 @media (max-width: 760px) {

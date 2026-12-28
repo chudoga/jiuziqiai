@@ -78,6 +78,34 @@ test('mobile analysis tabs match the 1.17 panels and persist the selected panel'
   await expect(tabs.filter({ hasText: '引擎' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('desktop analysis panels resize by keyboard and pointer and persist widths', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto('/#/analysis');
+
+  const notationHandle = page.getByRole('separator', { name: '调整棋谱面板宽度' });
+  const engineHandle = page.getByRole('separator', { name: '调整引擎面板宽度' });
+  await expect(notationHandle).toBeVisible();
+  await expect(engineHandle).toBeVisible();
+
+  const notationStart = Number(await notationHandle.getAttribute('aria-valuenow'));
+  await notationHandle.focus();
+  await notationHandle.press('ArrowRight');
+  await expect(notationHandle).toHaveAttribute('aria-valuenow', String(notationStart + 16));
+
+  const engineStart = Number(await engineHandle.getAttribute('aria-valuenow'));
+  const bounds = await engineHandle.boundingBox();
+  if (!bounds) throw new Error('Engine panel resize handle is not laid out');
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width / 2 - 32, bounds.y + 40);
+  await page.mouse.up();
+  await expect(engineHandle).toHaveAttribute('aria-valuenow', String(engineStart + 32));
+
+  await page.reload();
+  await expect(notationHandle).toHaveAttribute('aria-valuenow', String(notationStart + 16));
+  await expect(engineHandle).toHaveAttribute('aria-valuenow', String(engineStart + 32));
+});
+
 test('tablet analysis keeps the board visible while switching the three side panels', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('/#/analysis');

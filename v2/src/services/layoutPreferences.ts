@@ -3,6 +3,8 @@ import { LocalPreferencesRepository } from '../storage/preferences';
 
 export interface LayoutPreferences {
   boardAlign: 'left' | 'center' | 'right';
+  analysisPanelWidth: number;
+  enginePanelWidth: number;
   showEngine: boolean;
   showChart: boolean;
   showNotation: boolean;
@@ -10,6 +12,8 @@ export interface LayoutPreferences {
 
 export const DEFAULT_LAYOUT: LayoutPreferences = {
   boardAlign: 'center',
+  analysisPanelWidth: 240,
+  enginePanelWidth: 280,
   showEngine: true,
   showChart: true,
   showNotation: true,
@@ -20,9 +24,15 @@ export function readLayoutPreferences(): LayoutPreferences {
     const stored = new LocalPreferencesRepository().get<Partial<LayoutPreferences> | null>('layout', null);
     const boolOr = (value: unknown, fallback: boolean): boolean =>
       typeof value === 'boolean' ? value : fallback;
+    const numberInRange = (value: unknown, min: number, max: number, fallback: number): number =>
+      typeof value === 'number' && Number.isFinite(value)
+        ? Math.max(min, Math.min(max, Math.round(value)))
+        : fallback;
     const align = stored?.boardAlign;
     return {
       boardAlign: align === 'left' || align === 'right' ? align : 'center',
+      analysisPanelWidth: numberInRange(stored?.analysisPanelWidth, 180, 360, 240),
+      enginePanelWidth: numberInRange(stored?.enginePanelWidth, 220, 380, 280),
       showEngine: boolOr(stored?.showEngine, true),
       showChart: boolOr(stored?.showChart, true),
       showNotation: boolOr(stored?.showNotation, true),
