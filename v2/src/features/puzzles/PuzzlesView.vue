@@ -385,7 +385,7 @@ void loadProgress();
       </div>
       <div class="puzzle-header-actions">
         <button v-if="activeSession" type="button" :disabled="loading || savingSession" @click="continuePuzzle">继续练习</button>
-        <button type="button" class="primary" @click="randomChallenge">随机挑战</button>
+        <button type="button" class="primary" :disabled="loading" @click="randomChallenge">随机挑战</button>
         <span class="state-chip">{{ solvedCount }} / {{ PUZZLE_CATALOG.length }} 已完成</span>
       </div>
     </div>
@@ -393,7 +393,7 @@ void loadProgress();
       <aside class="feature-card puzzle-list-panel">
         <div class="card-heading"><h2>题目列表</h2><span>{{ visiblePuzzles.length }} 题</span></div>
         <label class="puzzle-filter">筛选题目
-          <select v-model="filter" aria-label="筛选">
+          <select v-model="filter" aria-label="筛选" :disabled="loading">
             <option value="all">全部题目</option>
             <option value="unsolved">未完成</option>
             <option value="solved">已完成</option>
@@ -437,12 +437,14 @@ void loadProgress();
                     class="primary"
                     :data-puzzle-id="puzzle.id"
                     :aria-pressed="selectedId === puzzle.id"
+                    :disabled="loading"
                     @click="startPuzzle(puzzle)"
                   >{{ selectedId === puzzle.id ? '重新挑战' : '开始挑战' }}</button>
                   <button
                     type="button"
                     :aria-pressed="progress.favorites.includes(puzzle.id)"
                     :aria-label="progress.favorites.includes(puzzle.id) ? '取消收藏 ' + puzzle.title : '收藏 ' + puzzle.title"
+                    :disabled="loading"
                     @click="toggleFavorite(puzzle.id)"
                   >{{ progress.favorites.includes(puzzle.id) ? '★' : '☆' }}</button>
                 </div>
@@ -496,13 +498,13 @@ void loadProgress();
               :aria-pressed="progress.favorites.includes(selectedPuzzle.id)"
               @click="toggleFavorite(selectedPuzzle.id)"
             >{{ progress.favorites.includes(selectedPuzzle.id) ? '★ 已收藏' : '☆ 收藏题目' }}</button>
-            <button type="button" @click="randomChallenge">随机挑战</button>
+            <button type="button" :disabled="loading" @click="randomChallenge">随机挑战</button>
           </div>
           <p class="muted">本次尝试 {{ attempts }} 次 · 已用提示 {{ hintsUsed }} 次</p>
         </template>
         <template v-else>
           <p class="muted">从题目卡片选择一道题，查看难度、目标和练习记录。</p>
-          <button type="button" @click="randomChallenge">随机开始</button>
+          <button type="button" :disabled="loading" @click="randomChallenge">随机开始</button>
         </template>
         <p v-if="loading" class="muted">正在读取练习进度…</p>
         <p class="muted">{{ solvedCount }} 道已完成，共 {{ PUZZLE_CATALOG.length }} 道题。</p>
