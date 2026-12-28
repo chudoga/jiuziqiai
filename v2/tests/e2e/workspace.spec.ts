@@ -273,14 +273,14 @@ test('A-10 shows the first-load status until the application bundle mounts', asy
     await new Promise((resolve) => globalThis.setTimeout(resolve, 700));
     await route.continue();
   });
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('/', { waitUntil: 'commit' });
   await expect(page.locator('#app > [role="status"]')).toHaveText('正在载入九子棋工作区……');
   await expect(page.getByRole('heading', { name: '棋局分析' })).toBeVisible();
 });
 
 test('A-02 reports an application bundle load failure instead of leaving a blank page', async ({ page }) => {
   await page.route('**/src/main.ts', (route) => route.abort());
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('/', { waitUntil: 'commit' });
   await expect(page.locator('#app [role="alert"]')).toContainText('程序文件加载失败');
   await expect(page.locator('#app').getByRole('link', { name: /重新加载/ })).toBeVisible();
 });
