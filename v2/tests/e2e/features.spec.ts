@@ -31,11 +31,56 @@ test('puzzle practice saves and restores the active challenge', async ({ page })
 
 test('editor validates piece inventory and saves a 2.0 setup', async ({ page }) => {
   await page.goto('/#/editor');
-  await expect(page.getByRole('heading', { name: '摆局研究模式' })).toBeVisible();
-  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '摆棋' })).toBeVisible();
+  await expect(page.getByLabel('自动交替摆棋')).toBeChecked();
+  await expect(page.locator('.validity-good')).toContainText('局面合法');
   await page.getByLabel('局面名称').fill('E2E 自定义局面');
   await page.getByRole('button', { name: '保存摆局' }).click();
   await expect(page.locator('.challenge-message')).toContainText('摆局已保存');
+});
+
+test('editor automatically alternates piece trays and enforces the waiting-piece difference', async ({ page }) => {
+  await page.goto('/#/editor');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Editor board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 1');
+  await expect(page.getByRole('button', { name: /黑棋/ })).toHaveAttribute('aria-pressed', 'true');
+
+  await canvas.click({ position: { x: bounds.width * 0.3633, y: bounds.height * 0.09 } });
+  await expect(page.locator('.editor-counts')).toContainText('黑方：棋盘 1');
+  await expect(page.getByRole('button', { name: /红棋/ })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByLabel('自动交替摆棋').uncheck();
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.3633 } });
+  await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 2');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.2267 } });
+  await expect(page.locator('.challenge-message')).toContainText('数量差距不能超过 1');
+
+  await page.getByRole('button', { name: '擦除' }).click();
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.3633 } });
+  await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 1');
+});
+
+test('editor completes a valid setup and transfers it into analysis', async ({ page }) => {
+  await page.goto('/#/editor');
+  await page.getByRole('button', { name: 'FEN 导入 / 分享' }).click();
+  await page.getByLabel('当前局面 FEN').fill('r.......b..............._8_8_1_0_1_0_0');
+  await page.getByRole('button', { name: '载入 FEN' }).click();
+  await page.getByRole('button', { name: '完成并进入分析' }).click();
+  await expect(page).toHaveURL(/analysis$/);
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+});
+
+test('editor share link opens the exact FEN in the analysis workspace', async ({ page }) => {
+  await page.goto('/#/editor');
+  await page.getByRole('button', { name: 'FEN 导入 / 分享' }).click();
+  await page.getByLabel('当前局面 FEN').fill('r.......b..............._8_8_1_0_1_0_0');
+  const shareUrl = await page.getByLabel('局面分享链接').inputValue();
+  expect(shareUrl).toContain('#/analysis?fen=');
+  await page.goto(shareUrl);
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
 });
 
 test('research workspace persists and reloads a branch', async ({ page }) => {
@@ -102,7 +147,8 @@ test('settings can create and restore an independent 2.1 backup', async ({ page 
 test('replay starts from a saved custom FEN position', async ({ page }) => {
   await page.goto('/#/editor');
   const customFen = 'r.......b..............._8_8_1_0_1_0_0';
-  await page.getByLabel('FEN').fill(customFen);
+  await page.getByRole('button', { name: 'FEN 导入 / 分享' }).click();
+  await page.getByLabel('当前局面 FEN').fill(customFen);
   await page.getByRole('button', { name: '载入 FEN' }).click();
   await expect(page.getByText('FEN 局面已载入', { exact: false })).toBeVisible();
   await page.getByLabel('局面名称').fill('自定义起始棋谱');
