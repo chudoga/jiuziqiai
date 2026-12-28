@@ -199,7 +199,7 @@ onBeforeUnmount(() => {
     <p v-if="message" class="challenge-message" role="status">{{ message }}</p>
     <div v-if="current" class="replay-layout">
       <section class="board-region replay-board-panel">
-        <BoardCanvas :snapshot="current" :disabled="true" :show-coordinates="preferences.coordinates" />
+        <BoardCanvas :snapshot="current" :disabled="true" :show-coordinates="preferences.coordinates" :piece-patterns="preferences.piecePatterns" />
         <div class="card-actions replay-controls">
           <button type="button" @click="goTo(0)" :disabled="index === 0">开局</button>
           <button type="button" @click="goTo(index - 1)" :disabled="index === 0">上一步</button>
