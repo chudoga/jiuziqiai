@@ -90,6 +90,7 @@ function selectTray(color: Color): void {
   }
   updateSnapshot((next) => {
     next.inHand[color] -= 1;
+    next.captured[color] = (next.captured[color] ?? 0) + 1;
     next.turn = color;
   });
   turn.value = color;
