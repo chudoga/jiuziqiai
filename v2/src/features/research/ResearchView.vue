@@ -64,6 +64,9 @@ function syncStoreBranches(): void {
 
 async function refreshBranches(): Promise<void> {
   branches.value = await repository.listBranches(researchId.value);
+  if (activeBranchId.value && !branches.value.some((branch) => branch.id === activeBranchId.value)) {
+    activeBranchId.value = null;
+  }
   syncStoreBranches();
 }
 
