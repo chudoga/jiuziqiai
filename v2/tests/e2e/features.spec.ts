@@ -85,11 +85,43 @@ test('editor share link opens the exact FEN in the analysis workspace', async ({
 
 test('research workspace persists and reloads a branch', async ({ page }) => {
   await page.goto('/#/research/e2e-research');
+  await page.getByRole('button', { name: '开始分支试走' }).click();
   await page.getByLabel('分支名称').fill('测试分支');
   await page.getByRole('button', { name: '保存当前局面为分支' }).click();
   await expect(page.getByText('测试分支', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '载入' }).click();
   await expect(page.locator('p[role="status"]')).toContainText('已载入分支');
+});
+
+test('research branch trial can exit to its anchor and return to the mainline', async ({ page }) => {
+  await page.goto('/#/research/e2e-branch');
+  await expect(page.locator('canvas[role="grid"]')).toBeVisible();
+  await page.getByRole('button', { name: '开始分支试走' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Research board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText(/1 手 · 主线 0 手/)).toBeVisible();
+  await page.getByRole('button', { name: '退出分支' }).click();
+  await expect(page.getByText(/0 手 · 主线 0 手/)).toBeVisible();
+  await page.getByRole('button', { name: '返回最新局面' }).click();
+  await expect(page.locator('p[role="status"]')).toContainText('返回主线最新局面');
+});
+
+test('research archives export and import with their branches', async ({ page }) => {
+  await page.goto('/#/research/e2e-archive');
+  await page.getByRole('button', { name: '开始分支试走' }).click();
+  await page.getByLabel('分支名称').fill('可导出分支');
+  await page.getByRole('button', { name: '保存当前局面为分支' }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: '导出完整存档' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toContain('.jiuziqi-research.json');
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error('Research archive download did not produce a local file.');
+  await page.setInputFiles('input[type="file"]', downloadPath);
+  await expect(page.locator('p[role="status"]')).toContainText('研究存档及全部分支已导入');
+  await expect(page.getByText('可导出分支', { exact: true })).toBeVisible();
 });
 
 test('settings persist independent theme and audio preferences', async ({ page }) => {
