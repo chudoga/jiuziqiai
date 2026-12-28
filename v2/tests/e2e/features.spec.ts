@@ -131,6 +131,7 @@ test('editor can erase a piece from a tray while enforcing the waiting-piece dif
   await redTray.click();
   await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 0 / 棋盒 8 / 合计 8');
   await expect(page.locator('.editor-counts')).toContainText('局面合法');
+  await page.waitForTimeout(180);
   await redTray.click();
   await expect(page.locator('.challenge-message')).toContainText('数量差距不能超过 1');
   await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 0 / 棋盒 8 / 合计 8');
@@ -301,6 +302,7 @@ test('shared feedback dialogs support Escape, choices and transient toast', asyn
   await page.keyboard.press('Escape');
   await expect(themeDialog).toHaveCount(0);
 
+  await page.waitForTimeout(180);
   await themeButton.click();
   await page.getByRole('dialog', { name: '界面主题' }).getByRole('button', { name: '深色' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -326,6 +328,7 @@ test('analysis FEN import uses the shared text dialog and Escape preserves the c
   await expect(importDialog).toHaveCount(0);
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
 
+  await page.waitForTimeout(180);
   await page.getByRole('button', { name: '导入' }).click();
   const retryDialog = page.getByRole('dialog', { name: '导入 FEN' });
   await retryDialog.locator('textarea').fill('r.......b..............._8_8_1_0_1_0_0');

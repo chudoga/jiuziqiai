@@ -84,6 +84,7 @@ test('2.2 left navigation routes and active states match the 1.17 shell', async 
   await expect(moreToggle).toHaveAttribute('aria-expanded', 'false');
   await expect(moreToggle).toBeFocused();
 
+  await page.waitForTimeout(180);
   await moreToggle.click();
   await page.getByRole('menuitem', { name: /摆局/ }).click();
   await expect(page).toHaveURL(/editor$/);
