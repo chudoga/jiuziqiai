@@ -2,6 +2,17 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useStorageDatabase } from '../storage/injection';
 import { GameRepository } from '../storage/repositories';
+import type { PlayDifficulty, PlayMode, PlayColorChoice } from '../stores/playStore';
+import type { PieceColor } from '../stores/homeEngineStore';
+
+export interface PlayRecoverySettings {
+  mode: PlayMode;
+  difficulty: PlayDifficulty;
+  humanColorChoice: PlayColorChoice;
+  humanColor: PieceColor;
+}
+
+const RECOVERY_SETTINGS_KEY = 'jiuziqi.v2.play-recovery-settings';
 
 export function useGamePersistence(defaultName: string) {
   const router = useRouter();
@@ -11,20 +22,52 @@ export function useGamePersistence(defaultName: string) {
   const savedGameId = ref<string | null>(null);
   const saving = ref(false);
 
-  async function saveRecovery(serialized: string): Promise<void> {
+  async function saveRecovery(serialized: string, settings?: PlayRecoverySettings): Promise<void> {
     await repository.save('play-recovery', '未完成对局自动存档', serialized);
+    if (settings) {
+      try {
+        globalThis.localStorage.setItem(RECOVERY_SETTINGS_KEY, JSON.stringify(settings));
+      } catch {
+        // The game save remains usable if browser storage is unavailable.
+      }
+    }
   }
 
-  async function loadRecovery(): Promise<string | null> {
+  async function loadRecovery(): Promise<{ serialized: string; settings: PlayRecoverySettings | null } | null> {
     const record = await repository.getRecord('play-recovery');
     if (!record) return null;
     const game = await repository.load('play-recovery');
     if (!game || game.isOver || game.steps === 0) return null;
-    return game.serialize();
+    let settings: PlayRecoverySettings | null = null;
+    try {
+      const raw = globalThis.localStorage.getItem(RECOVERY_SETTINGS_KEY);
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (
+          typeof parsed === 'object' && parsed !== null &&
+          'mode' in parsed && (parsed.mode === 'ai' || parsed.mode === 'local-two-player') &&
+          'difficulty' in parsed &&
+          ['beginner', 'novice', 'intermediate', 'advanced', 'master'].includes(String(parsed.difficulty)) &&
+          'humanColorChoice' in parsed &&
+          ['red', 'random', 'black'].includes(String(parsed.humanColorChoice)) &&
+          'humanColor' in parsed && (parsed.humanColor === 'red' || parsed.humanColor === 'black')
+        ) {
+          settings = parsed as PlayRecoverySettings;
+        }
+      }
+    } catch {
+      settings = null;
+    }
+    return { serialized: game.serialize(), settings };
   }
 
   async function clearRecovery(): Promise<void> {
     await repository.delete('play-recovery');
+    try {
+      globalThis.localStorage.removeItem(RECOVERY_SETTINGS_KEY);
+    } catch {
+      // Nothing else is required when browser storage is unavailable.
+    }
   }
 
   async function saveCurrentGame(serialized: string): Promise<void> {
