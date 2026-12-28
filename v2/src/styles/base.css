@@ -833,7 +833,7 @@ h3 { font-size: .95rem; }
 /* 2.2 play setup: centered, touch-friendly entry dialog matching the 1.17 flow. */
 .play-setup-overlay {
   position: fixed;
-  inset: 0;
+  inset: 54px 0 0 72px;
   z-index: 100;
   display: grid;
   place-items: center;
@@ -1260,4 +1260,22 @@ h3 { font-size: .95rem; }
 @media (max-width: 520px) {
   .difficulty-choice-group .play-choice-button { flex: 1 1 28%; }
   .play-choice-button { min-height: 46px; }
+}
+
+
+.play-color-summary {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 9px;
+  color: #8b392d;
+  background: #f7e9dc;
+  font-size: .84rem;
+  font-weight: 650;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .play-setup-overlay {
+    inset: 50px 0 calc(64px + env(safe-area-inset-bottom)) 0;
+    padding: 12px;
+  }
 }
