@@ -95,6 +95,7 @@ test('play defaults to random player color and maps red/black choices to the opp
   await page.getByRole('button', { name: '下棋' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 20000 });
 
+  await page.getByRole('button', { name: '设置', exact: true }).click();
   await page.getByLabel('对弈模式').selectOption('local-two-player');
   await expect(page.getByLabel('执子选择')).toHaveCount(0);
   await expect(page.getByText('本地双人模式：红方先手，双方轮流操作。')).toBeVisible();
