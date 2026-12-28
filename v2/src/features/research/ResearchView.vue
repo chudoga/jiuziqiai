@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
@@ -72,7 +72,7 @@ async function refreshWorkspaces(): Promise<void> {
   selectedWorkspaceId.value = researchId.value;
 }
 
-async function saveWorkspace(showMessage = true): Promise<void> {
+async function saveWorkspace(showMessage = true, refreshList = true): Promise<void> {
   if (!mainlineSerialized.value) mainlineSerialized.value = game.serialize();
   const now = Date.now();
   const record: ResearchWorkspaceRecord = {
@@ -92,7 +92,7 @@ async function saveWorkspace(showMessage = true): Promise<void> {
   workspaceName.value = record.name;
   research.title = record.name;
   research.markSaved();
-  await refreshWorkspaces();
+  if (refreshList) await refreshWorkspaces();
   if (showMessage) message.value = '研究存档已保存。';
 }
 
@@ -324,6 +324,12 @@ async function onWorkspaceChange(event: Event): Promise<void> {
     message.value = error instanceof Error ? error.message : '研究存档载入失败。';
   }
 }
+
+watch(() => game.revision, () => {
+  if (!loading.value && mainlineSerialized.value) {
+    void saveWorkspace(false, false);
+  }
+});
 
 onMounted(async () => {
   try {
