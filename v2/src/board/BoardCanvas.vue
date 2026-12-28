@@ -23,6 +23,7 @@ const props = withDefaults(
     interactive?: boolean;
     ariaLabel?: string;
     showCoordinates?: boolean;
+    piecePatterns?: boolean;
   }>(),
   {
     flipped: false,
@@ -35,6 +36,7 @@ const props = withDefaults(
     interactive: true,
     ariaLabel: '九子棋棋盘，使用方向键选择交叉点，按回车确认',
     showCoordinates: false,
+    piecePatterns: true,
   },
 );
 
@@ -130,6 +132,25 @@ function drawPiece(
   context.arc(x - radius * 0.28, y - radius * 0.3, radius * 0.2, 0, Math.PI * 2);
   context.fillStyle = 'rgb(255 255 255 / 22%)';
   context.fill();
+  if (props.piecePatterns) {
+    context.save();
+    context.globalAlpha = 0.72;
+    context.strokeStyle = red ? '#fff0d9' : '#d9e1e8';
+    context.fillStyle = red ? '#fff0d9' : '#d9e1e8';
+    context.lineWidth = Math.max(1.5, radius * 0.12);
+    if (red) {
+      context.beginPath();
+      context.moveTo(x, y - radius * 0.43);
+      context.lineTo(x - radius * 0.38, y + radius * 0.28);
+      context.lineTo(x + radius * 0.38, y + radius * 0.28);
+      context.closePath();
+      context.stroke();
+    } else {
+      const side = radius * 0.54;
+      context.strokeRect(x - side / 2, y - side / 2, side, side);
+    }
+    context.restore();
+  }
   context.restore();
 }
 
@@ -330,6 +351,7 @@ watch(
     props.threatPoints,
     props.arrows,
     props.showCoordinates,
+    props.piecePatterns,
     focusedPoint.value,
     isFocused.value,
   ],
