@@ -195,7 +195,8 @@ function jumpToMove(index: number): void {
   try {
     const fullGame = Game.deserialize(archive);
     const replay = Game.fromSnapshot(fullGame.initialSnapshot);
-    const records = fullGame.records.slice(0, index + 1);
+    if (index < -1 || index >= fullGame.records.length) throw new RangeError('棋谱步数超出范围。');
+    const records = index < 0 ? [] : fullGame.records.slice(0, index + 1);
     for (const record of records) {
       const moved = record.kind === 'place'
         ? replay.place(record.to)
@@ -218,6 +219,22 @@ function restoreLatestPosition(): void {
   historyArchive.value = null;
   historyCursor.value = null;
   game.loadSerialized(archive);
+}
+
+function goToFirstMove(): void {
+  if (moveRecords.value.length > 0) jumpToMove(0);
+}
+
+function goToPreviousMove(): void {
+  if (moveRecords.value.length === 0) return;
+  const current = historyCursor.value ?? moveRecords.value.length - 1;
+  jumpToMove(current - 1);
+}
+
+function goToNextMove(): void {
+  if (historyCursor.value === null) return;
+  if (historyCursor.value >= moveRecords.value.length - 1) restoreLatestPosition();
+  else jumpToMove(historyCursor.value + 1);
 }
 
 function applyEngineMove(move: EngineMove): boolean {
@@ -322,7 +339,10 @@ function formatScore(score: number): string {
       <button type="button" :aria-pressed="Boolean(aiMask & 2)" @click="homeEngine.setColorEnabled('black', !(aiMask & 2))">引擎执黑</button>
       <button type="button" :aria-pressed="enabled" @click="analysis.setEnabled(!enabled)">分析模式</button>
       <button type="button" :disabled="Boolean(historyArchive) || game.isOver || homeIsThinking || isMovePending" @click="moveNow">立即出着</button>
-      <button v-if="historyArchive" type="button" @click="restoreLatestPosition">回到最新</button>
+      <button v-if="moveRecords.length > 0" type="button" :disabled="historyCursor === 0" @click="goToFirstMove">首步</button>
+      <button v-if="moveRecords.length > 0" type="button" :disabled="historyCursor === -1" @click="goToPreviousMove">上一步</button>
+      <button v-if="moveRecords.length > 0" type="button" :disabled="historyCursor === null" @click="goToNextMove">下一步</button>
+      <button v-if="historyArchive" type="button" @click="restoreLatestPosition">末步</button>
       <button type="button" :disabled="lines.length < 2" @click="switchCandidate">换着</button>
       <button type="button" @click="workspace.flipBoard()">翻转</button>
       <button type="button" @click="importFen">导入</button>
