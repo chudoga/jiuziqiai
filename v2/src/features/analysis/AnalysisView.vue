@@ -641,7 +641,7 @@ function formatScore(score: number): string {
     </div>
     <p v-if="saveMessage || moveNowMessage" class="analysis-feedback" role="status" aria-live="polite">{{ saveMessage }} {{ moveNowMessage }}</p>
     <section
-      v-if="preferences.value.evaluationBar"
+      v-if="preferences.evaluationBar"
       class="top-evaluation-bar"
       aria-label="顶部引擎评估条"
     >
