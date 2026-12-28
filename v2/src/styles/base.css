@@ -1216,3 +1216,48 @@ h3 { font-size: .95rem; }
   .play-opening-overlay, .play-opening-overlay span { animation: none; }
   .play-opening-overlay { opacity: 0; }
 }
+
+
+.play-setup-field {
+  display: grid;
+  gap: 8px;
+}
+.play-setup-field h2 {
+  margin: 0;
+  color: #654b39;
+  font-size: .92rem;
+  font-weight: 700;
+}
+.play-choice-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.play-choice-button {
+  flex: 1 1 0;
+  min-width: 68px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #d9c4ad;
+  border-radius: 10px;
+  color: #684b38;
+  background: #fffdf8;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.play-choice-button[aria-pressed='true'] {
+  border-color: #a33a2b;
+  color: #8f3025;
+  background: #f5e4d8;
+  box-shadow: inset 0 0 0 1px #a33a2b;
+}
+.play-choice-button:hover:not(:disabled) {
+  border-color: #bd876d;
+  background: #fbf0e4;
+}
+.difficulty-choice-group .play-choice-button { min-width: 78px; }
+@media (max-width: 520px) {
+  .difficulty-choice-group .play-choice-button { flex: 1 1 28%; }
+  .play-choice-button { min-height: 46px; }
+}
