@@ -1168,3 +1168,12 @@ h3 { font-size: .95rem; }
     min-height: 180px;
   }
 }
+
+.play-page-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+.play-page-heading > div { min-width: 0; }
+.play-page-heading .play-back-button { flex: 0 0 44px; }
