@@ -418,6 +418,7 @@ onBeforeUnmount(() => {
           <h1 id="play-setup-title">对弈设置</h1>
         </div>
       </header>
+      <p v-if="actionMessage" class="challenge-message" role="status">{{ actionMessage }}</p>
       <section class="play-setup-field">
         <h2>选择对弈方式</h2>
         <div class="play-choice-group" role="group" aria-label="对弈模式">
