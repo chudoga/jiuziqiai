@@ -60,6 +60,36 @@ test('timed play declares a loss when the active player runs out of time', async
   await expect(result).toContainText('超时');
 });
 
+test('timed-game recovery preserves each side remaining clock', async ({ page }) => {
+  await page.addInitScript(() => {
+    const key = 'jiuziqi.v2.ui';
+    const value = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>;
+    value.timeLimit = 20;
+    localStorage.setItem(key, JSON.stringify(value));
+  });
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Timed game board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await page.waitForTimeout(1300);
+
+  const savedClock = await page.evaluate(() => {
+    const value = JSON.parse(localStorage.getItem('jiuziqi.v2.play-recovery-settings') ?? '{}') as { clockRemaining?: number[] };
+    return value.clockRemaining ?? null;
+  });
+  expect(savedClock).not.toBeNull();
+  expect(savedClock?.[1]).toBeLessThan(20);
+
+  await page.reload();
+  await page.getByRole('button', { name: '继续上一局' }).click();
+  await expect(page.locator('.play-clock')).toBeVisible();
+  await expect(page.locator('.play-clock')).not.toContainText('黑方 00:20');
+});
+
 test('editor validates piece inventory and saves a 2.0 setup', async ({ page }) => {
   await page.goto('/#/editor');
   await expect(page.getByRole('heading', { name: '摆棋' })).toBeVisible();
