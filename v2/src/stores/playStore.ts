@@ -57,6 +57,18 @@ export const usePlayStore = defineStore('play', {
       }
       return this.humanColor;
     },
+    restoreSessionSettings(settings: {
+      mode: PlayMode;
+      difficulty: PlayDifficulty;
+      humanColorChoice: PlayColorChoice;
+      humanColor: PieceColor;
+    }) {
+      this.mode = settings.mode;
+      this.difficulty = settings.difficulty;
+      this.humanColorChoice = settings.humanColorChoice;
+      this.humanColor = settings.humanColor;
+      this.aiMask = settings.mode === 'local-two-player' ? 0 : aiMaskForHuman(settings.humanColor);
+    },
     setHumanColor(color: PieceColor) {
       this.setHumanColorChoice(color);
     },
