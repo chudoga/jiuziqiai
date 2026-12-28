@@ -32,6 +32,13 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm install
+      - name: Export generated dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: v2-generated-package-lock
+          path: v2/package-lock.json
+          if-no-files-found: error
+          retention-days: 3
       - name: Lint, typecheck and unit tests
         run: npm run check
       - name: Build production assets
