@@ -146,6 +146,26 @@ test('analysis, play, puzzle and editor keep independent board positions', async
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
 });
 
+test('play result overlay reports a resignation and offers a clean rematch', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await page.getByRole('button', { name: '下棋' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: '认输' }).click();
+  const result = page.getByRole('dialog', { name: '对局结果' });
+  await expect(result).toBeVisible();
+  await expect(result).toContainText('黑方获胜');
+  await page.getByRole('button', { name: '再来一局' }).click();
+  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: '对局结果' })).toHaveCount(0);
+});
+
 test('play recovery restores the difficulty and random color resolution', async ({ page }) => {
   await page.goto('/#/play');
   await page.getByLabel('难度').selectOption('advanced');
