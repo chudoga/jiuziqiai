@@ -209,7 +209,6 @@ onBeforeUnmount(() => stopRecoveryWatch());
     <div class="feature-toolbar play-toolbar" aria-label="对弈操作">
       <button type="button" @click="gameStarted = false">设置</button>
       <button type="button" @click="startNewGame">新局</button>
-      <button type="button" @click="continueGame" :disabled="!hasRecovery">继续上一局</button>
       <button type="button" :disabled="!game.canUndo" @click="undoMove">悔棋</button>
       <button type="button" :disabled="game.isOver || game.steps === 0" @click="resignGame">认输</button>
       <span role="status">{{ hasRecovery ? "检测到上一局自动存档。" : "" }} {{ actionMessage }}</span>
