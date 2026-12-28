@@ -71,7 +71,7 @@ function handleDialogClick(event: globalThis.MouseEvent): void {
 }
 
 function updateInput(event: Event): void {
-  inputValue.value = (event.target as { value: string }).value;
+  inputValue.value = (event.target as unknown as { value: string }).value;
 }
 
 onMounted(() => {
