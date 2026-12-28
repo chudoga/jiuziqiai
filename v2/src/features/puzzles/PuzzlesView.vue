@@ -490,7 +490,7 @@ void loadProgress();
           <p class="muted">错误 {{ progress.wrong[selectedPuzzle.id] ?? 0 }} 次 · 提示 {{ progress.hints[selectedPuzzle.id] ?? 0 }} 次</p>
           <div class="card-actions puzzle-detail-actions">
             <button type="button" class="primary" @click="retryPuzzle">重新挑战</button>
-            <button type="button" @click="useHint":disabled="status !== 'solving' || !solution || phase === 'removing' || isApplyingOpponentMove">查看提示</button>
+            <button type="button" @click="useHint" :disabled="status !== 'solving' || !solution || phase === 'removing' || isApplyingOpponentMove">查看提示</button>
             <button
               type="button"
               :aria-pressed="progress.favorites.includes(selectedPuzzle.id)"
