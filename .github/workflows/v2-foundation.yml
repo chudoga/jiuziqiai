@@ -45,7 +45,7 @@ jobs:
       - name: Commit generated dependency lockfile
         if: github.event_name == 'push' && github.ref == 'refs/heads/feat/2.2-completion'
         run: |
-          git add v2/package-lock.json
+          git add package-lock.json
           if git diff --cached --quiet; then
             echo "Dependency lockfile is already committed."
             exit 0
