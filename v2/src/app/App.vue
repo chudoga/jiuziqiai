@@ -15,6 +15,109 @@ onErrorCaptured((error) => {
 function reloadPage(): void {
   globalThis.location.reload();
 }
+
+interface ButtonDecorationRule {
+  pattern: RegExp;
+  icon: string;
+  title: string;
+}
+const buttonDecorationRules: ButtonDecorationRule[] = [
+  { pattern: /返回分析|返回主页|返回/, icon: '‹', title: '返回上一级页面' },
+  { pattern: /新局|重新开始|重开/, icon: '⟳', title: '结束当前未保存局面并开始新局' },
+  { pattern: /引擎执红/, icon: '●', title: '设置大师引擎执红棋' },
+  { pattern: /引擎执黑/, icon: '●', title: '设置大师引擎执黑棋' },
+  { pattern: /分析模式/, icon: '⌕', title: '显示或隐藏棋盘分析箭头' },
+  { pattern: /翻转/, icon: '⇅', title: '翻转棋盘方向' },
+  { pattern: /导入|载入/, icon: '⇩', title: '导入并载入局面或数据' },
+  { pattern: /分享|复制/, icon: '↗', title: '复制当前局面或内容' },
+  { pattern: /摆局|摆棋/, icon: '♟', title: '打开摆局编辑器' },
+  { pattern: /布局|恢复默认/, icon: '▦', title: '设置工作区布局' },
+  { pattern: /设置主题|主题/, icon: '◐', title: '选择界面主题' },
+  { pattern: /棋谱|回放|上一步|下一步|首步|末步|开局|终局/, icon: '▤', title: '查看或定位棋谱' },
+  { pattern: /对弈|下棋|再来一局/, icon: '⚖', title: '开始或设置对弈' },
+  { pattern: /题库|挑战|练习/, icon: '♜', title: '进入残局题库或练习' },
+  { pattern: /研究|分支/, icon: '⌕', title: '管理研究分支和存档' },
+  { pattern: /引擎|立即出着|换着|重试引擎/, icon: '⚙', title: '执行或设置引擎分析' },
+  { pattern: /提示/, icon: '✦', title: '获取当前局面的走棋提示' },
+  { pattern: /悔棋|撤销/, icon: '↶', title: '撤销上一步棋' },
+  { pattern: /认输/, icon: '⚑', title: '认输并结束当前对局' },
+  { pattern: /求和|和棋/, icon: '🤝', title: '请求以和棋结束对局' },
+  { pattern: /保存/, icon: '▣', title: '保存当前内容' },
+  { pattern: /导出/, icon: '⇧', title: '导出当前内容' },
+  { pattern: /恢复/, icon: '↺', title: '恢复已保存内容' },
+  { pattern: /删除/, icon: '⌫', title: '删除此项目' },
+  { pattern: /关闭|取消|退出/, icon: '×', title: '关闭或取消当前操作' },
+  { pattern: /确定|完成|载入 FEN|保存名称/, icon: '✓', title: '确认当前操作' },
+  { pattern: /音效|音乐|试听/, icon: '♫', title: '设置或试听音频' },
+  { pattern: /待完善|更多功能|选项|菜单/, icon: '☰', title: '打开更多功能菜单' },
+  { pattern: /设置/, icon: '⚙', title: '打开设置' },
+];
+
+function decorateInteractiveElement(element: Element): void {
+  const target = element as globalThis.HTMLElement;
+  if (target.dataset.iconManaged !== 'true' && target.hasAttribute('data-icon')) return;
+  const visibleLabel = (target.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const accessibleLabel = (target.getAttribute('aria-label') ?? '').trim();
+  const label = visibleLabel || accessibleLabel;
+  if (target.dataset.iconLabel === label) return;
+
+  const rule = buttonDecorationRules.find((item) => item.pattern.test(label));
+  target.dataset.icon = rule?.icon ?? '•';
+  target.dataset.iconManaged = 'true';
+  target.dataset.iconLabel = label;
+
+  const nextTitle = rule?.title ?? (label ? '点击执行：' + label : '操作按钮');
+  const previousAutoTitle = target.dataset.iconTitle;
+  if (!target.hasAttribute('title') || (previousAutoTitle && target.title === previousAutoTitle)) {
+    target.title = nextTitle;
+    target.dataset.iconTitle = nextTitle;
+  }
+
+  if (!accessibleLabel && !visibleLabel) {
+    target.setAttribute('aria-label', nextTitle);
+  }
+}
+
+function decorateInteractiveElements(root: ParentNode = globalThis.document): void {
+  root.querySelectorAll('button, a.nav-link, a.rail-more-link').forEach(decorateInteractiveElement);
+}
+
+let buttonDecorationObserver: globalThis.MutationObserver | null = null;
+const lastButtonClickAt = new WeakMap<object, number>();
+
+function handleRepeatedButtonClick(event: globalThis.MouseEvent): void {
+  if (!(event.target instanceof globalThis.Element)) return;
+  const button = event.target.closest('button');
+  if (!button) return;
+  const now = globalThis.performance.now();
+  const lastClick = lastButtonClickAt.get(button);
+  if (lastClick !== undefined && now - lastClick < 160) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+  }
+  lastButtonClickAt.set(button, now);
+}
+
+function observeInteractiveElements(): void {
+  decorateInteractiveElements();
+  buttonDecorationObserver = new globalThis.MutationObserver((records) => {
+    for (const record of records) {
+      if (record.type === 'characterData' && record.target.parentElement) {
+        decorateInteractiveElements(record.target.parentElement);
+      }
+      record.addedNodes.forEach((node) => {
+        if (node instanceof globalThis.Element) decorateInteractiveElements(node);
+        else if (node instanceof globalThis.DocumentFragment) decorateInteractiveElements(node);
+      });
+    }
+  });
+  buttonDecorationObserver.observe(globalThis.document.body, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+}
 function closeMoreMenu(restoreFocus = false): void {
   if (!moreOpen.value) return;
   moreOpen.value = false;
@@ -32,10 +135,15 @@ function handleGlobalKeydown(event: KeyboardEvent): void {
 onMounted(() => {
   globalThis.document.addEventListener('pointerdown', handleGlobalPointerDown);
   globalThis.document.addEventListener('keydown', handleGlobalKeydown);
+  globalThis.document.addEventListener('click', handleRepeatedButtonClick, true);
+  observeInteractiveElements();
 });
 onBeforeUnmount(() => {
   globalThis.document.removeEventListener('pointerdown', handleGlobalPointerDown);
   globalThis.document.removeEventListener('keydown', handleGlobalKeydown);
+  globalThis.document.removeEventListener('click', handleRepeatedButtonClick, true);
+  buttonDecorationObserver?.disconnect();
+  buttonDecorationObserver = null;
 });
 
 const primaryNavigation = [
