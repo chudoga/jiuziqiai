@@ -612,6 +612,11 @@ function handleMoreAction(event: Event): void {
     void importFen();
   } else if (action === 'flip') {
     workspace.flipBoard();
+  } else if (action === 'save-branch') {
+    void router.push({
+      path: '/research/research-default',
+      query: { action: 'save-branch', fen: game.toFEN() },
+    });
   } else if (action === 'favorite') {
     void favoriteCurrentGame();
   }
