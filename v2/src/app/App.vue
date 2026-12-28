@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
 import PwaUpdatePrompt from '../pwa/PwaUpdatePrompt.vue';
+import FeedbackHost from './FeedbackHost.vue';
 
 const appError = ref('');
 const moreOpen = ref(false);
@@ -139,5 +140,6 @@ watch(() => route.fullPath, () => {
       </main>
     </section>
     <PwaUpdatePrompt />
+    <FeedbackHost />
   </div>
 </template>

@@ -19,6 +19,7 @@ import type { TaskHandle } from '../../engine/client';
 import { useUiPreferences } from '../../services/uiPreferences';
 import { DEFAULT_LAYOUT, useAnalysisMobileTab, useLayoutPreferences } from '../../services/layoutPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
+import { confirmDialog, requestTextDialog, showToast } from '../../services/feedback';
 
 const router = useRouter();
 const route = useRoute();
@@ -338,14 +339,20 @@ function updateArrows(event: Event): void {
   analysis.setShowArrows((event.target as HTMLInputElement).checked);
 }
 
-function startNewGame(): void {
-  if (game.steps > 0 && !globalThis.confirm('当前分析棋局尚有着法。开始新局将清除当前未保存局面，已保存棋谱不会受影响。确定继续吗？')) {
-    return;
+async function startNewGame(): Promise<void> {
+  if (game.steps > 0) {
+    const confirmed = await confirmDialog(
+      '开始新局',
+      '当前分析棋局尚有着法。开始新局将清除当前未保存局面，已保存棋谱不会受影响。',
+      '开始新局',
+    );
+    if (!confirmed) return;
   }
   historyArchive.value = null;
   historyCursor.value = null;
   game.newGame();
   moveNowMessage.value = '';
+  showToast('已开始新局。');
 }
 
 function switchCandidate(): void {
@@ -449,16 +456,23 @@ function openResearch(): void {
   void router.push('/research/' + id);
 }
 
-function importFen(): void {
-  const fen = globalThis.prompt('粘贴九子棋 FEN 局面');
+async function importFen(): Promise<void> {
+  const fen = await requestTextDialog(
+    '导入 FEN',
+    '粘贴九子棋 FEN 局面。载入前会先校验格式，错误内容不会改变当前棋局。',
+    { initialValue: '', placeholder: '输入九子棋 FEN…' },
+    '载入 FEN',
+  );
   if (fen === null || !fen.trim()) return;
   try {
     game.loadFEN(fen.trim());
     historyArchive.value = null;
     historyCursor.value = null;
     moveNowMessage.value = 'FEN 局面已载入。';
+    showToast('FEN 局面已载入。');
   } catch (error) {
     moveNowMessage.value = error instanceof Error ? error.message : 'FEN 格式无效。';
+    showToast(moveNowMessage.value);
   }
 }
 
@@ -470,7 +484,7 @@ async function shareFen(): Promise<void> {
     await globalThis.navigator.clipboard.writeText(shareUrl);
     moveNowMessage.value = '局面分享链接已复制。';
   } catch {
-    globalThis.prompt('复制当前局面分享链接', shareUrl);
+    await requestTextDialog('复制分享链接', '剪贴板不可用，请从下方文本框复制分享链接。', { initialValue: shareUrl, readOnly: true }, '完成');
   }
 }
 

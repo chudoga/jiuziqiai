@@ -15,6 +15,7 @@ import type { Color } from '../../domain/types';
 import type { TaskHandle } from '../../engine/client';
 import { useUiPreferences } from '../../services/uiPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
+import { confirmDialog, showToast } from '../../services/feedback';
 
 const router = useRouter();
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
@@ -178,7 +179,12 @@ function handlePlayPointClick(point: number): void {
 
 async function startNewGame(): Promise<void> {
   if (!game.isOver && (game.steps > 0 || hasRecovery.value)) {
-    if (!globalThis.confirm('检测到未完成的对局。开始新局将覆盖上一局自动存档，已手动保存的棋谱不受影响。确定开始新局吗？')) return;
+    const confirmed = await confirmDialog(
+      '覆盖未完成对局',
+      '检测到未完成的对局。开始新局将覆盖上一局自动存档，已手动保存的棋谱不受影响。',
+      '确定开始新局',
+    );
+    if (!confirmed) return;
   }
   gameStarted.value = false;
   await clearRecovery();
@@ -195,6 +201,7 @@ async function startNewGame(): Promise<void> {
   if (openingTimer !== null) globalThis.clearTimeout(openingTimer);
   openingTimer = globalThis.setTimeout(() => { showOpening.value = false; openingTimer = null; }, 850);
   actionMessage.value = '新局已开始。';
+  showToast('新局已开始。');
 }
 
 async function continueGame(): Promise<void> {
@@ -223,8 +230,10 @@ function undoMove(): void {
   else actionMessage.value = '已悔棋一步。';
 }
 
-function resignGame(): void {
-  if (game.isOver || !globalThis.confirm('确定认输并结束当前对局吗？')) return;
+async function resignGame(): Promise<void> {
+  if (game.isOver) return;
+  const confirmed = await confirmDialog('确认认输', '确定认输并结束当前对局吗？', '认输');
+  if (!confirmed) return;
   hintTask.value?.cancel();
   hintTask.value = null;
   if (game.resign()) actionMessage.value = '本局已认输。';
@@ -265,10 +274,11 @@ async function requestHint(): Promise<void> {
   }
 }
 
-function agreeDraw(): void {
+async function agreeDraw(): Promise<void> {
   optionsOpen.value = false;
   if (game.isOver || game.steps === 0) return;
-  if (globalThis.confirm('确认结束当前对局并接受和棋吗？') && game.agreeDraw()) {
+  const confirmed = await confirmDialog('确认和棋', '确认结束当前对局并接受和棋吗？', '接受和棋');
+  if (confirmed && game.agreeDraw()) {
     hintTask.value?.cancel();
     hintTask.value = null;
     actionMessage.value = '双方以和棋结束。';
