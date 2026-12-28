@@ -53,7 +53,7 @@ const buttonDecorationRules: ButtonDecorationRule[] = [
   { pattern: /设置/, icon: '⚙', title: '打开设置' },
 ];
 
-function decorateInteractiveElement(element: Element): void {
+function decorateInteractiveElement(element: globalThis.Element): void {
   const target = element as globalThis.HTMLElement;
   if (target.dataset.iconManaged !== 'true' && target.hasAttribute('data-icon')) return;
   const visibleLabel = (target.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -78,7 +78,10 @@ function decorateInteractiveElement(element: Element): void {
   }
 }
 
-function decorateInteractiveElements(root: ParentNode = globalThis.document): void {
+function decorateInteractiveElements(root: globalThis.Document | globalThis.Element | globalThis.DocumentFragment = globalThis.document): void {
+  if (root instanceof globalThis.Element && root.matches('button, a.nav-link, a.rail-more-link')) {
+    decorateInteractiveElement(root);
+  }
   root.querySelectorAll('button, a.nav-link, a.rail-more-link').forEach(decorateInteractiveElement);
 }
 
