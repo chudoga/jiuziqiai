@@ -14,7 +14,7 @@ import { useUiPreferences } from '../../services/uiPreferences';
 const router = useRouter();
 const repository = new GameRepository(useStorageDatabase());
 const analysisGame = useGameDomainStore('analysis');
-const { game, snapshot, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
+const { game, snapshot, selectedPoint, legalMoves, legalRemovals, threatPoints } =
   useGameBoardInteraction('editor');
 const { preferences } = useUiPreferences();
 
