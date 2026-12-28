@@ -143,6 +143,8 @@ export class ResearchRepository {
     if (!Number.isInteger(record.anchorIndex) || record.anchorIndex < 0) {
       throw new Error('Research anchor index is invalid');
     }
+    if (record.mode !== 'browse' && record.mode !== 'edit') throw new Error('Research mode is invalid');
+    if (record.mode === 'edit' && !record.anchorSerialized) throw new Error('Branch trial requires an anchor position');
     Game.deserialize(record.mainlineSerialized);
     Game.deserialize(record.activeSerialized);
     if (record.anchorSerialized) Game.deserialize(record.anchorSerialized);
@@ -204,8 +206,10 @@ export class ResearchRepository {
   }
 
   async deleteWorkspace(id: string): Promise<void> {
-    const branches = await this.listBranches(id);
-    for (const branch of branches) await this.deleteBranch(branch.id);
+    const allBranches = await this.database.getAll('branches');
+    for (const branch of allBranches) {
+      if (branch.researchId === id) await this.database.delete('branches', branch.id);
+    }
     await this.database.delete('settings', this.workspaceKey(id));
   }
 
