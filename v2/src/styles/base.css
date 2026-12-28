@@ -560,6 +560,62 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
 
 
 /* Analysis evaluation and candidate selection */
+.top-evaluation-bar {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.evaluation-bar-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: .7rem;
+}
+.evaluation-bar-labels strong {
+  color: var(--text);
+  font-size: .76rem;
+  font-variant-numeric: tabular-nums;
+}
+.evaluation-bar-track {
+  position: relative;
+  height: 12px;
+  overflow: visible;
+  border: 1px solid #c9b79f;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #34302d 0%, #e9dfd0 50%, #a33a2b 100%);
+}
+.evaluation-bar-indicator {
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 19px;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  background: #28221e;
+  box-shadow: 0 1px 4px #0005;
+  transform: translate(-50%, -50%);
+  transition: left .22s ease;
+}
+.engine-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid #d9a69e;
+  border-radius: 10px;
+  color: #8e3025;
+  background: #fff0eb;
+  font-size: .78rem;
+}
+.engine-error p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.engine-error button { flex: 0 0 auto; }
 .evaluation-summary {
   display: grid;
   gap: .4rem;
@@ -1187,6 +1243,14 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
   font-size: .68rem;
 }
 .evaluation-curve p { margin: 0; line-height: 1.4; }
+.evaluation-curve-tooltip {
+  padding: 5px 8px;
+  border: 1px solid #d8b88f;
+  border-radius: 7px;
+  color: var(--accent-dark);
+  background: #fff5e5;
+  font-variant-numeric: tabular-nums;
+}
 .evaluation-curve svg {
   display: block;
   width: 100%;

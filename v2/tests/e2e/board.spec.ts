@@ -322,3 +322,62 @@ test('play automatically saves and restores an unfinished game', async ({ page }
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
   await expect(page.getByText('已从自动存档恢复上一局。')).toBeVisible();
 });
+
+
+test('top engine evaluation bar follows analysis and persists its visibility preference', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const meter = page.getByRole('meter', { name: '引擎评估条' });
+  await expect(meter).toBeVisible();
+  await expect(meter).toHaveAttribute('aria-valuetext', /等待分析|均势|优势|胜势/);
+  await expect(page.getByText('PV 1', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(meter).not.toHaveAttribute('aria-valuetext', '等待分析');
+
+  await page.goto('/#/settings');
+  const toggle = page.getByLabel('顶部引擎评估条');
+  await toggle.uncheck();
+  await page.reload();
+  await expect(toggle).not.toBeChecked();
+  await page.goto('/#/analysis');
+  await expect(page.locator('.top-evaluation-bar')).toHaveCount(0);
+});
+
+test('evaluation curve exposes hover and keyboard feedback and navigates the selected move', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
+  const points = page.locator('.evaluation-curve-point');
+  await expect(points).toHaveCount(3);
+  await points.nth(1).hover();
+  await expect(page.locator('.evaluation-curve-tooltip')).toContainText('第 1 手');
+  await points.nth(2).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  await expect(points.nth(2)).toHaveAttribute('aria-label', /评估/);
+});
+
+test('analysis view reports a crashed engine worker and recovers after retry', async ({ page }) => {
+  await page.addInitScript(() => {
+    const NativeWorker = globalThis.Worker;
+    let hasInjectedFailure = false;
+    globalThis.Worker = class extends NativeWorker {
+      constructor(scriptURL: string | URL, options?: WorkerOptions) {
+        super(scriptURL, options);
+        if (!hasInjectedFailure) {
+          hasInjectedFailure = true;
+          globalThis.setTimeout(() => {
+            this.dispatchEvent(new ErrorEvent('error', { message: 'Injected engine worker failure' }));
+          }, 350);
+        }
+      }
+    } as typeof Worker;
+  });
+  await page.goto('/#/analysis');
+  const errorAlert = page.getByRole('alert');
+  await expect(errorAlert).toContainText('Injected engine worker failure', { timeout: 20_000 });
+  await page.getByRole('button', { name: '重试分析' }).click();
+  await expect(page.getByText('PV 1', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

@@ -46,7 +46,7 @@ const { boardFlipped } = storeToRefs(workspace);
 const { preferences } = useUiPreferences();
 const { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay } = useGamePersistence('分析棋局');
 const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
-const { status: engineStatus } = storeToRefs(runtime);
+const { status: engineStatus, lastError: engineError } = storeToRefs(runtime);
 const { revision } = storeToRefs(game);
 const { activeTab: activePanel } = useAnalysisMobileTab();
 const activeLineIndex = ref(0);
@@ -202,7 +202,20 @@ const evaluationPlotPoints = computed(() => {
 const evaluationPolyline = computed(() =>
   evaluationPlotPoints.value.map((point) => point.x + ',' + point.y).join(' '),
 );
+const hoveredEvaluationPoint = ref<{ index: number; score: number } | null>(null);
 const selectedLine = computed(() => lines.value[activeLineIndex.value] ?? lines.value[0] ?? null);
+const evaluationPercentage = computed(() => {
+  const score = selectedLine.value?.score ?? 0;
+  return Math.max(2, Math.min(98, Math.round(50 + Math.tanh(score / 250) * 48)));
+});
+const evaluationLabel = computed(() => {
+  if (!selectedLine.value) return '等待分析';
+  const score = selectedLine.value.score;
+  if (score >= 900_000) return '红方胜势';
+  if (score <= -900_000) return '黑方胜势';
+  if (Math.abs(score) < 25) return '均势';
+  return (score > 0 ? '红方优势 ' : '黑方优势 ') + formatScore(score);
+});
 
 const phaseLabel = computed(() => {
   if (phase.value === 'placing') return '摆子阶段';
@@ -236,6 +249,12 @@ function cancelAnalysis(): void {
   analysisTask = null;
   if (task) runtime.cancel(task.id);
   analysis.setAnalyzing(false);
+}
+
+function retryAnalysis(): void {
+  runtime.lastError = null;
+  analysis.setLines([], false);
+  runAnalysis();
 }
 
 function runAnalysis(): void {
@@ -621,6 +640,28 @@ function formatScore(score: number): string {
       </span>
     </div>
     <p v-if="saveMessage || moveNowMessage" class="analysis-feedback" role="status" aria-live="polite">{{ saveMessage }} {{ moveNowMessage }}</p>
+    <section
+      v-if="preferences.value.evaluationBar"
+      class="top-evaluation-bar"
+      aria-label="顶部引擎评估条"
+    >
+      <div class="evaluation-bar-labels">
+        <span>黑方</span>
+        <strong>{{ evaluationLabel }}</strong>
+        <span>红方</span>
+      </div>
+      <div
+        class="evaluation-bar-track"
+        role="meter"
+        aria-label="引擎评估条"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :aria-valuenow="evaluationPercentage"
+        :aria-valuetext="evaluationLabel"
+      >
+        <span class="evaluation-bar-indicator" :style="{ left: evaluationPercentage + '%' }"></span>
+      </div>
+    </section>
 
     <nav v-if="availableMobilePanels.length > 0" class="mobile-panel-tabs" aria-label="分析工作区面板" role="tablist">
       <button v-if="layout.showNotation" type="button" role="tab" :aria-pressed="activePanel === 'notation'" @click="activePanel = 'notation'">棋谱</button>
@@ -670,7 +711,12 @@ function formatScore(score: number): string {
             <h3>局势曲线</h3>
             <span>{{ evaluationHistory.length - 1 }} 手</span>
           </div>
-          <svg viewBox="0 0 260 100" role="img" aria-label="红方优势在上、黑方优势在下">
+          <svg
+            v-if="evaluationHistory.length >= 2"
+            viewBox="0 0 260 100"
+            role="img"
+            aria-label="红方优势在上、黑方优势在下"
+          >
             <line x1="8" y1="50" x2="252" y2="50" class="evaluation-zero-line" />
             <polyline :points="evaluationPolyline" class="evaluation-curve-line" />
             <circle
@@ -682,13 +728,26 @@ function formatScore(score: number): string {
               class="evaluation-curve-point"
               role="button"
               tabindex="0"
-              :aria-label="'跳转到第' + point.index + '手局面'"
+              :aria-label="(point.index === 0 ? '初始局面' : '跳转到第' + point.index + '手局面') + '，评估 ' + formatScore(point.score)"
+              @pointerenter="hoveredEvaluationPoint = point"
+              @pointerleave="hoveredEvaluationPoint = null"
+              @focus="hoveredEvaluationPoint = point"
+              @blur="hoveredEvaluationPoint = null"
               @click="jumpToMove(point.index - 1)"
+              @keydown.enter.prevent="jumpToMove(point.index - 1)"
+              @keydown.space.prevent="jumpToMove(point.index - 1)"
             >
-              <title>{{ point.index }} 手 · {{ point.score }}</title>
+              <title>{{ point.index === 0 ? '初始局面' : point.index + ' 手' }} · {{ formatScore(point.score) }}</title>
             </circle>
           </svg>
-          <p>上方为红方优势，下方为黑方优势；点击曲线节点可定位局面。</p>
+          <p
+            v-if="hoveredEvaluationPoint"
+            class="evaluation-curve-tooltip"
+            role="status"
+            aria-live="polite"
+          >{{ hoveredEvaluationPoint.index === 0 ? '初始局面' : '第 ' + hoveredEvaluationPoint.index + ' 手' }} · {{ formatScore(hoveredEvaluationPoint.score) }}</p>
+          <p v-else-if="evaluationHistory.length < 2">完成至少一步棋后显示局势曲线。</p>
+          <p v-else>上方为红方优势，下方为黑方优势；悬停或聚焦查看评估，点击节点可定位局面。</p>
         </section>
       </aside>
 
@@ -750,6 +809,13 @@ function formatScore(score: number): string {
           <div><span>当前评估</span><strong>{{ selectedLine ? formatScore(selectedLine.score) : '等待分析' }}</strong></div>
           <p>{{ selectedLine ? '搜索深度 ' + selectedLine.depth + ' · ' + selectedLine.nodes.toLocaleString() + ' 节点' : '引擎正在准备实时分析结果。' }}</p>
         </section>
+        <section v-if="engineError" class="engine-error" role="alert">
+          <div>
+            <strong>引擎分析暂时中断</strong>
+            <p>{{ engineError }}</p>
+          </div>
+          <button type="button" @click="retryAnalysis">重试分析</button>
+        </section>
         <section class="analysis-controls">
           <h3>候选着法</h3>
           <p v-if="!liveAnalysisEnabled" class="muted">实时分析已暂停。</p>
@@ -767,6 +833,7 @@ function formatScore(score: number): string {
             <span>{{ formatScore(line.score) }}</span>
             <span>深度 {{ line.depth }}</span>
             <span>{{ line.nodes.toLocaleString() }} 节点</span>
+            <span>{{ line.elapsed }} ms</span>
             <span class="analysis-pv">{{ formatPv(line) }}</span>
           </button>
         </section>

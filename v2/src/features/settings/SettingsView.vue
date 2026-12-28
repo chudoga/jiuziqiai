@@ -16,6 +16,7 @@ interface Preferences {
   vibration: boolean;
   coordinates: boolean;
   threatWarning: boolean;
+  evaluationBar: boolean;
   flyAllowed: boolean;
   quietLimit: number;
   timeLimit: number;
@@ -24,7 +25,7 @@ const repository = new LocalPreferencesRepository();
 const backupService = new BackupService(useStorageDatabase());
 const preferences = reactive<Preferences>({
   theme: 'light', sound: true, soundVolume: 70, music: false, musicVolume: 35,
-  vibration: false, coordinates: false, threatWarning: true, flyAllowed: true, quietLimit: 100, timeLimit: 0,
+  vibration: false, coordinates: false, threatWarning: true, evaluationBar: true, flyAllowed: true, quietLimit: 100, timeLimit: 0,
 });
 const archives = ref<ArchiveRecord[]>([]);
 const backupMessage = ref('');
@@ -191,6 +192,7 @@ function previewMusic(): void {
       <label class="toggle-setting"><input v-model="preferences.vibration" type="checkbox" /> 震动反馈（设备支持时）</label>
       <label class="toggle-setting"><input v-model="preferences.coordinates" type="checkbox" /> 棋盘坐标</label>
       <label class="toggle-setting"><input v-model="preferences.threatWarning" type="checkbox" /> 成三威胁预警</label>
+      <label class="toggle-setting"><input v-model="preferences.evaluationBar" type="checkbox" /> 顶部引擎评估条</label>
       <label class="toggle-setting"><input v-model="preferences.flyAllowed" type="checkbox" /> 剩余 3 子时允许飞子</label>
       <label>无吃子和棋限步
         <select v-model.number="preferences.quietLimit">
