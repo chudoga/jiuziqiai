@@ -160,6 +160,11 @@ onMounted(async () => {
     selectedGameId.value = savedGames.value.some((item) => item.id === routeId)
       ? routeId : savedGames.value[0]?.id ?? '';
     await loadSelected();
+    if (route.query.action === 'export') {
+      if (frames.value.length) downloadNotation();
+      else message.value = '当前没有可导出的棋谱。';
+      await router.replace({ query: { ...route.query, action: undefined } });
+    }
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : '无法读取棋谱列表。';
   }
