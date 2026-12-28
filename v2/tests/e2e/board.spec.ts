@@ -24,7 +24,20 @@ test('analysis board supports placement, turn switching and new-game reset', asy
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
 });
 
-test('analysis mode computes Multi-PV without automatically changing the game', async ({ page }) => {
+test('live engine analysis starts while visual analysis mode remains off', async ({ page }) => {
+  await page.goto('/#/analysis');
+  await expect(page.getByText('分析模式：关闭')).toBeVisible();
+  await expect(page.getByRole('button', { name: '分析模式' })).toHaveAttribute('aria-pressed', 'false');
+
+  const mobilePanels = page.locator('.mobile-panel-tabs');
+  if (await mobilePanels.isVisible()) {
+    await mobilePanels.getByRole('button', { name: '引擎' }).click();
+  }
+  await expect(page.getByText('PV 1', { exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText('分析模式：关闭')).toBeVisible();
+});
+
+test('analysis mode toggles arrows without automatically changing the game', async ({ page }) => {
   await page.goto('/#/analysis');
   await page.getByRole('button', { name: '分析模式' }).click();
 
