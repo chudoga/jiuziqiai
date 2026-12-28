@@ -59,7 +59,7 @@ test('editor automatically alternates piece trays and enforces the waiting-piece
   await expect(page.locator('.challenge-message')).toContainText('数量差距不能超过 1');
 
   await page.getByRole('button', { name: '擦除' }).click();
-  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.3633 } });
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.91 } });
   await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 1');
 });
 
