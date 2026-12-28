@@ -165,9 +165,11 @@ async function requestHint(): Promise<void> {
     }
     hintMove.value = move;
     const from = move.from < 0 ? '' : '从 ' + (move.from + 1) + ' 移动到 ';
-    hintMessage.value = move.from < 0
-      ? '建议落子：' + (move.to + 1) + (move.remove >= 0 ? '，并吃掉 ' + (move.remove + 1) : '')
-      : '建议：' + from + (move.to + 1) + (move.remove >= 0 ? '，并吃掉 ' + (move.remove + 1) : '');
+    hintMessage.value = move.from < 0 && move.to < 0 && move.remove >= 0
+      ? '建议吃子：' + (move.remove + 1)
+      : move.from < 0
+        ? '建议落子：' + (move.to + 1) + (move.remove >= 0 ? '，并吃掉 ' + (move.remove + 1) : '')
+        : '建议：' + from + (move.to + 1) + (move.remove >= 0 ? '，并吃掉 ' + (move.remove + 1) : '');
   } catch (error) {
     if (hintTask.value?.id !== task.id) return;
     hintTask.value = null;
