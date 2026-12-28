@@ -400,6 +400,10 @@ onBeforeUnmount(() => {
 
     </div>
 
+    <div v-if="showOpening" class="play-opening-overlay" role="status" aria-live="polite">
+      <span>开局</span>
+    </div>
+
     <div v-if="game.isOver" class="play-result-overlay" role="dialog" aria-modal="true" aria-label="对局结果">
       <section class="play-result-card" :class="'result-' + resultTone">
         <span class="result-emblem" aria-hidden="true">{{ resultTone === 'win' ? '★' : resultTone === 'loss' ? '✦' : '◇' }}</span>
