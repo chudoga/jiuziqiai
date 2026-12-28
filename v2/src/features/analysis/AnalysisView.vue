@@ -4,6 +4,9 @@ import { storeToRefs } from 'pinia';
 import { useRouter } from 'vue-router';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { Game } from '../../domain/game';
+import { otherColor } from '../../domain/rules';
+import { toBitboards } from '../../engine/bitboard';
+import { AlphaBetaEngine } from '../../engine/search';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
 import { useAnalysisStore } from '../../stores/analysisStore';
 import { useHomeEngineStore } from '../../stores/homeEngineStore';
@@ -55,6 +58,44 @@ const moveRows = computed(() => {
     blackIndex: index * 2 + 1,
   }));
 });
+const evaluationHistory = computed(() => {
+  const fullGame = Game.deserialize(historyArchive.value ?? game.serialize());
+  const replay = Game.fromSnapshot(fullGame.initialSnapshot);
+  const engine = new AlphaBetaEngine(5, replay.snapshot.flyAllowed);
+  const evaluateRed = (): number => {
+    const state = replay.snapshot;
+    const { own, opponent } = toBitboards(state.board, state.turn);
+    const score = engine.evaluate(
+      own,
+      opponent,
+      state.inHand[state.turn],
+      state.inHand[otherColor(state.turn)],
+    );
+    return state.turn === 1 ? score : -score;
+  };
+  const scores = [evaluateRed()];
+  for (const record of fullGame.records) {
+    const moved = record.kind === 'place'
+      ? replay.place(record.to)
+      : replay.move(record.from ?? -1, record.to);
+    if (!moved || (record.remove !== null && !replay.remove(record.remove))) break;
+    scores.push(evaluateRed());
+  }
+  return scores;
+});
+const evaluationPlotPoints = computed(() => {
+  const scores = evaluationHistory.value;
+  const maxAbs = Math.max(100, ...scores.map((score) => Math.abs(score)));
+  return scores.map((score, index) => ({
+    index,
+    score,
+    x: scores.length < 2 ? 130 : 8 + (index * 244) / (scores.length - 1),
+    y: 50 - (score / maxAbs) * 40,
+  }));
+});
+const evaluationPolyline = computed(() =>
+  evaluationPlotPoints.value.map((point) => point.x + ',' + point.y).join(' '),
+);
 const selectedLine = computed(() => lines.value[activeLineIndex.value] ?? lines.value[0] ?? null);
 
 const phaseLabel = computed(() => {
@@ -376,6 +417,31 @@ function formatScore(score: number): string {
           </div>
           <p v-if="moveRows.length === 0" class="move-empty">新局已准备好，走棋后会在此记录。</p>
         </div>
+        <section class="evaluation-curve" aria-label="局势曲线">
+          <div class="evaluation-curve-head">
+            <h3>局势曲线</h3>
+            <span>{{ evaluationHistory.length - 1 }} 手</span>
+          </div>
+          <svg viewBox="0 0 260 100" role="img" aria-label="红方优势在上、黑方优势在下">
+            <line x1="8" y1="50" x2="252" y2="50" class="evaluation-zero-line" />
+            <polyline :points="evaluationPolyline" class="evaluation-curve-line" />
+            <circle
+              v-for="point in evaluationPlotPoints"
+              :key="point.index"
+              :cx="point.x"
+              :cy="point.y"
+              r="3.5"
+              class="evaluation-curve-point"
+              role="button"
+              tabindex="0"
+              :aria-label="'跳转到第' + point.index + '手局面'"
+              @click="jumpToMove(point.index - 1)"
+            >
+              <title>{{ point.index }} 手 · {{ point.score }}</title>
+            </circle>
+          </svg>
+          <p>上方为红方优势，下方为黑方优势；点击曲线节点可定位局面。</p>
+        </section>
       </aside>
 
       <section class="board-region" aria-label="九子棋棋盘">
