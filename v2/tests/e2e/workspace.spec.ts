@@ -34,25 +34,34 @@ test('bundled module worker boots and returns a legal opening action', async ({ 
   expect((result as { to: number }).to).toBeLessThan(24);
 });
 
-test('2.1 uses persistent top navigation and shared workspace routes', async ({ page }) => {
+test('2.2 restores the persistent left rail and groups secondary workspaces under More', async ({ page }) => {
   await page.goto('/#/analysis');
-  await expect(page.locator('.top-navigation')).toBeVisible();
-  await expect(page.locator('.side-rail')).toHaveCount(0);
-  for (const label of ['分析', '对弈', '题库', '摆局', '棋谱', '研究', '设置']) {
+  await expect(page.locator('.side-rail')).toBeVisible();
+  await expect(page.locator('.top-navigation')).toHaveCount(0);
+  for (const label of ['分析', '对弈', '题库', '设置']) {
     await expect(page.getByRole('link', { name: label, exact: true })).toBeVisible();
   }
   await page.getByRole('link', { name: '题库', exact: true }).click();
   await expect(page).toHaveURL(/puzzles$/);
   await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
+  await expect(page.locator('.side-rail')).toBeVisible();
+
+  await page.getByRole('button', { name: '更多' }).click();
+  await expect(page.getByRole('menu', { name: '更多功能' })).toBeVisible();
+  await page.getByRole('menuitem', { name: /摆局/ }).click();
+  await expect(page).toHaveURL(/editor$/);
+  await expect(page.getByRole('heading', { name: '摆局研究模式' })).toBeVisible();
+  await expect(page.locator('.side-rail')).toBeVisible();
+
   await page.getByRole('link', { name: '设置', exact: true }).click();
   await expect(page).toHaveURL(/settings$/);
   await expect(page.getByRole('heading', { name: '设置' })).toBeVisible();
 });
 
-test('2.1 mobile analysis switches between board, move list and engine panels', async ({ page }) => {
+test('2.2 mobile navigation stays visible while analysis panels switch', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/analysis');
-  await expect(page.locator('.top-navigation')).toBeVisible();
+  await expect(page.locator('.side-rail')).toBeVisible();
   const tabs = page.locator('.mobile-panel-tabs');
   await expect(tabs).toBeVisible();
   await tabs.getByRole('button', { name: '棋谱' }).click();
@@ -66,7 +75,7 @@ test('2.1 mobile analysis switches between board, move list and engine panels', 
   await expect(page.locator('canvas[role="grid"]')).toBeVisible();
 });
 
-test('2.1 tablet workspace exposes the same panel switcher when the three-column layout collapses', async ({ page }) => {
+test('2.2 tablet workspace keeps navigation and exposes the analysis panel switcher', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 1180 });
   await page.goto('/#/analysis');
   const tabs = page.locator('.mobile-panel-tabs');
