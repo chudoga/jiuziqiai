@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue';
-import { RouterLink, RouterView, useRoute } from 'vue-router';
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
 import PwaUpdatePrompt from '../pwa/PwaUpdatePrompt.vue';
 import FeedbackHost from './FeedbackHost.vue';
 
@@ -155,12 +155,37 @@ const primaryNavigation = [
   { label: '题库', to: '/puzzles', icon: '▤' },
 ] as const;
 const moreNavigation = [
-  { label: '摆局', to: '/editor', icon: '⌘' },
-  { label: '棋谱', to: '/replay/demo', icon: '☷' },
-  { label: '研究', to: '/research/demo', icon: '⌕' },
+  { label: '悔棋', action: 'undo', icon: '↶' },
+  { label: '提示', action: 'hint', icon: '✦' },
+  { label: '棋谱库', action: 'route:/puzzles', icon: '♜' },
+  { label: '摆棋', action: 'route:/editor', icon: '♟' },
+  { label: '研究存档', action: 'route:/research/demo?panel=archives', icon: '▣' },
+  { label: '保存研究分支', action: 'route:/research/demo?action=save-branch', icon: '⑂' },
+  { label: '研究分支管理', action: 'route:/research/demo?panel=branches', icon: '☷' },
+  { label: '分享局面', action: 'share', icon: '↗' },
+  { label: '导入局面', action: 'import', icon: '⇩' },
+  { label: '翻转棋盘', action: 'flip', icon: '⇅' },
+  { label: '限时对局', action: 'route:/settings?section=game', icon: '◷' },
+  { label: '认输', action: 'route:/play?intent=resign', icon: '⚑' },
+  { label: '求和', action: 'route:/play?intent=draw', icon: '🤝' },
+  { label: '回放', action: 'route:/replay/demo', icon: '▶' },
+  { label: '导出文本棋谱', action: 'route:/replay/demo?action=export', icon: '⇧' },
+  { label: '收藏本局', action: 'favorite', icon: '☆' },
+  { label: '收藏夹', action: 'route:/replay/demo?filter=favorites', icon: '★' },
+  { label: '成就', action: 'route:/settings?section=achievements', icon: '🏆' },
 ] as const;
 
+function runMoreAction(action: string): void {
+  closeMoreMenu();
+  if (action.startsWith('route:')) {
+    void router.push(action.slice(6));
+    return;
+  }
+  globalThis.dispatchEvent(new CustomEvent('jiuziqi:more-action', { detail: action }));
+}
+
 const route = useRoute();
+const router = useRouter();
 const isMoreActive = computed(() =>
   route.path.startsWith('/editor') ||
   route.path.startsWith('/replay') ||
@@ -209,16 +234,17 @@ watch(() => route.fullPath, () => {
             <span class="nav-label">待完善</span>
           </button>
           <div v-if="moreOpen" id="rail-more-menu" class="rail-more-menu" role="menu" aria-label="更多功能">
-            <RouterLink
+            <button
               v-for="item in moreNavigation"
-              :key="item.to"
-              :to="item.to"
+              :key="item.action"
+              type="button"
               role="menuitem"
               class="rail-more-link"
+              @click="runMoreAction(item.action)"
             >
               <span aria-hidden="true">{{ item.icon }}</span>
               <span>{{ item.label }}</span>
-            </RouterLink>
+            </button>
           </div>
         </div>
 
