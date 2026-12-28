@@ -147,6 +147,15 @@ onMounted(async () => {
   globalThis.document.addEventListener('keydown', handleReplayShortcut, true);
   try {
     savedGames.value = await repository.list();
+    if (route.query.filter === 'favorites') {
+      const raw = globalThis.localStorage.getItem('jiuziqi.v2.favorite-game-ids');
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      const favoriteIds = new Set(
+        Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string') : [],
+      );
+      savedGames.value = savedGames.value.filter((item) => favoriteIds.has(item.id));
+      message.value = savedGames.value.length ? '已显示收藏的棋谱。' : '收藏夹暂时为空。';
+    }
     const routeId = String(route.params.id ?? '');
     selectedGameId.value = savedGames.value.some((item) => item.id === routeId)
       ? routeId : savedGames.value[0]?.id ?? '';
