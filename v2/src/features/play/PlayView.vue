@@ -16,6 +16,7 @@ import type { TaskHandle } from '../../engine/client';
 import { useUiPreferences } from '../../services/uiPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
 import { confirmDialog, showToast } from '../../services/feedback';
+import { shouldIgnoreWorkspaceShortcut } from '../../services/keyboardShortcuts';
 
 const router = useRouter();
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
@@ -357,7 +358,21 @@ async function checkRecovery(): Promise<void> {
   }
 }
 
+
+function handlePlayShortcut(event: globalThis.KeyboardEvent): void {
+  if (shouldIgnoreWorkspaceShortcut(event) || !gameStarted.value || game.isOver || optionsOpen.value) return;
+  const key = event.key.toLowerCase();
+  if (key === 'h') {
+    event.preventDefault();
+    void requestHint();
+  } else if (key === 'z') {
+    event.preventDefault();
+    undoMove();
+  }
+}
+
 onMounted(() => {
+  globalThis.document.addEventListener('keydown', handlePlayShortcut);
   void checkRecovery();
   clockTimer = globalThis.setInterval(tickClock, 200);
 });
@@ -370,6 +385,7 @@ watch(revision, () => {
 });
 
 onBeforeUnmount(() => {
+  globalThis.document.removeEventListener('keydown', handlePlayShortcut);
   if (clockTimer !== null) globalThis.clearInterval(clockTimer);
   clockTimer = null;
   stopRecoveryWatch();

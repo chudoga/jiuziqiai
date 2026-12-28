@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
@@ -14,6 +14,7 @@ import type {
 } from '../../storage/types';
 import { useUiPreferences } from '../../services/uiPreferences';
 import { confirmDialog, requestTextDialog, showToast } from '../../services/feedback';
+import { shouldIgnoreWorkspaceShortcut } from '../../services/keyboardShortcuts';
 
 const route = useRoute();
 const router = useRouter();
@@ -353,7 +354,15 @@ watch(() => game.revision, () => {
   }
 });
 
+
+function handleResearchShortcut(event: globalThis.KeyboardEvent): void {
+  if (event.key !== 'Escape' || shouldIgnoreWorkspaceShortcut(event) || !canExitBranch.value) return;
+  event.preventDefault();
+  void exitBranch();
+}
+
 onMounted(async () => {
+  globalThis.document.addEventListener('keydown', handleResearchShortcut);
   try {
     await refreshWorkspaces();
     const existing = await repository.loadWorkspace(researchId.value);
@@ -365,6 +374,9 @@ onMounted(async () => {
   } finally {
     loading.value = false;
   }
+});
+onBeforeUnmount(() => {
+  globalThis.document.removeEventListener('keydown', handleResearchShortcut);
 });
 </script>
 

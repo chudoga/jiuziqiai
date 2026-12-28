@@ -9,6 +9,7 @@ import { useStorageDatabase } from '../../storage/injection';
 import { useGameDomainStore } from '../../stores/gameStore';
 import { useUiPreferences } from '../../services/uiPreferences';
 import { requestTextDialog, showToast } from '../../services/feedback';
+import { shouldIgnoreWorkspaceShortcut } from '../../services/keyboardShortcuts';
 
 const route = useRoute();
 const router = useRouter();
@@ -128,7 +129,20 @@ function continueAnalysis(): void {
   analysisGame.loadSnapshot(current.value);
   void router.push('/analysis');
 }
+
+function handleReplayShortcut(event: globalThis.KeyboardEvent): void {
+  if (shouldIgnoreWorkspaceShortcut(event)) return;
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    goTo(index.value - 1);
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    goTo(index.value + 1);
+  }
+}
+
 onMounted(async () => {
+  globalThis.document.addEventListener('keydown', handleReplayShortcut);
   try {
     savedGames.value = await repository.list();
     const routeId = String(route.params.id ?? '');
@@ -139,7 +153,10 @@ onMounted(async () => {
     error.value = cause instanceof Error ? cause.message : '无法读取棋谱列表。';
   }
 });
-onBeforeUnmount(stopPlayback);
+onBeforeUnmount(() => {
+  globalThis.document.removeEventListener('keydown', handleReplayShortcut);
+  stopPlayback();
+});
 </script>
 
 <template>

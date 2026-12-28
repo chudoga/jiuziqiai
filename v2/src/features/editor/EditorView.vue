@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
@@ -11,6 +11,7 @@ import { useStorageDatabase } from '../../storage/injection';
 import { useGameDomainStore } from '../../stores/gameStore';
 import { useUiPreferences } from '../../services/uiPreferences';
 import { requestTextDialog, showToast } from '../../services/feedback';
+import { shouldIgnoreWorkspaceShortcut } from '../../services/keyboardShortcuts';
 
 const router = useRouter();
 const repository = new GameRepository(useStorageDatabase());
@@ -207,6 +208,30 @@ async function completeSetup(): Promise<void> {
   analysisGame.loadSnapshot(game.snapshot);
   await router.push('/analysis');
 }
+
+
+function handleEditorShortcut(event: globalThis.KeyboardEvent): void {
+  if (globalThis.document.querySelector('dialog[open]')) return;
+  if (fenDialogOpen.value) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      fenDialogOpen.value = false;
+    }
+    return;
+  }
+  if (shouldIgnoreWorkspaceShortcut(event)) return;
+  if (event.key === 'Escape' || event.key.toLowerCase() === 'e') {
+    event.preventDefault();
+    cancelEditor();
+  }
+}
+
+onMounted(() => {
+  globalThis.document.addEventListener('keydown', handleEditorShortcut);
+});
+onBeforeUnmount(() => {
+  globalThis.document.removeEventListener('keydown', handleEditorShortcut);
+});
 
 function cancelEditor(): void {
   void router.push('/analysis');

@@ -20,6 +20,7 @@ import { useUiPreferences } from '../../services/uiPreferences';
 import { DEFAULT_LAYOUT, useAnalysisMobileTab, useLayoutPreferences } from '../../services/layoutPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
 import { confirmDialog, requestTextDialog, showToast } from '../../services/feedback';
+import { shouldIgnoreWorkspaceShortcut } from '../../services/keyboardShortcuts';
 
 const router = useRouter();
 const route = useRoute();
@@ -290,6 +291,7 @@ const stopAnalysisWatch = watch(
   runAnalysis,
 );
 onMounted(() => {
+  globalThis.document.addEventListener('keydown', handleAnalysisShortcut);
   globalThis.document.addEventListener('pointerdown', closeLayoutOnOutsideClick);
   globalThis.document.addEventListener('pointermove', updateWorkspaceResize);
   globalThis.document.addEventListener('pointerup', finishWorkspaceResize);
@@ -312,6 +314,7 @@ watch(() => lines.value.length, (length) => {
 });
 
 onBeforeUnmount(() => {
+  globalThis.document.removeEventListener('keydown', handleAnalysisShortcut);
   globalThis.document.removeEventListener('pointerdown', closeLayoutOnOutsideClick);
   globalThis.document.removeEventListener('pointermove', updateWorkspaceResize);
   globalThis.document.removeEventListener('pointerup', finishWorkspaceResize);
@@ -384,6 +387,54 @@ function jumpToMove(index: number): void {
     game.loadSerialized(replay.serialize());
   } catch (error) {
     moveNowMessage.value = error instanceof Error ? error.message : '棋谱定位失败。';
+  }
+}
+
+
+function handleAnalysisShortcut(event: globalThis.KeyboardEvent): void {
+  if (shouldIgnoreWorkspaceShortcut(event)) return;
+  const key = event.key.toLowerCase();
+
+  if (event.code === 'Space') {
+    event.preventDefault();
+    analysis.setEnabled(!enabled.value);
+    return;
+  }
+  if (key === 'h') {
+    event.preventDefault();
+    analysis.setEnabled(true);
+    analysis.setShowArrows(true);
+    activeLineIndex.value = 0;
+    if (lines.value.length === 0 && !isAnalyzing.value && liveAnalysisEnabled.value) runAnalysis();
+    return;
+  }
+  if (key === 'z') {
+    event.preventDefault();
+    if (historyArchive.value) {
+      goToPreviousMove();
+      return;
+    }
+    if (moveTask.value) {
+      moveTask.value.cancel();
+      moveTask.value = null;
+    }
+    if (game.undo()) {
+      historyCursor.value = null;
+      moveNowMessage.value = '已悔棋一步。';
+    }
+    return;
+  }
+  if (key === 'e') {
+    event.preventDefault();
+    void router.push('/editor');
+    return;
+  }
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    goToPreviousMove();
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    goToNextMove();
   }
 }
 
