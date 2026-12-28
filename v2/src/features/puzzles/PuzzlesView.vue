@@ -420,6 +420,7 @@ void loadProgress();
                   :interactive="false"
                   :disabled="true"
                   :show-coordinates="false"
+                  :piece-patterns="preferences.piecePatterns"
                   :aria-label="puzzle.title + '局面预览'"
                 />
               </div>
