@@ -34,6 +34,7 @@ const activeTitle = computed(() => {
   if (route.path.startsWith('/replay')) return '棋谱';
   if (route.path.startsWith('/research')) return '研究';
   if (route.path.startsWith('/editor')) return '摆局';
+  if (route.path.startsWith('/settings')) return '设置';
   return primaryNavigation.find((item) => item.to === route.path)?.label ?? '分析';
 });
 watch(() => route.fullPath, () => {
@@ -67,7 +68,7 @@ watch(() => route.fullPath, () => {
             @click="moreOpen = !moreOpen"
           >
             <span class="nav-icon" aria-hidden="true">⋯</span>
-            <span class="nav-label">更多</span>
+            <span class="nav-label">待完善</span>
           </button>
           <div v-if="moreOpen" class="rail-more-menu" role="menu" aria-label="更多功能">
             <RouterLink
