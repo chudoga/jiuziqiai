@@ -131,14 +131,14 @@ test('play defaults to random player color and maps red/black choices to the opp
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 20000 });
 
   await page.getByRole('button', { name: '设置', exact: true }).click();
-  await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
   await expect(page.getByRole('group', { name: '执子选择' })).toHaveCount(0);
   await expect(page.getByText('本地双人模式：红方先手，双方轮流操作。')).toBeVisible();
 });
 
 test('play AI controls only the configured side and applies its Worker move', async ({ page }) => {
   await page.goto('/#/play');
-  await page.getByLabel('执子选择').selectOption('black');
+  await page.getByRole('group', { name: '执子选择' }).getByRole('button', { name: '黑' }).click();
   await page.getByRole('button', { name: '下棋' }).click();
 
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 15000 });
@@ -164,7 +164,7 @@ test('analysis, play, puzzle and editor keep independent board positions', async
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
 
   await page.goto('/#/play');
-  await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
   await page.getByRole('button', { name: '下棋' }).click();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   const playCanvas = page.locator('canvas[role="grid"]');
@@ -183,7 +183,7 @@ test('analysis, play, puzzle and editor keep independent board positions', async
 
 test('play options can hide the move list, offer a draw and show hint feedback', async ({ page }) => {
   await page.goto('/#/play');
-  await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
   await page.getByRole('button', { name: '下棋' }).click();
   await expect(page.getByRole('complementary', { name: '对局棋谱' })).toBeVisible();
 
@@ -209,7 +209,7 @@ test('play options can hide the move list, offer a draw and show hint feedback',
 
 test('play result overlay reports a resignation and offers a clean rematch', async ({ page }) => {
   await page.goto('/#/play');
-  await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
   await page.getByRole('button', { name: '下棋' }).click();
   const canvas = page.locator('canvas[role="grid"]');
   const bounds = await canvas.boundingBox();
@@ -230,7 +230,7 @@ test('play result overlay reports a resignation and offers a clean rematch', asy
 test('play recovery restores the difficulty and random color resolution', async ({ page }) => {
   await page.goto('/#/play');
   await page.getByRole('group', { name: '难度等级' }).getByRole('button', { name: '专家' }).click();
-  await page.getByLabel('执子选择').selectOption('black');
+  await page.getByRole('group', { name: '执子选择' }).getByRole('button', { name: '黑' }).click();
   await page.getByRole('button', { name: '下棋' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 20000 });
   await expect.poll(() => page.evaluate(() => localStorage.getItem('jiuziqi.v2.play-recovery-settings'))).not.toBeNull();
@@ -248,7 +248,7 @@ test('play recovery restores the difficulty and random color resolution', async 
 
 test('canceling overwrite keeps the unfinished game available to continue', async ({ page }) => {
   await page.goto('/#/play');
-  await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
   await page.getByRole('button', { name: '下棋' }).click();
   const canvas = page.locator('canvas[role="grid"]');
   const bounds = await canvas.boundingBox();
@@ -269,7 +269,7 @@ test('canceling overwrite keeps the unfinished game available to continue', asyn
 
 test('play automatically saves and restores an unfinished game', async ({ page }) => {
   await page.goto('/#/play');
-  await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
   await page.getByRole('button', { name: '下棋' }).click();
   const canvas = page.locator('canvas[role="grid"]');
   const bounds = await canvas.boundingBox();
