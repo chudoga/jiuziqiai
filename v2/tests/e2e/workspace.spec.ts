@@ -91,7 +91,7 @@ test('2.2 left navigation routes and active states match the 1.17 shell', async 
 
   await page.waitForTimeout(180);
   await moreToggle.click();
-  await page.getByRole('menuitem', { name: /摆局/ }).click();
+  await page.getByRole('menuitem', { name: /摆棋/ }).click();
   await expect(page).toHaveURL(/editor$/);
   await expect(page.getByRole('heading', { name: '摆棋' })).toBeVisible();
   await expect(moreToggle).toHaveClass(/more-active/);
