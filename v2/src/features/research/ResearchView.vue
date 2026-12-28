@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
@@ -38,6 +38,8 @@ const mode = ref<'browse' | 'edit'>('browse');
 const message = ref('研究工作区已就绪。');
 const loading = ref(true);
 const importInput = ref<HTMLInputElement | null>(null);
+const archiveHeading = ref<globalThis.HTMLElement | null>(null);
+const branchHeading = ref<globalThis.HTMLElement | null>(null);
 const { preferences } = useUiPreferences();
 
 const activeBranch = computed(() => branches.value.find((branch) => branch.id === activeBranchId.value) ?? null);
@@ -368,7 +370,21 @@ onMounted(async () => {
     const existing = await repository.loadWorkspace(researchId.value);
     if (existing) await loadWorkspaceById(existing.id);
     else await createWorkspace();
+
+    const requestedFen = route.query.fen;
+    if (typeof requestedFen === 'string' && requestedFen.trim()) {
+      game.loadFEN(requestedFen.trim());
+    }
+    if (route.query.action === 'save-branch') {
+      await saveBranch();
+      const query = { ...route.query, action: undefined, fen: undefined };
+      await router.replace({ query });
+    }
+
     await refreshWorkspaces();
+    await nextTick();
+    if (route.query.panel === 'archives') archiveHeading.value?.scrollIntoView({ block: 'start' });
+    if (route.query.panel === 'branches') branchHeading.value?.scrollIntoView({ block: 'start' });
   } catch (error) {
     message.value = error instanceof Error ? error.message : '无法初始化研究工作区。';
   } finally {
@@ -426,7 +442,7 @@ onBeforeUnmount(() => {
       </section>
 
       <aside class="settings-card research-tools">
-        <h2>研究存档</h2>
+        <h2 ref="archiveHeading">研究存档</h2>
         <label>存档名称<input v-model="workspaceName" maxlength="60" /></label>
         <div class="card-actions">
           <button type="button" @click="saveWorkspace()">保存存档</button>
@@ -444,7 +460,7 @@ onBeforeUnmount(() => {
         </div>
         <input ref="importInput" class="visually-hidden" type="file" accept="application/json,.json" @change="importArchive" />
 
-        <h2>研究分支</h2>
+        <h2 ref="branchHeading">研究分支</h2>
         <label>分支名称<input v-model="branchName" maxlength="60" /></label>
         <button type="button" :disabled="mode !== 'edit'" @click="saveBranch">保存当前局面为分支</button>
         <p v-if="!branches.length" class="muted">暂无分支。进入分支试走后保存即可创建。</p>
