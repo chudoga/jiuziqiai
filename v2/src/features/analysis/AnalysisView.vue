@@ -617,9 +617,22 @@ function handleMoreAction(event: Event): void {
       path: '/research/research-default',
       query: { action: 'save-branch', fen: game.toFEN() },
     });
+  } else if (action === 'export') {
+    void exportCurrentGame();
   } else if (action === 'favorite') {
     void favoriteCurrentGame();
   }
+}
+
+async function exportCurrentGame(): Promise<void> {
+  savedGameId.value = null;
+  await saveCurrentGame(game.serialize());
+  const id = savedGameId.value;
+  if (!id) {
+    showToast(saveMessage.value || '保存棋谱失败，无法导出。');
+    return;
+  }
+  await router.push({ path: '/replay/' + encodeURIComponent(id), query: { action: 'export' } });
 }
 
 async function favoriteCurrentGame(): Promise<void> {
