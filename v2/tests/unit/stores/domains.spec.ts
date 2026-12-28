@@ -50,6 +50,7 @@ describe('2.0 Pinia state domains', () => {
     expect(play.mode).toBe('ai');
     expect(play.aiMask).toBe(2);
     expect(play.humanColor).toBe('red');
+    expect(play.humanColorChoice).toBe('random');
 
     home.setAiMask(1);
     play.setAiMask(2);
@@ -57,11 +58,20 @@ describe('2.0 Pinia state domains', () => {
     play.setMode('local-two-player');
 
     expect(home.aiMask).toBe(1);
-    expect(play.aiMask).toBe(2);
+    expect(play.aiMask).toBe(0);
     expect(play.difficulty).toBe('beginner');
     expect(play.mode).toBe('local-two-player');
 
-    play.setAiMask(3);
+    play.setMode('ai');
+    play.setHumanColorChoice('black');
+    expect(play.humanColor).toBe('black');
+    expect(play.aiMask).toBe(1);
+    play.setHumanColorChoice('red');
+    expect(play.humanColor).toBe('red');
+    expect(play.aiMask).toBe(2);
+    play.setHumanColorChoice('random');
+    expect(['red', 'black']).toContain(play.humanColor);
+    expect([1, 2]).toContain(play.aiMask);
     expect(home.aiMask).toBe(1);
   });
 
