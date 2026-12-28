@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { Game } from '../../domain/game';
@@ -10,6 +11,7 @@ import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
 import { useUiPreferences } from '../../services/uiPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
 
+const router = useRouter();
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
   useGameBoardInteraction('play');
 const play = usePlayStore();
@@ -20,10 +22,12 @@ const { revision } = storeToRefs(game);
 const { preferences } = useUiPreferences();
 const { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay, saveRecovery, loadRecovery, clearRecovery } = useGamePersistence('对弈棋局');
 const hasRecovery = ref(false);
+const gameStarted = ref(false);
 let recoveryQueue = Promise.resolve();
 const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
 const shouldPlayAiMove = computed(
   () =>
+    gameStarted.value &&
     mode.value === 'ai' &&
     !game.isOver &&
     Boolean(aiMask.value & (snapshot.value.turn === 1 ? 1 : 2)),
@@ -64,6 +68,7 @@ async function startNewGame(): Promise<void> {
   hasRecovery.value = false;
   play.resolveRandomHumanColor();
   game.newGame();
+  gameStarted.value = true;
   actionMessage.value = '新局已开始。';
 }
 
@@ -77,13 +82,16 @@ function updateDifficulty(event: Event): void {
 
 async function continueGame(): Promise<void> {
   try {
-    const serialized = await loadRecovery();
-    if (!serialized) {
+    const recovery = await loadRecovery();
+    if (!recovery) {
       hasRecovery.value = false;
       actionMessage.value = '没有找到可恢复的未完成对局。';
       return;
     }
-    game.loadSerialized(serialized);
+    game.loadSerialized(recovery.serialized);
+    if (recovery.settings) play.restoreSessionSettings(recovery.settings);
+    else play.resolveRandomHumanColor();
+    gameStarted.value = true;
     hasRecovery.value = false;
     actionMessage.value = '已从自动存档恢复上一局。';
   } catch (error) {
@@ -113,18 +121,25 @@ function updateHumanColor(event: Event): void {
 }
 
 const humanColorLabel = computed(() => humanColor.value === 'red' ? '红方' : '黑方');
+const modeLabel = computed(() => mode.value === 'ai' ? '人机对弈' : '本地双人');
+const difficultyLabel = computed(() => ({ beginner: '菜鸟', novice: '初级', intermediate: '中级', advanced: '高手', master: '大师' })[difficulty.value]);
 
 const stopRecoveryWatch = watch(revision, () => {
   recoveryQueue = recoveryQueue.then(async () => {
-    if (game.steps > 0 && !game.isOver) await saveRecovery(game.serialize());
-    else if (game.isOver) await clearRecovery();
+    if (gameStarted.value && game.steps > 0 && !game.isOver) {
+      await saveRecovery(game.serialize(), {
+        mode: mode.value,
+        difficulty: difficulty.value,
+        humanColorChoice: humanColorChoice.value,
+        humanColor: humanColor.value,
+      });
+    } else if (game.isOver) await clearRecovery();
   }).catch((error: unknown) => {
     actionMessage.value = error instanceof Error ? error.message : '自动存档失败。';
   });
 });
 
 onMounted(async () => {
-  play.resolveRandomHumanColor();
   try { hasRecovery.value = Boolean(await loadRecovery()); }
   catch (error) { actionMessage.value = error instanceof Error ? error.message : '无法检查上一局自动存档。'; }
 });
@@ -133,7 +148,54 @@ onBeforeUnmount(() => stopRecoveryWatch());
 </script>
 
 <template>
-  <section class="workspace-page">
+  <section v-if="!gameStarted" class="play-setup-overlay" role="dialog" aria-modal="true" aria-labelledby="play-setup-title">
+    <div class="play-setup-card">
+      <header class="play-setup-header">
+        <button type="button" class="play-back-button" aria-label="返回分析" @click="router.push('/analysis')">‹</button>
+        <div>
+          <p class="eyebrow">九子棋 AI / PLAY</p>
+          <h1 id="play-setup-title">对弈设置</h1>
+        </div>
+      </header>
+      <label>
+        选择对弈方式
+        <select :value="mode" aria-label="对弈模式" @change="updateMode">
+          <option value="ai">人机对弈</option>
+          <option value="local-two-player">本地双人</option>
+        </select>
+      </label>
+      <template v-if="mode === 'ai'">
+        <label>
+          难度等级
+          <select :value="difficulty" aria-label="难度" @change="updateDifficulty">
+            <option value="beginner">菜鸟</option>
+            <option value="novice">初级</option>
+            <option value="intermediate">中级</option>
+            <option value="advanced">高手</option>
+            <option value="master">大师</option>
+          </select>
+        </label>
+        <label>
+          执子选择
+          <select aria-label="执子选择" :value="humanColorChoice" @change="updateHumanColor">
+            <option value="red">红</option>
+            <option value="random">随机</option>
+            <option value="black">黑</option>
+          </select>
+        </label>
+      </template>
+      <p v-else class="muted">本地双人模式：红方先手，双方轮流操作。</p>
+      <p v-if="hasRecovery" class="recovery-note" role="status">检测到上一局未完成的对局，可以继续，也可以开始新局。</p>
+      <div class="play-setup-actions">
+        <button v-if="hasRecovery" type="button" class="secondary-button" @click="continueGame">继续上一局</button>
+        <button type="button" class="primary-button" @click="startNewGame">下棋</button>
+      </div>
+      <p v-if="playEngineError" class="error-text">{{ playEngineError }}</p>
+      <p class="muted play-setup-footnote">开始新局会覆盖未完成的自动存档；已手动保存的棋谱不会受影响。</p>
+    </div>
+  </section>
+
+  <section v-else class="workspace-page">
     <div class="page-heading">
       <div>
         <p class="eyebrow">WORKSPACE / PLAY</p>
@@ -144,6 +206,7 @@ onBeforeUnmount(() => stopRecoveryWatch());
     </div>
 
     <div class="feature-toolbar play-toolbar" aria-label="对弈操作">
+      <button type="button" @click="gameStarted = false">设置</button>
       <button type="button" @click="startNewGame">新局</button>
       <button type="button" @click="continueGame" :disabled="!hasRecovery">继续上一局</button>
       <button type="button" :disabled="!game.canUndo" @click="undoMove">悔棋</button>
@@ -190,40 +253,17 @@ onBeforeUnmount(() => stopRecoveryWatch());
         </div>
       </section>
 
-      <aside class="settings-card">
-        <h2>对弈设置</h2>
-        <label>
-          对弈模式
-          <select :value="mode" @change="updateMode">
-            <option value="ai">人机对弈</option>
-            <option value="local-two-player">本地双人</option>
-          </select>
-        </label>
-        <label>
-          难度
-          <select :value="difficulty" @change="updateDifficulty">
-            <option value="beginner">菜鸟</option>
-            <option value="novice">初级</option>
-            <option value="intermediate">中级</option>
-            <option value="advanced">高手</option>
-            <option value="master">大师</option>
-          </select>
-        </label>
-        <label v-if="mode === 'ai'">
-          执子选择
-          <select aria-label="执子选择" :value="humanColorChoice" @change="updateHumanColor">
-            <option value="red">红</option>
-            <option value="random">随机</option>
-            <option value="black">黑</option>
-          </select>
-        </label>
-        <p v-if="mode === 'ai'" class="muted">本局你执{{ humanColorLabel }}，引擎执{{ humanColor === 'red' ? '黑方' : '红方' }}。</p>
-        <p v-else class="muted">本地双人模式：红方先手，双方轮流操作。</p>
+      <aside class="settings-card play-session-card">
+        <h2>本局设置</h2>
+        <p>{{ modeLabel }}</p>
+        <p v-if="mode === 'ai'">难度：{{ difficultyLabel }}</p>
+        <p v-if="mode === 'ai'">你执{{ humanColorLabel }} · 引擎执{{ humanColor === 'red' ? '黑方' : '红方' }}</p>
+        <p v-else>红方先手，双方轮流操作。</p>
         <p v-if="playIsThinking" class="muted" aria-live="polite">引擎思考中…</p>
         <p v-if="playEngineError" class="error-text">{{ playEngineError }}</p>
         <button v-if="playEngineError" type="button" @click="retryPlayEngine()">重试引擎</button>
-        <p class="muted">当前难度：{{ difficulty === 'beginner' ? '菜鸟' : difficulty === 'novice' ? '初级' : difficulty === 'intermediate' ? '中级' : difficulty === 'advanced' ? '高手' : '大师' }}</p>
-        <p class="muted">当前设置只影响对弈会话，不会改写主页引擎偏好。</p>
+        <p class="muted">当前对弈设置与主页引擎偏好相互独立。</p>
+        <button type="button" class="secondary-button" @click="gameStarted = false">返回设置</button>
       </aside>
     </div>
   </section>
