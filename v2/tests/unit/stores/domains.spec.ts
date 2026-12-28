@@ -181,6 +181,17 @@ describe('2.0 Pinia state domains', () => {
     expect(puzzle.attempts).toBe(3);
   });
 
+  it('restores an interrupted puzzle session without losing attempt and hint counts', () => {
+    const puzzle = usePuzzleStore();
+    puzzle.restoreSession('puzzle-002', 'intermediate', 'failed', 4, 2);
+
+    expect(puzzle.currentPuzzleId).toBe('puzzle-002');
+    expect(puzzle.difficulty).toBe('intermediate');
+    expect(puzzle.status).toBe('failed');
+    expect(puzzle.attempts).toBe(4);
+    expect(puzzle.hintsUsed).toBe(2);
+  });
+
   it('manages research branches without mixing workspace navigation state', () => {
     const research = useResearchStore();
     const workspace = useWorkspaceStore();
