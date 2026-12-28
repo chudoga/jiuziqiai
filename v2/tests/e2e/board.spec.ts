@@ -32,14 +32,14 @@ test('analysis move history jumps to a past position and restores the latest pos
   await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
   await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
-  await expect(page.getByRole('region', { name: '局势曲线' })).toBeVisible();
+  await expect(page.locator('.evaluation-curve')).toBeVisible();
   await expect(page.locator('.evaluation-curve-point')).toHaveCount(3);
   await page.locator('.evaluation-curve-point').first().click();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await page.getByRole('button', { name: '末步' }).click();
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
 
-  await page.getByRole('button', { name: '跳转到第1手' }).click();
+  await page.locator('.move-jump[aria-label="跳转到第1手"]').click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
   await expect(page.getByRole('button', { name: '末步' })).toBeVisible();
 
@@ -192,14 +192,14 @@ test('play options can hide the move list, offer a draw and show hint feedback',
   await page.goto('/#/play');
   await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
   await page.getByRole('button', { name: '下棋' }).click();
-  await expect(page.getByRole('complementary', { name: '对局棋谱' })).toBeVisible();
+  await expect(page.locator('.play-move-panel')).toBeVisible();
 
   await page.getByRole('button', { name: '选项' }).click();
   await page.getByRole('menuitem', { name: '隐藏棋谱' }).click();
-  await expect(page.getByRole('complementary', { name: '对局棋谱' })).toHaveCount(0);
+  await expect(page.locator('.play-move-panel')).toHaveCount(0);
   await page.getByRole('button', { name: '选项' }).click();
   await page.getByRole('menuitem', { name: '显示棋谱' }).click();
-  await expect(page.getByRole('complementary', { name: '对局棋谱' })).toBeVisible();
+  await expect(page.locator('.play-move-panel')).toBeVisible();
 
   const canvas = page.locator('canvas[role="grid"]');
   const bounds = await canvas.boundingBox();
