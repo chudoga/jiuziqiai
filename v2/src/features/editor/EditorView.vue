@@ -5,7 +5,7 @@ import BoardCanvas from '../../board/BoardCanvas.vue';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
 import { Game } from '../../domain/game';
 import { gridOf } from '../../domain/notation';
-import type { Color, GameSnapshot } from '../../domain/types';
+import type { Cell, Color, GameSnapshot } from '../../domain/types';
 import { GameRepository } from '../../storage/repositories';
 import { useStorageDatabase } from '../../storage/injection';
 import { useGameDomainStore } from '../../stores/gameStore';
@@ -141,7 +141,7 @@ function clearBoard(): void {
   updateSnapshot((next) => {
     next.inHand[1] = nextRed;
     next.inHand[2] = nextBlack;
-    next.board = Array(24).fill(0);
+    next.board = Array<Cell>(24).fill(0);
     next.turn = 1;
   });
   turn.value = 1;
