@@ -47,7 +47,10 @@ const activeLineIndex = ref(0);
 const moveNowMessage = ref('');
 const historyArchive = ref<string | null>(null);
 const historyCursor = ref<number | null>(null);
-const moveRecords = computed(() => Game.deserialize(historyArchive.value ?? game.serialize()).records);
+const moveRecords = computed(() => {
+  revision.value;
+  return Game.deserialize(historyArchive.value ?? game.serialize()).records;
+});
 const moveRows = computed(() => {
   const records = moveRecords.value;
   return Array.from({ length: Math.ceil(records.length / 2) }, (_, index) => ({
@@ -59,6 +62,7 @@ const moveRows = computed(() => {
   }));
 });
 const evaluationHistory = computed(() => {
+  revision.value;
   const fullGame = Game.deserialize(historyArchive.value ?? game.serialize());
   const replay = Game.fromSnapshot(fullGame.initialSnapshot);
   const engine = new AlphaBetaEngine(5, replay.snapshot.flyAllowed);
