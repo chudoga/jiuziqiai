@@ -345,7 +345,7 @@ function formatScore(score: number): string {
         <div class="panel-heading"><h2>局势与引擎</h2><span>{{ engineStatus }}</span></div>
         <section class="evaluation-summary" aria-label="局势评估">
           <div><span>当前评估</span><strong>{{ selectedLine ? formatScore(selectedLine.score) : '等待分析' }}</strong></div>
-          <p>{{ selectedLine ? '搜索深度 ' + selectedLine.depth + ' · ' + selectedLine.nodes.toLocaleString() + ' 节点' : '开启分析模式以获取候选着法和局势评估。' }}</p>
+          <p>{{ selectedLine ? '搜索深度 ' + selectedLine.depth + ' · ' + selectedLine.nodes.toLocaleString() + ' 节点' : '引擎正在准备实时分析结果。' }}</p>
         </section>
         <section class="analysis-controls">
           <h3>候选着法</h3>
