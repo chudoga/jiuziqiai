@@ -47,8 +47,7 @@ test('analysis move history jumps to a past position and restores the latest pos
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
   await page.getByRole('button', { name: '上一步' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
-  await page.getByRole('button', { name: '首步' }).click();
-  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await expect(page.getByRole('button', { name: '首步' })).toBeDisabled();
   await page.getByRole('button', { name: '上一步' }).click();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await page.getByRole('button', { name: '下一步' }).click();
@@ -57,6 +56,10 @@ test('analysis move history jumps to a past position and restores the latest pos
   await page.getByRole('button', { name: '末步' }).click();
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
   await expect(page.getByRole('button', { name: '末步' })).toHaveCount(0);
+  await page.getByRole('button', { name: '首步' }).click();
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await page.getByRole('button', { name: '末步' }).click();
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
 });
 
 test('live engine analysis starts while visual analysis mode remains off', async ({ page }) => {
