@@ -92,12 +92,14 @@ test('2.2 left navigation routes and active states match the 1.17 shell', async 
   await expect(moreToggle).toHaveClass(/more-active/);
   await expect(page.locator('.side-rail')).toBeVisible();
 
+  await page.waitForTimeout(180);
   await moreToggle.click();
   await page.getByRole('menuitem', { name: '棋谱' }).click();
   await expect(page).toHaveURL(/replay/);
   await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
   await expect(moreToggle).toHaveClass(/more-active/);
 
+  await page.waitForTimeout(180);
   await moreToggle.click();
   await page.getByRole('menuitem', { name: '研究' }).click();
   await expect(page).toHaveURL(/research/);
@@ -279,7 +281,7 @@ test('A-10 shows the first-load status until the application bundle mounts', asy
 });
 
 test('A-02 reports an application bundle load failure instead of leaving a blank page', async ({ page }) => {
-  await page.route('**/src/main.ts', (route) => route.abort());
+  await page.route('**/src/main.ts*', (route) => route.abort());
   await page.goto('/', { waitUntil: 'commit' });
   await expect(page.locator('#app [role="alert"]')).toContainText('程序文件加载失败');
   await expect(page.locator('#app').getByRole('link', { name: /重新加载/ })).toBeVisible();

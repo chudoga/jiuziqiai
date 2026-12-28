@@ -218,6 +218,7 @@ test('play options can hide the move list, offer a draw and show hint feedback',
   await page.getByRole('button', { name: '选项' }).click();
   await page.getByRole('menuitem', { name: '隐藏棋谱' }).click();
   await expect(page.locator('.play-move-panel')).toHaveCount(0);
+  await page.waitForTimeout(180);
   await page.getByRole('button', { name: '选项' }).click();
   await page.getByRole('menuitem', { name: '显示棋谱' }).click();
   await expect(page.locator('.play-move-panel')).toBeVisible();

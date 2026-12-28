@@ -291,7 +291,7 @@ const stopAnalysisWatch = watch(
   runAnalysis,
 );
 onMounted(() => {
-  globalThis.document.addEventListener('keydown', handleAnalysisShortcut);
+  globalThis.document.addEventListener('keydown', handleAnalysisShortcut, true);
   globalThis.document.addEventListener('pointerdown', closeLayoutOnOutsideClick);
   globalThis.document.addEventListener('pointermove', updateWorkspaceResize);
   globalThis.document.addEventListener('pointerup', finishWorkspaceResize);
@@ -314,7 +314,7 @@ watch(() => lines.value.length, (length) => {
 });
 
 onBeforeUnmount(() => {
-  globalThis.document.removeEventListener('keydown', handleAnalysisShortcut);
+  globalThis.document.removeEventListener('keydown', handleAnalysisShortcut, true);
   globalThis.document.removeEventListener('pointerdown', closeLayoutOnOutsideClick);
   globalThis.document.removeEventListener('pointermove', updateWorkspaceResize);
   globalThis.document.removeEventListener('pointerup', finishWorkspaceResize);
@@ -398,11 +398,13 @@ function handleAnalysisShortcut(event: globalThis.KeyboardEvent): void {
   if (event.code === 'Space') {
     event.preventDefault();
     analysis.setEnabled(!enabled.value);
+    event.stopPropagation();
     return;
   }
   if (key === 'h') {
     event.preventDefault();
     analysis.setEnabled(true);
+    event.stopPropagation();
     analysis.setShowArrows(true);
     activeLineIndex.value = 0;
     if (lines.value.length === 0 && !isAnalyzing.value && liveAnalysisEnabled.value) runAnalysis();
@@ -412,6 +414,8 @@ function handleAnalysisShortcut(event: globalThis.KeyboardEvent): void {
     event.preventDefault();
     if (historyArchive.value) {
       goToPreviousMove();
+    event.stopPropagation();
+    event.stopPropagation();
       return;
     }
     if (moveTask.value) {
@@ -421,12 +425,14 @@ function handleAnalysisShortcut(event: globalThis.KeyboardEvent): void {
     if (game.undo()) {
       historyCursor.value = null;
       moveNowMessage.value = '已悔棋一步。';
+    event.stopPropagation();
     }
     return;
   }
   if (key === 'e') {
     event.preventDefault();
     void router.push('/editor');
+    event.stopPropagation();
     return;
   }
   if (event.key === 'ArrowLeft') {
@@ -435,6 +441,7 @@ function handleAnalysisShortcut(event: globalThis.KeyboardEvent): void {
   } else if (event.key === 'ArrowRight') {
     event.preventDefault();
     goToNextMove();
+    event.stopPropagation();
   }
 }
 

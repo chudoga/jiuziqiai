@@ -135,14 +135,16 @@ function handleReplayShortcut(event: globalThis.KeyboardEvent): void {
   if (event.key === 'ArrowLeft') {
     event.preventDefault();
     goTo(index.value - 1);
+    event.stopPropagation();
   } else if (event.key === 'ArrowRight') {
     event.preventDefault();
     goTo(index.value + 1);
+    event.stopPropagation();
   }
 }
 
 onMounted(async () => {
-  globalThis.document.addEventListener('keydown', handleReplayShortcut);
+  globalThis.document.addEventListener('keydown', handleReplayShortcut, true);
   try {
     savedGames.value = await repository.list();
     const routeId = String(route.params.id ?? '');
@@ -154,7 +156,7 @@ onMounted(async () => {
   }
 });
 onBeforeUnmount(() => {
-  globalThis.document.removeEventListener('keydown', handleReplayShortcut);
+  globalThis.document.removeEventListener('keydown', handleReplayShortcut, true);
   stopPlayback();
 });
 </script>
