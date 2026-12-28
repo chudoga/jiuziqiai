@@ -312,6 +312,7 @@ const stopAnalysisWatch = watch(
 );
 onMounted(() => {
   globalThis.document.addEventListener('keydown', handleAnalysisShortcut, true);
+  globalThis.document.addEventListener('jiuziqi:more-action', handleMoreAction);
   globalThis.document.addEventListener('pointerdown', closeLayoutOnOutsideClick);
   globalThis.document.addEventListener('pointermove', updateWorkspaceResize);
   globalThis.document.addEventListener('pointerup', finishWorkspaceResize);
@@ -335,6 +336,7 @@ watch(() => lines.value.length, (length) => {
 
 onBeforeUnmount(() => {
   globalThis.document.removeEventListener('keydown', handleAnalysisShortcut, true);
+  globalThis.document.removeEventListener('jiuziqi:more-action', handleMoreAction);
   globalThis.document.removeEventListener('pointerdown', closeLayoutOnOutsideClick);
   globalThis.document.removeEventListener('pointermove', updateWorkspaceResize);
   globalThis.document.removeEventListener('pointerup', finishWorkspaceResize);
@@ -576,6 +578,42 @@ async function shareFen(): Promise<void> {
     moveNowMessage.value = '局面分享链接已复制。';
   } catch {
     await requestTextDialog('复制分享链接', '剪贴板不可用，请从下方文本框复制分享链接。', { initialValue: shareUrl, readOnly: true }, '完成');
+  }
+}
+
+function handleMoreAction(event: Event): void {
+  const action = (event as CustomEvent<string>).detail;
+  if (typeof action !== 'string') return;
+  if (action === 'undo') {
+    if (historyArchive.value) {
+      goToPreviousMove();
+      return;
+    }
+    if (moveTask.value) {
+      moveTask.value.cancel();
+      moveTask.value = null;
+    }
+    const undone = game.undo();
+    if (undone) {
+      historyCursor.value = null;
+      moveNowMessage.value = '已悔棋一步。';
+    } else if (game.steps > 0) {
+      jumpToMove(game.steps - 2);
+      moveNowMessage.value = '已悔棋一步。';
+    }
+  } else if (action === 'hint') {
+    analysis.setEnabled(true);
+    analysis.setShowArrows(true);
+    activeLineIndex.value = 0;
+    if (lines.value.length === 0 && !isAnalyzing.value && liveAnalysisEnabled.value) runAnalysis();
+  } else if (action === 'share') {
+    void shareFen();
+  } else if (action === 'import') {
+    void importFen();
+  } else if (action === 'flip') {
+    workspace.flipBoard();
+  } else if (action === 'favorite') {
+    showToast('收藏本局功能将在棋谱收藏模块中提供。');
   }
 }
 
