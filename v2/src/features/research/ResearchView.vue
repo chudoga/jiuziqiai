@@ -38,7 +38,11 @@ const importInput = ref<HTMLInputElement | null>(null);
 const { preferences } = useUiPreferences();
 
 const activeBranch = computed(() => branches.value.find((branch) => branch.id === activeBranchId.value) ?? null);
-const currentRecords = computed(() => Game.deserialize(game.serialize()).records);
+const currentRecords = computed(() => {
+  void game.revision;
+  void snapshot.value;
+  return Game.deserialize(game.serialize()).records;
+});
 const currentMoveCount = computed(() => currentRecords.value.length);
 const mainlineMoveCount = computed(() =>
   mainlineSerialized.value ? Game.deserialize(mainlineSerialized.value).records.length : 0,
