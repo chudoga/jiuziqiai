@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
 import { Game } from '../../domain/game';
-import { usePuzzleStore, type PuzzleStatus } from '../../stores/puzzleStore';
+import { usePuzzleStore } from '../../stores/puzzleStore';
 import { useStorageDatabase } from '../../storage/injection';
 import { SettingsRepository } from '../../storage/repositories';
 import { PUZZLE_CATALOG, solvePuzzleLine, type PuzzleDefinition, type PuzzleSolutionStep } from './catalog';
