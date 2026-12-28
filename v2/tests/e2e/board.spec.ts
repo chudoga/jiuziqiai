@@ -92,6 +92,7 @@ test('play defaults to random player color and maps red/black choices to the opp
 
   await color.selectOption('black');
   await expect(page.getByText('本局你执黑方，引擎执红方。')).toBeVisible();
+  await page.getByRole('button', { name: '下棋' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 20000 });
 
   await page.getByLabel('对弈模式').selectOption('local-two-player');
@@ -102,6 +103,7 @@ test('play defaults to random player color and maps red/black choices to the opp
 test('play AI controls only the configured side and applies its Worker move', async ({ page }) => {
   await page.goto('/#/play');
   await page.getByLabel('执子选择').selectOption('black');
+  await page.getByRole('button', { name: '下棋' }).click();
 
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 15000 });
   await expect(page.getByText('黑方行棋', { exact: true })).toBeVisible();
@@ -127,6 +129,7 @@ test('analysis, play, puzzle and editor keep independent board positions', async
 
   await page.goto('/#/play');
   await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await page.getByRole('button', { name: '下棋' }).click();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   const playCanvas = page.locator('canvas[role="grid"]');
   const playBounds = await playCanvas.boundingBox();
@@ -145,6 +148,7 @@ test('analysis, play, puzzle and editor keep independent board positions', async
 test('play automatically saves and restores an unfinished game', async ({ page }) => {
   await page.goto('/#/play');
   await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await page.getByRole('button', { name: '下棋' }).click();
   const canvas = page.locator('canvas[role="grid"]');
   const bounds = await canvas.boundingBox();
   if (!bounds) throw new Error('Play board is not laid out');
