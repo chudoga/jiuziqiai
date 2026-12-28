@@ -420,6 +420,7 @@ onBeforeUnmount(() => {
           :legal-removals="legalRemovals"
           :threat-points="preferences.threatWarning ? threatPoints : []"
           :show-coordinates="preferences.coordinates"
+          :piece-patterns="preferences.piecePatterns"
           :disabled="mode !== 'edit'"
           @point-click="handlePointClick"
         />
