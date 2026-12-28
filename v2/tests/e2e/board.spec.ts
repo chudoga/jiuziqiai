@@ -18,8 +18,10 @@ test('analysis board supports placement, turn switching and new-game reset', asy
   });
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
 
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '新局' }).click();
+  const restartDialog = page.getByRole('dialog', { name: '开始新局' });
+  await expect(restartDialog).toBeVisible();
+  await restartDialog.getByRole('button', { name: '开始新局' }).click();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
 });
 
@@ -226,8 +228,10 @@ test('play options can hide the move list, offer a draw and show hint feedback',
   await expect(page.locator('.board-status')).toContainText(/建议/,{ timeout: 20000 });
 
   await page.getByRole('button', { name: '选项' }).click();
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('menuitem', { name: '求和' }).click();
+  const drawDialog = page.getByRole('dialog', { name: '确认和棋' });
+  await expect(drawDialog).toBeVisible();
+  await drawDialog.getByRole('button', { name: '接受和棋' }).click();
   await expect(page.getByRole('dialog', { name: '对局结果' })).toContainText('双方和棋');
 });
 
@@ -241,8 +245,10 @@ test('play result overlay reports a resignation and offers a clean rematch', asy
   await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
 
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '认输' }).click();
+  const resignDialog = page.getByRole('dialog', { name: '确认认输' });
+  await expect(resignDialog).toBeVisible();
+  await resignDialog.getByRole('button', { name: '认输' }).click();
   const result = page.getByRole('dialog', { name: '对局结果' });
   await expect(result).toBeVisible();
   await expect(result).toContainText('红方获胜');
@@ -283,8 +289,10 @@ test('canceling overwrite keeps the unfinished game available to continue', asyn
 
   await page.reload();
   await expect(page.getByRole('dialog', { name: '对弈设置' })).toBeVisible();
-  page.once('dialog', (dialog) => dialog.dismiss());
   await page.getByRole('button', { name: '下棋' }).click();
+  const overwriteDialog = page.getByRole('dialog', { name: '覆盖未完成对局' });
+  await expect(overwriteDialog).toBeVisible();
+  await overwriteDialog.getByRole('button', { name: '取消' }).click();
   await expect(page.getByRole('dialog', { name: '对弈设置' })).toBeVisible();
   await page.getByRole('button', { name: '继续上一局' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();

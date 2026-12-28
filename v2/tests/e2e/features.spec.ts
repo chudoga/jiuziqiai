@@ -156,12 +156,18 @@ test('editor share link opens the exact FEN in the analysis workspace', async ({
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
 });
 
-test('research workspace persists and reloads a branch', async ({ page }) => {
+test('research workspace persists, renames and reloads a branch', async ({ page }) => {
   await page.goto('/#/research/e2e-research');
   await page.getByRole('button', { name: '开始分支试走' }).click();
   await page.getByLabel('分支名称').fill('测试分支');
   await page.getByRole('button', { name: '保存当前局面为分支' }).click();
   await expect(page.getByRole('heading', { name: '测试分支' })).toBeVisible();
+  await page.getByRole('button', { name: '重命名' }).click();
+  const renameDialog = page.getByRole('dialog', { name: '重命名研究分支' });
+  await expect(renameDialog).toBeVisible();
+  await renameDialog.locator('textarea').fill('重命名后的分支');
+  await renameDialog.getByRole('button', { name: '保存名称' }).click();
+  await expect(page.getByRole('heading', { name: '重命名后的分支' })).toBeVisible();
   await page.getByRole('button', { name: '载入' }).click();
   await expect(page.locator('p[role="status"]')).toContainText('已载入分支');
 });
@@ -199,7 +205,8 @@ test('research archives export and import with their branches', async ({ page })
 
 test('settings persist independent theme and audio preferences', async ({ page }) => {
   await page.goto('/#/settings');
-  await page.getByLabel('界面主题').selectOption('light');
+  await page.getByRole('button', { name: /选择主题/ }).click();
+  await page.getByRole('dialog', { name: '界面主题' }).getByRole('button', { name: '浅色' }).click();
   await expect.poll(() => page.locator('html').getAttribute('data-theme')).toBe('light');
   await page.getByLabel('背景音乐').check();
   await expect.poll(async () => page.evaluate(() => {
@@ -236,21 +243,26 @@ test('normal play can save a match and open its replay', async ({ page }) => {
   await expect(page).toHaveURL(/analysis$/);
 });
 
-test('settings can create and restore an independent 2.1 backup', async ({ page }) => {
+test('settings can create and restore an independent 2.2 backup', async ({ page }) => {
   await page.goto('/#/settings');
   await page.getByRole('button', { name: '创建内部备份' }).click();
   await expect(page.locator('p[role="status"]')).toContainText('内部备份已创建');
-  await expect(page.getByText('九子棋 AI 2.1 备份')).toBeVisible();
-  page.on('dialog', (dialog) => dialog.accept());
+  await expect(page.getByText('九子棋 AI 2.2 备份')).toBeVisible();
   await page.getByRole('button', { name: '恢复' }).click();
+  const restoreDialog = page.getByRole('dialog', { name: '恢复备份' });
+  await expect(restoreDialog).toBeVisible();
+  await restoreDialog.getByRole('button', { name: '恢复备份' }).click();
   await expect(page.locator('p[role="status"]')).toContainText('备份已恢复');
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出 JSON 备份' }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^jiuziqi-2\.1-backup-.*\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^jiuziqi-2\.2-backup-.*\.json$/);
   const downloadPath = await download.path();
   if (!downloadPath) throw new Error('Backup download did not produce a local file.');
   await page.setInputFiles('input[type="file"]', downloadPath);
+  const importDialog = page.getByRole('dialog', { name: '导入备份' });
+  await expect(importDialog).toBeVisible();
+  await importDialog.getByRole('button', { name: '导入备份' }).click();
   await expect(page.locator('p[role="status"]')).toContainText('备份文件已导入并恢复');
 });
 
@@ -277,4 +289,46 @@ test('2.1 loads the warm light theme consistently from the workspace shell', asy
   await expect.poll(() => page.locator('html').getAttribute('data-theme')).toBe('light');
   const background = await page.locator('body').evaluate((element) => getComputedStyle(element).backgroundColor);
   expect(background).toBe('rgb(255, 246, 229)');
+});
+
+
+test('shared feedback dialogs support Escape, choices and transient toast', async ({ page }) => {
+  await page.goto('/#/settings');
+  const themeButton = page.getByRole('button', { name: /选择主题/ });
+  await themeButton.click();
+  const themeDialog = page.getByRole('dialog', { name: '界面主题' });
+  await expect(themeDialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(themeDialog).toHaveCount(0);
+
+  await themeButton.click();
+  await page.getByRole('dialog', { name: '界面主题' }).getByRole('button', { name: '深色' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  await page.getByRole('button', { name: '创建内部备份' }).click();
+  const toast = page.locator('.app-toast');
+  await expect(toast).toContainText('内部备份已创建。');
+  await expect(toast).toHaveCount(0, { timeout: 5000 });
+});
+
+test('analysis FEN import uses the shared text dialog and Escape preserves the current game', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.getByRole('button', { name: '导入' }).click();
+  const importDialog = page.getByRole('dialog', { name: '导入 FEN' });
+  await expect(importDialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(importDialog).toHaveCount(0);
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.getByRole('button', { name: '导入' }).click();
+  const retryDialog = page.getByRole('dialog', { name: '导入 FEN' });
+  await retryDialog.locator('textarea').fill('r.......b..............._8_8_1_0_1_0_0');
+  await retryDialog.getByRole('button', { name: '载入 FEN' }).click();
+  await expect(page.getByText('FEN 局面已载入。')).toBeVisible();
 });
