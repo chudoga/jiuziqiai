@@ -169,7 +169,7 @@ const moreNavigation = [
   { label: '认输', action: 'route:/play?intent=resign', icon: '⚑' },
   { label: '求和', action: 'route:/play?intent=draw', icon: '🤝' },
   { label: '回放', action: 'route:/replay/demo', icon: '▶' },
-  { label: '导出文本棋谱', action: 'route:/replay/demo?action=export', icon: '⇧' },
+  { label: '导出文本棋谱', action: 'export', icon: '⇧' },
   { label: '收藏本局', action: 'favorite', icon: '☆' },
   { label: '收藏夹', action: 'route:/replay/demo?filter=favorites', icon: '★' },
   { label: '成就', action: 'route:/settings?section=achievements', icon: '🏆' },
