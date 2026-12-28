@@ -198,7 +198,8 @@ test('analysis, play, puzzle and editor keep independent board positions', async
   await page.goto('/#/analysis');
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
   await page.goto('/#/editor');
-  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 0');
+  await expect(page.locator('.editor-counts')).toContainText('黑方：棋盘 0');
   await page.goto('/#/analysis');
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
 });
