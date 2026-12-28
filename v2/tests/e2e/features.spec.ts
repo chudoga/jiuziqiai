@@ -251,6 +251,29 @@ test('saved setup is visible in replay library without importing legacy records'
 });
 
 
+test('more menu exports the active analysis game and supports play intents', async ({ page }) => {
+  await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '待完善' }).click();
+  const exportPromise = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: '导出文本棋谱' }).click();
+  const exported = await exportPromise;
+  expect(exported.suggestedFilename()).toMatch(/\.txt$/);
+
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await page.getByRole('button', { name: '待完善' }).click();
+  await page.getByRole('menuitem', { name: '求和' }).click();
+  const drawDialog = page.getByRole('dialog', { name: '确认和棋' });
+  await expect(drawDialog).toBeVisible();
+  await drawDialog.getByRole('button', { name: '接受和棋' }).click();
+  await expect(page.getByText('双方以和棋结束。')).toBeVisible();
+});
+
 test('normal play can save a match and open its replay', async ({ page }) => {
   await page.goto('/#/play');
   await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
