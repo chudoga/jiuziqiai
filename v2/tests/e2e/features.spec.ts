@@ -182,7 +182,8 @@ test('research branch trial can exit to its anchor and return to the mainline', 
   if (!bounds) throw new Error('Research board is not laid out');
   await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
   await expect(page.getByText(/1 手 · 主线 0 手/)).toBeVisible();
-  await page.getByRole('button', { name: '退出分支' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: '退出分支' })).toBeDisabled();
   await expect(page.getByText(/0 手 · 主线 0 手/)).toBeVisible();
   await page.getByRole('button', { name: '返回最新局面' }).click();
   await expect(page.locator('p[role="status"]')).toContainText('返回主线最新局面');
@@ -229,13 +230,27 @@ test('saved setup is visible in replay library without importing legacy records'
 
 test('normal play can save a match and open its replay', async ({ page }) => {
   await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
   await page.getByRole('button', { name: '下棋' }).click();
+  const playCanvas = page.locator('canvas[role="grid"]');
+  const playBounds = await playCanvas.boundingBox();
+  if (!playBounds) throw new Error('Play board is not laid out');
+  await playCanvas.click({ position: { x: playBounds.width * 0.09, y: playBounds.height * 0.09 } });
+  await playCanvas.click({ position: { x: playBounds.width * 0.2267, y: playBounds.height * 0.2267 } });
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
   await page.getByLabel('棋局名称').fill('保存的正式对局');
   await page.getByRole('button', { name: '保存棋局' }).click();
   await expect(page.locator('.analysis-toolbar [role="status"]')).toContainText('棋局已保存');
   await page.getByRole('button', { name: '查看棋谱' }).click();
   await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
   await expect(page.getByLabel('已保存对局')).toContainText('保存的正式对局');
+  await expect(page.getByText(/第 0 \/ 2 步/)).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByText(/第 1 \/ 2 步/)).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByText(/第 2 \/ 2 步/)).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByText(/第 1 \/ 2 步/)).toBeVisible();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出文本棋谱' }).click();
   const download = await downloadPromise;

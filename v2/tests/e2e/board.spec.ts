@@ -226,7 +226,10 @@ test('play options can hide the move list, offer a draw and show hint feedback',
   const bounds = await canvas.boundingBox();
   if (!bounds) throw new Error('Play board is not laid out');
   await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
-  await page.getByRole('button', { name: '提示' }).click();
+  await page.keyboard.press('z');
+  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await page.keyboard.press('h');
   await expect(page.locator('.board-status')).toContainText(/建议/,{ timeout: 20000 });
 
   await page.getByRole('button', { name: '选项' }).click();

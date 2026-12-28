@@ -215,3 +215,72 @@ test('J-03 swallows same-button clicks within 160ms but allows different buttons
   await expect(analysisMode).toHaveAttribute('aria-pressed', 'true');
   await expect(engineRed).toHaveAttribute('aria-pressed', 'true');
 });
+
+
+test('J-01 analysis shortcuts toggle mode, undo, move through history and respect focused inputs', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+
+  await page.keyboard.press('z');
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await page.keyboard.press('h');
+  await expect(page.getByText('分析模式：开启')).toBeVisible();
+
+  await page.keyboard.press('Space');
+  await expect(page.getByText('分析模式：关闭')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('分析模式：开启')).toBeVisible();
+
+  const gameName = page.getByLabel('棋局名称');
+  await gameName.focus();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('e');
+  await expect(page).toHaveURL(/analysis$/);
+  await expect(page.getByText('分析模式：开启')).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/analysis$/);
+  await gameName.blur();
+  await page.keyboard.press('e');
+  await expect(page).toHaveURL(/editor$/);
+  await expect(page.getByRole('heading', { name: '摆棋' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'FEN 导入 / 分享' }).click();
+  await page.getByLabel('当前局面 FEN').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: '摆棋' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'FEN 导入 / 分享' })).toHaveCount(0);
+
+  await page.locator('.editor-dialog-header h1').click();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/analysis$/);
+});
+
+test('A-10 shows the first-load status until the application bundle mounts', async ({ page }) => {
+  await page.route('**/src/main.ts', async (route) => {
+    await new Promise((resolve) => globalThis.setTimeout(resolve, 700));
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#app > [role="status"]')).toHaveText('正在载入九子棋工作区……');
+  await expect(page.getByRole('heading', { name: '棋局分析' })).toBeVisible();
+});
+
+test('A-02 reports an application bundle load failure instead of leaving a blank page', async ({ page }) => {
+  await page.route('**/src/main.ts', (route) => route.abort());
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#app [role="alert"]')).toContainText('程序文件加载失败');
+  await expect(page.locator('#app').getByRole('link', { name: /重新加载/ })).toBeVisible();
+});
