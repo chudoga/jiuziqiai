@@ -228,6 +228,21 @@ test('research archives export and import with their branches', async ({ page })
   await expect(page.getByRole('heading', { name: '可导出分支' })).toBeVisible();
 });
 
+test('piece pattern preference is enabled by default and persists when disabled', async ({ page }) => {
+  await page.goto('/#/settings');
+  const patternToggle = page.getByLabel('棋子图案（红三角、黑方块）');
+  await expect(patternToggle).toBeChecked();
+  await patternToggle.uncheck();
+  await expect.poll(() => page.evaluate(() => {
+    const raw = localStorage.getItem('jiuziqi.v2.ui');
+    return raw ? JSON.parse(raw).piecePatterns : true;
+  })).toBe(false);
+  await page.reload();
+  await expect(page.getByLabel('棋子图案（红三角、黑方块）')).not.toBeChecked();
+  await page.goto('/#/analysis');
+  await expect(page.locator('canvas[role="grid"]')).toBeVisible();
+});
+
 test('settings persist independent theme and audio preferences', async ({ page }) => {
   await page.goto('/#/settings');
   await page.getByRole('button', { name: /选择主题/ }).click();
