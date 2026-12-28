@@ -103,14 +103,14 @@ test('2.2 left navigation routes and active states match the 1.17 shell', async 
 
   await page.waitForTimeout(180);
   await moreToggle.click();
-  await page.getByRole('menuitem', { name: '棋谱' }).click();
+  await page.getByRole('menuitem', { name: '棋谱库', exact: true }).click();
   await expect(page).toHaveURL(/replay/);
   await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
   await expect(moreToggle).toHaveClass(/more-active/);
 
   await page.waitForTimeout(180);
   await moreToggle.click();
-  await page.getByRole('menuitem', { name: '研究' }).click();
+  await page.getByRole('menuitem', { name: '研究分支管理', exact: true }).click();
   await expect(page).toHaveURL(/research/);
   await expect(page.getByRole('heading', { name: '研究工作区' })).toBeVisible();
   await expect(moreToggle).toHaveClass(/more-active/);
