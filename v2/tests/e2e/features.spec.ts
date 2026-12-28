@@ -48,14 +48,14 @@ test('editor automatically alternates piece trays and enforces the waiting-piece
   await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 1');
   await expect(page.getByRole('button', { name: /黑棋/ })).toHaveAttribute('aria-pressed', 'true');
 
-  await canvas.click({ position: { x: bounds.width * 0.3633, y: bounds.height * 0.09 } });
+  await canvas.click({ position: { x: bounds.width * 0.91, y: bounds.height * 0.09 } });
   await expect(page.locator('.editor-counts')).toContainText('黑方：棋盘 1');
   await expect(page.getByRole('button', { name: /红棋/ })).toHaveAttribute('aria-pressed', 'true');
 
   await page.getByLabel('自动交替摆棋').uncheck();
-  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.3633 } });
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.91 } });
   await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 2');
-  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.2267 } });
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.5 } });
   await expect(page.locator('.challenge-message')).toContainText('数量差距不能超过 1');
 
   await page.getByRole('button', { name: '擦除' }).click();
@@ -88,7 +88,7 @@ test('research workspace persists and reloads a branch', async ({ page }) => {
   await page.getByRole('button', { name: '开始分支试走' }).click();
   await page.getByLabel('分支名称').fill('测试分支');
   await page.getByRole('button', { name: '保存当前局面为分支' }).click();
-  await expect(page.getByText('测试分支', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '测试分支' })).toBeVisible();
   await page.getByRole('button', { name: '载入' }).click();
   await expect(page.locator('p[role="status"]')).toContainText('已载入分支');
 });
@@ -121,7 +121,7 @@ test('research archives export and import with their branches', async ({ page })
   if (!downloadPath) throw new Error('Research archive download did not produce a local file.');
   await page.setInputFiles('input[type="file"]', downloadPath);
   await expect(page.locator('p[role="status"]')).toContainText('研究存档及全部分支已导入');
-  await expect(page.getByText('可导出分支', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '可导出分支' })).toBeVisible();
 });
 
 test('settings persist independent theme and audio preferences', async ({ page }) => {
