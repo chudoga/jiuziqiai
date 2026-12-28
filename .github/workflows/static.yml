@@ -1,4 +1,4 @@
-# Test the 1.17 main app and 2.1 backup before publishing the combined GitHub Pages site.
+# Test the 1.17 main app and 2.2 workspace before publishing the combined GitHub Pages site.
 name: Test and deploy GitHub Pages
 
 on:
@@ -38,7 +38,7 @@ jobs:
         run: npm run test:e2e
 
   v2-test:
-    name: 2.1 regression, production build and Pages subpath
+    name: 2.2 regression, production build and Pages subpath
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -50,7 +50,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Install 2.1 dependencies
+      - name: Install 2.2 dependencies
         run: npm install --no-audit --no-fund
       - name: Lint, typecheck and unit tests
         run: npm run check
@@ -84,7 +84,7 @@ jobs:
       - name: Install 2.1 dependencies
         working-directory: v2
         run: npm install --no-audit --no-fund
-      - name: Build 2.1 for the real GitHub Pages path
+      - name: Build 2.2 for the real GitHub Pages path
         working-directory: v2
         run: npm run build:pages
       - name: Assemble the combined Pages artifact
