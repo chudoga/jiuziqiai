@@ -8,6 +8,9 @@ import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
 import { usePlayStore } from '../../stores/playStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
+import { useEngineRuntimeStore } from '../../stores/engineRuntimeStore';
+import type { EngineMove } from '../../engine/search';
+import type { TaskHandle } from '../../engine/client';
 import { useUiPreferences } from '../../services/uiPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
 
@@ -16,6 +19,7 @@ const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatP
   useGameBoardInteraction('play');
 const play = usePlayStore();
 const workspace = useWorkspaceStore();
+const runtime = useEngineRuntimeStore();
 const { difficulty, mode, aiMask, humanColorChoice, humanColor } = storeToRefs(play);
 const { boardFlipped } = storeToRefs(workspace);
 const { revision } = storeToRefs(game);
@@ -25,6 +29,11 @@ const hasRecovery = ref(false);
 const recoveryChecked = ref(false);
 const recoveryCheckFailed = ref(false);
 const gameStarted = ref(false);
+const optionsOpen = ref(false);
+const showMoveList = ref(true);
+const hintMessage = ref('');
+const hintMove = ref<EngineMove | null>(null);
+const hintTask = ref<TaskHandle<EngineMove | null> | null>(null);
 let recoveryQueue = Promise.resolve();
 const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
 const shouldPlayAiMove = computed(
@@ -122,6 +131,55 @@ function resignGame(): void {
   if (game.resign()) actionMessage.value = '本局已认输。';
 }
 
+async function requestHint(): Promise<void> {
+  if (game.isOver || hintTask.value) return;
+  hintMessage.value = '大师级引擎正在计算提示…';
+  // Hints intentionally use fixed master parameters, independent of the
+  // selected opponent difficulty.
+  const task = runtime.submit<EngineMove | null>({
+    type: 'ai',
+    save: game.serialize(),
+    level: 4,
+  });
+  hintTask.value = task;
+  try {
+    const move = await task.promise;
+    if (hintTask.value?.id !== task.id) return;
+    hintTask.value = null;
+    if (!move) {
+      hintMessage.value = '当前局面没有可用提示。';
+      return;
+    }
+    hintMove.value = move;
+    const from = move.from < 0 ? '' : '从 ' + (move.from + 1) + ' 移动到 ';
+    hintMessage.value = move.from < 0
+      ? '建议落子：' + (move.to + 1) + (move.remove >= 0 ? '，并吃掉 ' + (move.remove + 1) : '')
+      : '建议：' + from + (move.to + 1) + (move.remove >= 0 ? '，并吃掉 ' + (move.remove + 1) : '');
+  } catch (error) {
+    if (hintTask.value?.id !== task.id) return;
+    hintTask.value = null;
+    hintMessage.value = error instanceof Error ? error.message : '提示计算失败。';
+  }
+}
+
+function agreeDraw(): void {
+  optionsOpen.value = false;
+  if (game.isOver || game.steps === 0) return;
+  if (globalThis.confirm('确认结束当前对局并接受和棋吗？') && game.agreeDraw()) {
+    actionMessage.value = '双方以和棋结束。';
+  }
+}
+
+function returnToAnalysis(): void {
+  optionsOpen.value = false;
+  void router.push('/analysis');
+}
+
+function returnToSettings(): void {
+  optionsOpen.value = false;
+  gameStarted.value = false;
+}
+
 function formatMove(record: (typeof moveRecords.value)[number] | null | undefined): string {
   if (!record) return '—';
   return record.kind === 'place'
@@ -136,6 +194,9 @@ function updateHumanColor(event: Event): void {
 const humanColorLabel = computed(() => humanColor.value === 'red' ? '红方' : '黑方');
 const modeLabel = computed(() => mode.value === 'ai' ? '人机对弈' : '本地双人');
 const difficultyLabel = computed(() => ({ beginner: '菜鸟', novice: '学徒', intermediate: '高手', advanced: '专家', master: '大师' })[difficulty.value]);
+const hintArrows = computed(() => hintMove.value && hintMove.value.from >= 0
+  ? [{ from: hintMove.value.from, to: hintMove.value.to }]
+  : []);
 
 const stopRecoveryWatch = watch(revision, () => {
   recoveryQueue = recoveryQueue.then(async () => {
@@ -173,7 +234,16 @@ onMounted(() => {
   void checkRecovery();
 });
 
-onBeforeUnmount(() => stopRecoveryWatch());
+watch(revision, () => {
+  hintMove.value = null;
+  hintMessage.value = '';
+});
+
+onBeforeUnmount(() => {
+  stopRecoveryWatch();
+  hintTask.value?.cancel();
+  hintTask.value = null;
+});
 </script>
 
 <template>
