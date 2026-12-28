@@ -367,12 +367,20 @@ test('evaluation curve exposes hover and keyboard feedback and navigates the sel
 test('analysis view reports a crashed engine worker and recovers after retry', async ({ page }) => {
   await page.addInitScript(() => {
     const NativeWorker = globalThis.Worker;
-    const testWindow = window as typeof window & { __testWorkers?: Worker[] };
+    type TrackedWorker = Worker & { __taskPosted?: boolean };
+    const testWindow = window as typeof window & { __testWorkers?: TrackedWorker[] };
     testWindow.__testWorkers = [];
     globalThis.Worker = class extends NativeWorker {
       constructor(scriptURL: string | URL, options?: WorkerOptions) {
         super(scriptURL, options);
-        testWindow.__testWorkers?.push(this);
+        const tracked = this as TrackedWorker;
+        tracked.__taskPosted = false;
+        const nativePostMessage = this.postMessage.bind(this);
+        this.postMessage = ((message: unknown) => {
+          tracked.__taskPosted = true;
+          nativePostMessage(message);
+        }) as typeof this.postMessage;
+        testWindow.__testWorkers?.push(tracked);
       }
     } as typeof Worker;
   });
@@ -380,13 +388,21 @@ test('analysis view reports a crashed engine worker and recovers after retry', a
   const mobilePanels = page.locator('.mobile-panel-tabs');
   if (await mobilePanels.isVisible()) await mobilePanels.getByRole('tab', { name: '引擎' }).click();
   await expect.poll(() => page.evaluate(() => {
-    const testWindow = window as typeof window & { __testWorkers?: Worker[] };
-    return testWindow.__testWorkers?.some((worker) => typeof worker.onerror === 'function') ?? false;
+    const testWindow = window as typeof window & {
+      __testWorkers?: Array<Worker & { __taskPosted?: boolean }>;
+    };
+    return testWindow.__testWorkers?.some((worker) =>
+      worker.__taskPosted && typeof worker.onerror === 'function',
+    ) ?? false;
   })).toBe(true);
   await page.evaluate(() => {
-    const testWindow = window as typeof window & { __testWorkers?: Worker[] };
-    const worker = testWindow.__testWorkers?.find((candidate) => typeof candidate.onerror === 'function');
-    if (!worker?.onerror) throw new Error('Engine Worker error handler was not registered');
+    const testWindow = window as typeof window & {
+      __testWorkers?: Array<Worker & { __taskPosted?: boolean }>;
+    };
+    const worker = testWindow.__testWorkers?.find((candidate) =>
+      candidate.__taskPosted && typeof candidate.onerror === 'function',
+    );
+    if (!worker?.onerror) throw new Error('No active engine task was posted before failure injection');
     worker.onerror(new ErrorEvent('error', { message: 'Injected engine worker failure' }));
   });
   const errorAlert = page.getByRole('alert');
