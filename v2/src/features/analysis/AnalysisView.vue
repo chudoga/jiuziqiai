@@ -77,7 +77,8 @@ const availableMobilePanels = computed(() => {
 });
 watch(availableMobilePanels, (available) => {
   if (available.length > 0 && !available.includes(activePanel.value)) {
-    activePanel.value = available[0];
+    const fallbackPanel = available[0];
+    if (fallbackPanel) activePanel.value = fallbackPanel;
   }
 }, { immediate: true });
 const moveNowMessage = ref('');
@@ -222,7 +223,6 @@ function runAnalysis(): void {
 // Hiding the engine panel also stops live analysis; showing it resumes.
 watch(() => layout.value.showEngine, (visible) => {
   analysis.setLiveAnalysisEnabled(visible);
-  if (!visible && activePanel.value === 'engine') activePanel.value = 'board';
 }, { immediate: true });
 const stopAnalysisWatch = watch(
   [liveAnalysisEnabled, revision, multiPV, depth, timeBudgetMs],
