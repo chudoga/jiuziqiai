@@ -182,6 +182,20 @@ test('research workspace persists, renames and reloads a branch', async ({ page 
   await expect(page.locator('p[role="status"]')).toContainText('已载入分支');
 });
 
+test('research menu deep links open archive panels and save a branch', async ({ page }) => {
+  await page.goto('/#/research/e2e-menu-archives?panel=archives');
+  await expect(page.getByRole('heading', { name: '研究存档' })).toBeVisible();
+
+  await page.goto('/#/analysis');
+  await page.goto('/#/research/e2e-menu-branches?panel=branches');
+  await expect(page.getByRole('heading', { name: '研究分支' })).toBeVisible();
+
+  await page.goto('/#/analysis');
+  await page.goto('/#/research/e2e-menu-save?action=save-branch');
+  await expect(page.locator('.branch-list li')).toHaveCount(1);
+  await expect(page.locator('p[role="status"]')).toContainText('研究分支已保存');
+});
+
 test('research branch trial can exit to its anchor and return to the mainline', async ({ page }) => {
   await page.goto('/#/research/e2e-branch');
   await expect(page.locator('canvas[role="grid"]')).toBeVisible();
