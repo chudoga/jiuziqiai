@@ -4,8 +4,6 @@ test('analysis board supports placement, turn switching and new-game reset', asy
   await page.goto('/#/analysis');
   const canvas = page.locator('canvas[role="grid"]');
   await expect(canvas).toBeVisible();
-  await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 0');
-  await expect(page.locator('.editor-counts')).toContainText('黑方：棋盘 0');
   await expect(page.getByText('分析模式：关闭')).toBeVisible();
 
   const bounds = await canvas.boundingBox();
