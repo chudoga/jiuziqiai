@@ -21,6 +21,18 @@ test('play settings do not change home engine preference', async ({ page }) => {
   await expect(page.getByTestId('home-ai-mask')).toHaveText('1');
 });
 
+test('restarting immediately during the opening transition does not raise a runtime error', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  await page.getByRole('button', { name: '新局' }).click();
+  await expect(page.locator('.play-opening-overlay')).toBeVisible();
+  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
 test('bundled module worker boots and returns a legal opening action', async ({ page }) => {
   await page.goto('/#/analysis');
   const result = await page.evaluate(async () => {
