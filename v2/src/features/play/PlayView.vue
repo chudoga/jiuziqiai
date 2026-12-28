@@ -6,6 +6,7 @@ import BoardCanvas from '../../board/BoardCanvas.vue';
 import { Game } from '../../domain/game';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
 import { usePlayStore } from '../../stores/playStore';
+import type { PlayColorChoice, PlayDifficulty, PlayMode } from '../../stores/playStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
 import { useEngineRuntimeStore } from '../../stores/engineRuntimeStore';
@@ -21,6 +22,22 @@ const play = usePlayStore();
 const workspace = useWorkspaceStore();
 const runtime = useEngineRuntimeStore();
 const { difficulty, mode, aiMask, humanColorChoice, humanColor } = storeToRefs(play);
+const modeOptions: { value: PlayMode; label: string }[] = [
+  { value: 'ai', label: '人机对弈' },
+  { value: 'local-two-player', label: '本地双人' },
+];
+const difficultyOptions: { value: PlayDifficulty; label: string }[] = [
+  { value: 'beginner', label: '菜鸟' },
+  { value: 'novice', label: '学徒' },
+  { value: 'intermediate', label: '高手' },
+  { value: 'advanced', label: '专家' },
+  { value: 'master', label: '大师' },
+];
+const colorOptions: { value: PlayColorChoice; label: string }[] = [
+  { value: 'red', label: '红' },
+  { value: 'random', label: '随机' },
+  { value: 'black', label: '黑' },
+];
 const { boardFlipped } = storeToRefs(workspace);
 const { revision } = storeToRefs(game);
 const { preferences } = useUiPreferences();
@@ -101,14 +118,6 @@ async function startNewGame(): Promise<void> {
   if (openingTimer !== null) globalThis.globalThis.clearTimeout(openingTimer);
   openingTimer = globalThis.setTimeout(() => { showOpening.value = false; openingTimer = null; }, 850);
   actionMessage.value = '新局已开始。';
-}
-
-function updateMode(event: Event): void {
-  play.setMode((event.target as HTMLSelectElement).value as 'ai' | 'local-two-player');
-}
-
-function updateDifficulty(event: Event): void {
-  play.setDifficulty((event.target as HTMLSelectElement).value as 'beginner' | 'novice' | 'intermediate' | 'advanced' | 'master');
 }
 
 async function continueGame(): Promise<void> {
@@ -206,10 +215,6 @@ function formatMove(record: (typeof moveRecords.value)[number] | null | undefine
     : (Number(record.from) + 1) + ' → ' + (record.to + 1);
 }
 
-function updateHumanColor(event: Event): void {
-  play.setHumanColorChoice((event.target as HTMLSelectElement).value as 'red' | 'random' | 'black');
-}
-
 const humanColorLabel = computed(() => humanColor.value === 'red' ? '红方' : '黑方');
 const modeLabel = computed(() => mode.value === 'ai' ? '人机对弈' : '本地双人');
 const difficultyLabel = computed(() => ({ beginner: '菜鸟', novice: '学徒', intermediate: '高手', advanced: '专家', master: '大师' })[difficulty.value]);
@@ -278,32 +283,46 @@ onBeforeUnmount(() => {
           <h1 id="play-setup-title">对弈设置</h1>
         </div>
       </header>
-      <label>
-        选择对弈方式
-        <select :value="mode" aria-label="对弈模式" @change="updateMode">
-          <option value="ai">人机对弈</option>
-          <option value="local-two-player">本地双人</option>
-        </select>
-      </label>
+      <section class="play-setup-field">
+        <h2>选择对弈方式</h2>
+        <div class="play-choice-group" role="group" aria-label="对弈模式">
+          <button
+            v-for="option in modeOptions"
+            :key="option.value"
+            type="button"
+            class="play-choice-button"
+            :aria-pressed="mode === option.value"
+            @click="play.setMode(option.value)"
+          >{{ option.label }}</button>
+        </div>
+      </section>
       <template v-if="mode === 'ai'">
-        <label>
-          难度等级
-          <select :value="difficulty" aria-label="难度" @change="updateDifficulty">
-            <option value="beginner">菜鸟</option>
-            <option value="novice">学徒</option>
-            <option value="intermediate">高手</option>
-            <option value="advanced">专家</option>
-            <option value="master">大师</option>
-          </select>
-        </label>
-        <label>
-          执子选择
-          <select aria-label="执子选择" :value="humanColorChoice" @change="updateHumanColor">
-            <option value="red">红</option>
-            <option value="random">随机</option>
-            <option value="black">黑</option>
-          </select>
-        </label>
+        <section class="play-setup-field">
+          <h2>难度等级</h2>
+          <div class="play-choice-group difficulty-choice-group" role="group" aria-label="难度等级">
+            <button
+              v-for="option in difficultyOptions"
+              :key="option.value"
+              type="button"
+              class="play-choice-button"
+              :aria-pressed="difficulty === option.value"
+              @click="play.setDifficulty(option.value)"
+            >{{ option.label }}</button>
+          </div>
+        </section>
+        <section class="play-setup-field">
+          <h2>执子选择</h2>
+          <div class="play-choice-group" role="group" aria-label="执子选择">
+            <button
+              v-for="option in colorOptions"
+              :key="option.value"
+              type="button"
+              class="play-choice-button"
+              :aria-pressed="humanColorChoice === option.value"
+              @click="play.setHumanColorChoice(option.value)"
+            >{{ option.label }}</button>
+          </div>
+        </section>
       </template>
       <p v-else class="muted">本地双人模式：红方先手，双方轮流操作。</p>
       <p v-if="!recoveryChecked" class="muted" role="status">正在检查上一局自动存档…</p>
