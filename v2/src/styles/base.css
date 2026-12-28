@@ -296,12 +296,12 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
 
 .pwa-update-banner {
   /* Keep navigation rails and their pop-up menus above the non-modal update notice. */
-  position: fixed; z-index: 15; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom));
+  position: fixed; z-index: 15; pointer-events: none; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: .8rem; max-width: min(92vw, 440px); padding: .8rem 1rem;
   border: 1px solid var(--accent); border-radius: 14px; color: inherit; background: var(--surface); box-shadow: 0 12px 36px #0003;
 }
 .pwa-update-banner span { flex: 1; }
-.pwa-update-banner button { flex: 0 0 auto; }
+.pwa-update-banner button { flex: 0 0 auto; pointer-events: auto; }
 @media (max-width: 1160px) {
   .analysis-layout { grid-template-columns: minmax(0, 1fr) minmax(245px, 295px); grid-template-areas: "board engine"; }
   .analysis-layout .workspace-resizer { display: none; }
@@ -325,7 +325,7 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
   .topbar-brand strong { font-size: 15px; }
   .topbar-kicker { font-size: 9px; }
   .build-label { font-size: 10px; }
-  .main-content { padding: 9px; }
+  .main-content { padding: 9px 9px calc(84px + env(safe-area-inset-bottom)); }
   .analysis-layout, .play-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: "board" "moves" "engine"; gap: .55rem; }
   .mobile-panel-tabs { display: flex; align-items: center; gap: 5px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
   .mobile-panel-tabs button { flex: 1; min-height: 34px; padding: .3rem .5rem; border-color: transparent; background: transparent; font-size: .78rem; }
