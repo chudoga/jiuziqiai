@@ -76,10 +76,10 @@ test('2.2 mobile navigation stays visible while analysis panels switch', async (
   await expect(page.locator('.side-rail')).toBeVisible();
   const tabs = page.locator('.mobile-panel-tabs');
   await expect(tabs).toBeVisible();
-  await tabs.getByRole('button', { name: '棋谱' }).click();
-  await expect(page.locator('.analysis-layout')).toHaveAttribute('data-panel', 'moves');
+  await tabs.getByRole('tab', { name: '棋谱' }).click();
+  await expect(page.locator('.analysis-layout')).toHaveAttribute('data-panel', 'notation');
   await expect(page.locator('.move-panel')).toBeVisible();
-  await tabs.getByRole('button', { name: '引擎' }).click();
+  await tabs.getByRole('tab', { name: '引擎' }).click();
   await expect(page.locator('.analysis-layout')).toHaveAttribute('data-panel', 'engine');
   await expect(page.locator('.engine-panel')).toBeVisible();
   await tabs.getByRole('button', { name: '棋盘' }).click();
@@ -92,8 +92,8 @@ test('2.2 tablet workspace keeps navigation and exposes the analysis panel switc
   await page.goto('/#/analysis');
   const tabs = page.locator('.mobile-panel-tabs');
   await expect(tabs).toBeVisible();
-  await tabs.getByRole('button', { name: '棋谱' }).click();
+  await tabs.getByRole('tab', { name: '棋谱' }).click();
   await expect(page.locator('.move-panel')).toBeVisible();
-  await tabs.getByRole('button', { name: '引擎' }).click();
+  await tabs.getByRole('tab', { name: '引擎' }).click();
   await expect(page.locator('.engine-panel')).toBeVisible();
 });

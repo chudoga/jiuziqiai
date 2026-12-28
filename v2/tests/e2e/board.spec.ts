@@ -33,44 +33,44 @@ test('analysis move history jumps to a past position and restores the latest pos
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
   const mobilePanels = page.locator('.mobile-panel-tabs');
   const showPanel = async (label: string) => {
-    if (await mobilePanels.isVisible()) await mobilePanels.getByRole('button', { name: label }).click();
+    if (await mobilePanels.isVisible()) await mobilePanels.getByRole('tab', { name: label }).click();
   };
-  await showPanel('棋谱');
+  await showPanel('局势图');
   await expect(page.locator('.evaluation-curve')).toBeVisible();
   await expect(page.locator('.evaluation-curve-point')).toHaveCount(3);
   await page.locator('.evaluation-curve-point').first().click();
-  await showPanel('棋盘');
+  await expect(page.locator('.board-region')).toBeVisible();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await page.getByRole('button', { name: '末步' }).click();
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
   await showPanel('棋谱');
 
   await page.locator('.move-jump[aria-label="跳转到第1手"]').click();
-  await showPanel('棋盘');
+  await expect(page.locator('.board-region')).toBeVisible();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
   await showPanel('棋谱');
   await expect(page.getByRole('button', { name: '末步' })).toBeVisible();
 
   await page.getByRole('button', { name: '下一步' }).click();
-  await showPanel('棋盘');
+  await expect(page.locator('.board-region')).toBeVisible();
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
   await showPanel('棋谱');
   await page.getByRole('button', { name: '上一步' }).click();
-  await showPanel('棋盘');
+  await expect(page.locator('.board-region')).toBeVisible();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
   await showPanel('棋谱');
   await expect(page.getByRole('button', { name: '首步' })).toBeDisabled();
   await page.getByRole('button', { name: '上一步' }).click();
-  await showPanel('棋盘');
+  await expect(page.locator('.board-region')).toBeVisible();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await showPanel('棋谱');
   await page.getByRole('button', { name: '下一步' }).click();
-  await showPanel('棋盘');
+  await expect(page.locator('.board-region')).toBeVisible();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
   await showPanel('棋谱');
 
   await page.getByRole('button', { name: '末步' }).click();
-  await showPanel('棋盘');
+  await expect(page.locator('.board-region')).toBeVisible();
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
   await expect(page.getByRole('button', { name: '末步' })).toHaveCount(0);
   await page.getByRole('button', { name: '首步' }).click();
@@ -86,7 +86,7 @@ test('live engine analysis starts while visual analysis mode remains off', async
 
   const mobilePanels = page.locator('.mobile-panel-tabs');
   if (await mobilePanels.isVisible()) {
-    await mobilePanels.getByRole('button', { name: '引擎' }).click();
+    await mobilePanels.getByRole('tab', { name: '引擎' }).click();
   }
   await expect(page.getByText('PV 1', { exact: true })).toBeVisible({ timeout: 20000 });
   await expect(page.getByLabel('Multi-PV')).toBeEnabled();
@@ -99,7 +99,7 @@ test('analysis mode toggles arrows without automatically changing the game', asy
 
   const mobilePanels = page.locator('.mobile-panel-tabs');
   if (await mobilePanels.isVisible()) {
-    await mobilePanels.getByRole('button', { name: '引擎' }).click();
+    await mobilePanels.getByRole('tab', { name: '引擎' }).click();
   }
   await expect(page.getByText('PV 1', { exact: true })).toBeVisible({ timeout: 15000 });
   if (await mobilePanels.isVisible()) {
