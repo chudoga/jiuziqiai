@@ -160,7 +160,7 @@ const moreNavigation = [
   { label: '棋谱库', action: 'route:/puzzles', icon: '♜' },
   { label: '摆棋', action: 'route:/editor', icon: '♟' },
   { label: '研究存档', action: 'route:/research/demo?panel=archives', icon: '▣' },
-  { label: '保存研究分支', action: 'route:/research/demo?action=save-branch', icon: '⑂' },
+  { label: '保存研究分支', action: 'save-branch', icon: '⑂' },
   { label: '研究分支管理', action: 'route:/research/demo?panel=branches', icon: '☷' },
   { label: '分享局面', action: 'share', icon: '↗' },
   { label: '导入局面', action: 'import', icon: '⇩' },
