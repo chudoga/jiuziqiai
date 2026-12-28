@@ -167,9 +167,11 @@ test('play AI controls only the configured side and applies its Worker move', as
 });
 
 
-test('analysis toolbar can request an immediate legal engine move without changing AI-side preferences', async ({ page }) => {
+test('analysis engine panel can request an immediate legal engine move without changing AI-side preferences', async ({ page }) => {
   await page.goto('/#/analysis');
   await expect(page.getByTestId('home-ai-mask')).toHaveText('0');
+  const engineTab = page.getByRole('tab', { name: '引擎' });
+  if (await engineTab.isVisible()) await engineTab.click();
   await page.getByRole('button', { name: '立即出着' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 20000 });
   await expect(page.getByTestId('home-ai-mask')).toHaveText('0');
