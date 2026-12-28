@@ -157,7 +157,7 @@ const primaryNavigation = [
 const moreNavigation = [
   { label: '悔棋', action: 'undo', icon: '↶' },
   { label: '提示', action: 'hint', icon: '✦' },
-  { label: '棋谱库', action: 'route:/replay/demo', icon: '♜' },
+  { label: '棋谱库', action: 'route:/puzzles', icon: '♜' },
   { label: '摆棋', action: 'route:/editor', icon: '♟' },
   { label: '研究存档', action: 'route:/research/demo?panel=archives', icon: '▣' },
   { label: '保存研究分支', action: 'save-branch', icon: '⑂' },
