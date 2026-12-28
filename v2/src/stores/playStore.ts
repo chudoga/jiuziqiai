@@ -3,37 +3,62 @@ import type { PieceColor } from './homeEngineStore';
 
 export type PlayDifficulty = 'beginner' | 'novice' | 'intermediate' | 'advanced' | 'master';
 export type PlayMode = 'ai' | 'local-two-player';
+export type PlayColorChoice = PieceColor | 'random';
 
 interface PlayState {
   aiMask: number;
   difficulty: PlayDifficulty;
   mode: PlayMode;
   humanColor: PieceColor;
+  humanColorChoice: PlayColorChoice;
+}
+
+function randomColor(): PieceColor {
+  return Math.random() < 0.5 ? 'red' : 'black';
+}
+
+function aiMaskForHuman(color: PieceColor): number {
+  return color === 'red' ? 2 : 1;
 }
 
 export const usePlayStore = defineStore('play', {
   state: (): PlayState => ({
-    // This is a play-session setting, not the home-page preference.
+    // The 1.17 default is random; the actual color is resolved when the
+    // play workspace starts, without touching the homepage AI preferences.
     aiMask: 2,
     difficulty: 'master',
     mode: 'ai',
     humanColor: 'red',
+    humanColorChoice: 'random',
   }),
   actions: {
     setAiMask(mask: number) {
       if (!Number.isInteger(mask) || mask < 0 || mask > 3) {
         throw new RangeError('play AI mask must be an integer from 0 to 3');
       }
-      this.aiMask = mask;
+      this.aiMask = this.mode === 'local-two-player' ? 0 : mask;
     },
     setDifficulty(difficulty: PlayDifficulty) {
       this.difficulty = difficulty;
     },
     setMode(mode: PlayMode) {
       this.mode = mode;
+      this.aiMask = mode === 'local-two-player' ? 0 : aiMaskForHuman(this.humanColor);
+    },
+    setHumanColorChoice(choice: PlayColorChoice) {
+      this.humanColorChoice = choice;
+      this.humanColor = choice === 'random' ? randomColor() : choice;
+      this.aiMask = this.mode === 'local-two-player' ? 0 : aiMaskForHuman(this.humanColor);
+    },
+    resolveRandomHumanColor(): PieceColor {
+      if (this.humanColorChoice === 'random') {
+        this.humanColor = randomColor();
+        this.aiMask = this.mode === 'local-two-player' ? 0 : aiMaskForHuman(this.humanColor);
+      }
+      return this.humanColor;
     },
     setHumanColor(color: PieceColor) {
-      this.humanColor = color;
+      this.setHumanColorChoice(color);
     },
   },
 });
