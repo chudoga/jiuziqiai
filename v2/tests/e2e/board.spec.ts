@@ -40,7 +40,7 @@ test('analysis move history jumps to a past position and restores the latest pos
   await showPanel('局势图');
   await expect(page.locator('.evaluation-curve')).toBeVisible();
   await expect(page.locator('.evaluation-curve-point')).toHaveCount(3);
-  await page.locator('.evaluation-curve-point').first().click();
+  await page.locator('.evaluation-curve-point').first().tap();
   await expect(page.locator('.board-region')).toBeVisible();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await showPanel('棋谱');
@@ -335,7 +335,7 @@ test('top engine evaluation bar follows analysis and persists its visibility pre
   await expect(meter).not.toHaveAttribute('aria-valuetext', '等待分析');
 
   await page.goto('/#/settings');
-  const toggle = page.getByLabel('顶部引擎评估条');
+  const toggle = page.locator('label.toggle-setting').filter({ hasText: '顶部引擎评估条' }).locator('input[type="checkbox"]');
   await toggle.uncheck();
   await page.reload();
   await expect(toggle).not.toBeChecked();
@@ -365,24 +365,28 @@ test('evaluation curve exposes hover and keyboard feedback and navigates the sel
 test('analysis view reports a crashed engine worker and recovers after retry', async ({ page }) => {
   await page.addInitScript(() => {
     const NativeWorker = globalThis.Worker;
-    let hasInjectedFailure = false;
+    const testWindow = window as typeof window & { __testWorkers?: Worker[] };
+    testWindow.__testWorkers = [];
     globalThis.Worker = class extends NativeWorker {
       constructor(scriptURL: string | URL, options?: WorkerOptions) {
         super(scriptURL, options);
-        if (!hasInjectedFailure) {
-          hasInjectedFailure = true;
-          globalThis.setTimeout(() => {
-            const injectedError = new ErrorEvent('error', { message: 'Injected engine worker failure' });
-            if (typeof this.onerror === 'function') this.onerror(injectedError);
-            else this.dispatchEvent(injectedError);
-          }, 350);
-        }
+        testWindow.__testWorkers?.push(this);
       }
     } as typeof Worker;
   });
   await page.goto('/#/analysis');
   const mobilePanels = page.locator('.mobile-panel-tabs');
   if (await mobilePanels.isVisible()) await mobilePanels.getByRole('tab', { name: '引擎' }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const testWindow = window as typeof window & { __testWorkers?: Worker[] };
+    return testWindow.__testWorkers?.some((worker) => typeof worker.onerror === 'function') ?? false;
+  })).toBe(true);
+  await page.evaluate(() => {
+    const testWindow = window as typeof window & { __testWorkers?: Worker[] };
+    const worker = testWindow.__testWorkers?.find((candidate) => typeof candidate.onerror === 'function');
+    if (!worker?.onerror) throw new Error('Engine Worker error handler was not registered');
+    worker.onerror(new ErrorEvent('error', { message: 'Injected engine worker failure' }));
+  });
   const errorAlert = page.getByRole('alert');
   await expect(errorAlert).toContainText('Injected engine worker failure', { timeout: 20_000 });
   await page.getByRole('button', { name: '重试分析' }).click();
