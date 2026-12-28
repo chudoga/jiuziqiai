@@ -117,15 +117,19 @@ test('play-session AI settings do not overwrite homepage AI preferences', async 
 
 test('play defaults to random player color and maps red/black choices to the opposite AI side', async ({ page }) => {
   await page.goto('/#/play');
+  await expect(page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '人机对弈' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: '难度等级' }).getByRole('button', { name: '大师' })).toHaveAttribute('aria-pressed', 'true');
   const color = page.getByRole('group', { name: '执子选择' });
   await expect(color.getByRole('button', { name: '随机' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText(/本局你执(红方|黑方)，引擎执(黑方|红方)。/)).toBeVisible();
 
   await color.getByRole('button', { name: '红' }).click();
+  await expect(color.getByRole('button', { name: '红' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('本局你执红方，引擎执黑方。')).toBeVisible();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
 
   await color.getByRole('button', { name: '黑' }).click();
+  await expect(color.getByRole('button', { name: '黑' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('本局你执黑方，引擎执红方。')).toBeVisible();
   await page.getByRole('button', { name: '下棋' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 20000 });
