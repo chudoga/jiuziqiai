@@ -63,6 +63,18 @@ test('editor automatically alternates piece trays and enforces the waiting-piece
   await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 1');
 });
 
+test('editor can erase a piece from a tray while enforcing the waiting-piece difference', async ({ page }) => {
+  await page.goto('/#/editor');
+  await page.getByRole('button', { name: '擦除' }).click();
+  const redTray = page.getByRole('button', { name: /红棋/ });
+  await redTray.click();
+  await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 0 / 棋盒 8 / 合计 8');
+  await expect(page.locator('.challenge-message')).toContainText('局面合法');
+  await redTray.click();
+  await expect(page.locator('.challenge-message')).toContainText('数量差距不能超过 1');
+  await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 0 / 棋盒 8 / 合计 8');
+});
+
 test('editor completes a valid setup and transfers it into analysis', async ({ page }) => {
   await page.goto('/#/editor');
   await page.getByRole('button', { name: 'FEN 导入 / 分享' }).click();
