@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, onErrorCaptured, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
 import PwaUpdatePrompt from '../pwa/PwaUpdatePrompt.vue';
 
 const appError = ref('');
 const moreOpen = ref(false);
+const moreGroup = ref<HTMLDivElement | null>(null);
+const moreToggle = ref<HTMLButtonElement | null>(null);
 onErrorCaptured((error) => {
   appError.value = error instanceof Error ? error.message : '页面发生未知错误。';
   return false;
@@ -12,6 +14,28 @@ onErrorCaptured((error) => {
 function reloadPage(): void {
   globalThis.location.reload();
 }
+function closeMoreMenu(restoreFocus = false): void {
+  if (!moreOpen.value) return;
+  moreOpen.value = false;
+  if (restoreFocus) moreToggle.value?.focus();
+}
+function handleGlobalPointerDown(event: PointerEvent): void {
+  if (!moreOpen.value || !(event.target instanceof Node)) return;
+  if (!moreGroup.value?.contains(event.target)) closeMoreMenu();
+}
+function handleGlobalKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'Escape' || !moreOpen.value) return;
+  event.preventDefault();
+  closeMoreMenu(true);
+}
+onMounted(() => {
+  globalThis.document.addEventListener('pointerdown', handleGlobalPointerDown);
+  globalThis.document.addEventListener('keydown', handleGlobalKeydown);
+});
+onBeforeUnmount(() => {
+  globalThis.document.removeEventListener('pointerdown', handleGlobalPointerDown);
+  globalThis.document.removeEventListener('keydown', handleGlobalKeydown);
+});
 
 const primaryNavigation = [
   { label: '分析', to: '/analysis', icon: '◉' },
@@ -38,7 +62,7 @@ const activeTitle = computed(() => {
   return primaryNavigation.find((item) => item.to === route.path)?.label ?? '分析';
 });
 watch(() => route.fullPath, () => {
-  moreOpen.value = false;
+  closeMoreMenu();
 });
 </script>
 
@@ -58,19 +82,21 @@ watch(() => route.fullPath, () => {
           <span class="nav-label">{{ item.label }}</span>
         </RouterLink>
 
-        <div class="rail-more-group">
+        <div ref="moreGroup" class="rail-more-group">
           <button
             type="button"
+            ref="moreToggle"
             class="nav-link more-toggle"
             :class="{ 'more-active': isMoreActive }"
             :aria-expanded="moreOpen"
+            aria-controls="rail-more-menu"
             aria-haspopup="menu"
             @click="moreOpen = !moreOpen"
           >
             <span class="nav-icon" aria-hidden="true">⋯</span>
             <span class="nav-label">待完善</span>
           </button>
-          <div v-if="moreOpen" class="rail-more-menu" role="menu" aria-label="更多功能">
+          <div v-if="moreOpen" id="rail-more-menu" class="rail-more-menu" role="menu" aria-label="更多功能">
             <RouterLink
               v-for="item in moreNavigation"
               :key="item.to"

@@ -46,28 +46,64 @@ test('bundled module worker boots and returns a legal opening action', async ({ 
   expect((result as { to: number }).to).toBeLessThan(24);
 });
 
-test('2.2 restores the persistent left rail and preserves the 1.17 More-menu entry', async ({ page }) => {
+test('2.2 left navigation routes and active states match the 1.17 shell', async ({ page }) => {
   await page.goto('/#/analysis');
   await expect(page.locator('.side-rail')).toBeVisible();
   await expect(page.locator('.top-navigation')).toHaveCount(0);
-  for (const label of ['分析', '对弈', '题库', '设置']) {
-    await expect(page.getByRole('link', { name: label, exact: true })).toBeVisible();
-  }
-  await page.getByRole('link', { name: '题库', exact: true }).click();
-  await expect(page).toHaveURL(/puzzles$/);
-  await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
-  await expect(page.locator('.side-rail')).toBeVisible();
 
-  await page.getByRole('button', { name: '待完善' }).click();
+  const analysisLink = page.getByRole('link', { name: '分析', exact: true });
+  const playLink = page.getByRole('link', { name: '对弈', exact: true });
+  const puzzleLink = page.getByRole('link', { name: '题库', exact: true });
+  const settingsLink = page.getByRole('link', { name: '设置', exact: true });
+  const moreToggle = page.getByRole('button', { name: '待完善' });
+
+  for (const link of [analysisLink, playLink, puzzleLink, settingsLink]) {
+    await expect(link).toBeVisible();
+  }
+  await expect(analysisLink).toHaveAttribute('aria-current', 'page');
+  await expect(analysisLink).toHaveClass(/router-link-active/);
+
+  await playLink.click();
+  await expect(page).toHaveURL(/play$/);
+  await expect(playLink).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { name: '对弈设置' })).toBeVisible();
+
+  await puzzleLink.click();
+  await expect(page).toHaveURL(/puzzles$/);
+  await expect(puzzleLink).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
+
+  await moreToggle.click();
+  await expect(moreToggle).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('menu', { name: '更多功能' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(moreToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(moreToggle).toBeFocused();
+
+  await moreToggle.click();
   await page.getByRole('menuitem', { name: /摆局/ }).click();
   await expect(page).toHaveURL(/editor$/);
   await expect(page.getByRole('heading', { name: '摆棋' })).toBeVisible();
+  await expect(moreToggle).toHaveClass(/more-active/);
   await expect(page.locator('.side-rail')).toBeVisible();
 
-  await page.getByRole('link', { name: '设置', exact: true }).click();
+  await moreToggle.click();
+  await page.getByRole('menuitem', { name: '棋谱' }).click();
+  await expect(page).toHaveURL(/replay/);
+  await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
+  await expect(moreToggle).toHaveClass(/more-active/);
+
+  await moreToggle.click();
+  await page.getByRole('menuitem', { name: '研究' }).click();
+  await expect(page).toHaveURL(/research/);
+  await expect(page.getByRole('heading', { name: '研究工作区' })).toBeVisible();
+  await expect(moreToggle).toHaveClass(/more-active/);
+
+  await settingsLink.click();
   await expect(page).toHaveURL(/settings$/);
+  await expect(settingsLink).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: '设置' })).toBeVisible();
+  await expect(page.locator('.side-rail')).toBeVisible();
 });
 
 test('analysis toolbar matches the nine 1.17 controls and groups secondary actions by panel', async ({ page }) => {
