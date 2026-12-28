@@ -195,8 +195,9 @@ const evaluationPlotPoints = computed(() => {
   return scores.map((score, index) => ({
     index,
     score,
-    x: scores.length < 2 ? 130 : 8 + (index * 244) / (scores.length - 1),
-    y: 50 - (score / maxAbs) * 40,
+    x: scores.length < 2 ? 130 : 22 + (index * 216) / (scores.length - 1),
+    y: 50 - (score / maxAbs) * 30,
+    hitRadius: Math.min(18, Math.max(7, (244 / Math.max(1, scores.length - 1)) * 0.42)),
   }));
 });
 const evaluationPolyline = computed(() =>
@@ -721,10 +722,10 @@ function formatScore(score: number): string {
             <polyline :points="evaluationPolyline" class="evaluation-curve-line" />
             <circle
               v-for="point in evaluationPlotPoints"
-              :key="point.index"
+              :key="'hit-' + point.index"
               :cx="point.x"
               :cy="point.y"
-              r="7"
+              :r="point.hitRadius"
               class="evaluation-curve-point"
               role="button"
               tabindex="0"
@@ -739,6 +740,15 @@ function formatScore(score: number): string {
             >
               <title>{{ point.index === 0 ? '初始局面' : point.index + ' 手' }} · {{ formatScore(point.score) }}</title>
             </circle>
+            <circle
+              v-for="point in evaluationPlotPoints"
+              :key="'marker-' + point.index"
+              :cx="point.x"
+              :cy="point.y"
+              r="4"
+              class="evaluation-curve-marker"
+              aria-hidden="true"
+            />
           </svg>
           <p
             v-if="hoveredEvaluationPoint"
