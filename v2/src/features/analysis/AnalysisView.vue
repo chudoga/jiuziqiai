@@ -398,7 +398,7 @@ function importFen(): void {
 async function shareFen(): Promise<void> {
   const fen = game.toFEN();
   const sharePath = router.resolve({ path: '/analysis', query: { fen } }).href;
-  const shareUrl = new URL(sharePath, globalThis.location.href).href;
+  const shareUrl = new globalThis.URL(sharePath, globalThis.location.href).href;
   try {
     await globalThis.navigator.clipboard.writeText(shareUrl);
     moveNowMessage.value = '局面分享链接已复制。';
