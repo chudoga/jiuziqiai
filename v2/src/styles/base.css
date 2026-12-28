@@ -1613,3 +1613,85 @@ h3 { font-size: .95rem; }
   .editor-tools { padding: 9px; gap: 8px; }
   .editor-dialog-footer { bottom: -10px; }
 }
+
+
+/* 2.2 research workspace: board-first layout, branch tools and archive manager. */
+.research-workspace-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 360px);
+  align-items: start;
+}
+.research-board-panel {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.research-board-panel .board-canvas-wrap {
+  width: min(100%, 66vh);
+  max-width: 620px;
+  justify-self: center;
+}
+.research-board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.research-tools {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.research-tools h2 {
+  margin: 2px 0 0;
+  font-size: 1rem;
+}
+.research-tools label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: .82rem;
+}
+.research-tools .card-actions button { min-width: 0; }
+.branch-list li.is-active {
+  padding-inline: 7px;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  background: var(--active);
+}
+.branch-list li button {
+  min-height: 31px;
+  padding: 4px 7px;
+  font-size: .72rem;
+}
+.research-move-history {
+  display: grid;
+  gap: 6px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+.research-move-history h3 {
+  margin: 0;
+  font-size: .85rem;
+}
+.research-move-history ol {
+  display: grid;
+  max-height: 150px;
+  gap: 3px;
+  overflow: auto;
+  margin: 0;
+  padding-left: 1.5rem;
+  color: var(--muted);
+  font-size: .76rem;
+}
+.research-move-history p { margin: 0; font-size: .76rem; }
+@media (max-width: 980px) {
+  .research-workspace-layout { grid-template-columns: minmax(0, 1fr); }
+  .research-tools { grid-template-columns: 1fr 1fr; }
+  .research-tools h2, .research-tools .branch-list { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .research-tools { grid-template-columns: minmax(0, 1fr); }
+  .research-tools h2, .research-tools .branch-list { grid-column: auto; }
+  .research-board-panel .board-canvas-wrap { width: min(100%, 58vh); }
+}
