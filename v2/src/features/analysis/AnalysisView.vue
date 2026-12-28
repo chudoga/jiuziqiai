@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { Game } from '../../domain/game';
 import { otherColor } from '../../domain/rules';
@@ -11,6 +11,7 @@ import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
 import { useAnalysisStore } from '../../stores/analysisStore';
 import { useHomeEngineStore } from '../../stores/homeEngineStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
+import { useGameDomainStore } from '../../stores/gameStore';
 import { useEngineRuntimeStore } from '../../stores/engineRuntimeStore';
 import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
 import type { AnalysisLine, EngineMove } from '../../engine/search';
@@ -19,6 +20,8 @@ import { useUiPreferences } from '../../services/uiPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
 
 const router = useRouter();
+const route = useRoute();
+const researchGame = useGameDomainStore('research');
 const { game, snapshot, phase, selectedPoint, legalMoves, legalRemovals, threatPoints, handlePointClick } =
   useGameBoardInteraction();
 const homeEngine = useHomeEngineStore();
@@ -188,6 +191,15 @@ const stopAnalysisWatch = watch(
   runAnalysis,
 );
 onMounted(() => {
+  const sharedFen = route.query.fen;
+  if (typeof sharedFen === 'string' && sharedFen.trim()) {
+    try {
+      game.loadFEN(sharedFen.trim());
+      moveNowMessage.value = '已从分享链接载入局面。';
+    } catch (error) {
+      moveNowMessage.value = error instanceof Error ? error.message : '分享链接中的 FEN 无效。';
+    }
+  }
   // Start only after the board and workspace have mounted; EngineClient queues
   // the request until its Worker reports ready.
   runAnalysis();
@@ -324,6 +336,12 @@ function moveNow(): void {
     });
 }
 
+function openResearch(): void {
+  researchGame.loadSnapshot(snapshot.value);
+  const id = 'research-' + Date.now().toString(36);
+  void router.push('/research/' + id);
+}
+
 function importFen(): void {
   const fen = globalThis.prompt('粘贴九子棋 FEN 局面');
   if (fen === null || !fen.trim()) return;
@@ -399,6 +417,7 @@ function formatScore(score: number): string {
       <button v-if="savedGameId" type="button" @click="openSavedReplay">查看棋谱</button>
       <button type="button" @click="shareFen">分享/FEN</button>
       <button type="button" @click="router.push('/editor')">摆局</button>
+      <button type="button" @click="openResearch">研究</button>
       <span role="status">{{ saveMessage }} {{ moveNowMessage }}</span>
     </div>
 
