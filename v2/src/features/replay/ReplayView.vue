@@ -8,6 +8,7 @@ import { GameRepository } from '../../storage/repositories';
 import { useStorageDatabase } from '../../storage/injection';
 import { useGameDomainStore } from '../../stores/gameStore';
 import { useUiPreferences } from '../../services/uiPreferences';
+import { requestTextDialog, showToast } from '../../services/feedback';
 
 const route = useRoute();
 const router = useRouter();
@@ -107,8 +108,9 @@ async function copyText(value: string, label: string): Promise<void> {
   try {
     await globalThis.navigator.clipboard.writeText(value);
     message.value = label + '已复制。';
+    showToast(label + '已复制。');
   } catch {
-    globalThis.prompt('请复制以下内容', value);
+    await requestTextDialog('复制' + label, '剪贴板不可用，请从下方文本框复制内容。', { initialValue: value, readOnly: true }, '完成');
   }
 }
 function downloadNotation(): void {

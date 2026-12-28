@@ -241,6 +241,50 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
   padding: 1.25rem; border: 1px solid #d98b81; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow);
 }
 .app-error h2, .app-error p { margin: 0; }
+
+/* Shared accessible dialog, choice picker and transient feedback toast. */
+.feedback-dialog {
+  width: min(460px, calc(100vw - 28px));
+  max-width: min(460px, calc(100vw - 28px));
+  max-height: min(86dvh, 680px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--text, #3e3028);
+  background: var(--surface);
+  box-shadow: 0 24px 80px rgb(20 15 10 / 28%);
+}
+.feedback-dialog::backdrop { background: rgb(25 18 13 / 48%); backdrop-filter: blur(3px); }
+.feedback-dialog-content { display: grid; gap: 13px; padding: 18px; }
+.feedback-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.feedback-dialog-header h2 { margin: 0; color: var(--text, #3e3028); font-size: 1.08rem; }
+.feedback-dialog-content > p { margin: 0; color: var(--muted); line-height: 1.55; white-space: pre-wrap; }
+.feedback-dialog-close { flex: 0 0 40px; min-height: 40px; padding: 0; font-size: 1.35rem; line-height: 1; }
+.feedback-dialog-input {
+  width: 100%; min-width: 0; min-height: 104px; resize: vertical; padding: 10px 11px;
+  border: 1px solid var(--border); border-radius: 9px; color: inherit; background: var(--surface-soft);
+  font: .86rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.feedback-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.feedback-dialog-actions button { min-width: 84px; min-height: 42px; }
+.feedback-dialog-actions .feedback-danger { border-color: #b33d31; color: white; background: #b33d31; }
+.feedback-dialog-actions .feedback-cancel { background: transparent; }
+.app-toast {
+  position: fixed; z-index: 1200; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left)); width: fit-content; max-width: min(560px, calc(100vw - 32px));
+  margin-inline: auto; padding: 10px 16px; border: 1px solid var(--border); border-radius: 999px;
+  color: white; background: rgb(48 39 32 / 94%); box-shadow: 0 8px 28px rgb(0 0 0 / 24%);
+  text-align: center; pointer-events: none; font-size: .84rem;
+}
+.theme-choice-setting { display: grid; align-content: start; gap: .4rem; color: var(--muted); font-size: .82rem; }
+.theme-choice-setting button { width: 100%; text-align: left; }
+@media (max-width: 520px) {
+  .feedback-dialog-content { padding: 15px; gap: 11px; }
+  .feedback-dialog-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .feedback-dialog-actions button { min-width: 0; }
+}
+
 .pwa-update-banner {
   /* Keep navigation rails and their pop-up menus above the non-modal update notice. */
   position: fixed; z-index: 15; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom));

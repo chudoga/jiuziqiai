@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { LocalPreferencesRepository } from '../../storage/preferences';
 import { AudioService } from '../../services/audio';
 import { BackupService } from '../../storage/backup';
 import { useStorageDatabase } from '../../storage/injection';
 import type { ArchiveRecord } from '../../storage/types';
+import { chooseFromDialog, confirmDialog, showToast } from '../../services/feedback';
 
 interface Preferences {
   theme: 'dark' | 'light' | 'green';
@@ -39,19 +40,26 @@ async function refreshArchives(): Promise<void> {
 async function createBackup(): Promise<void> {
   try {
     const id = 'archive-' + Date.now().toString(36);
-    await backupService.createArchive(id, '九子棋 AI 2.1 备份');
+    await backupService.createArchive(id, '九子棋 AI 2.2 备份');
     await refreshArchives();
     backupMessage.value = '内部备份已创建。';
+    showToast('内部备份已创建。');
   } catch (error) {
     backupMessage.value = error instanceof Error ? error.message : '创建备份失败。';
   }
 }
 async function restoreArchive(id: string): Promise<void> {
-  if (!globalThis.confirm('恢复备份会覆盖当前 2.1 数据，是否继续？')) return;
+  const confirmed = await confirmDialog(
+    '恢复备份',
+    '恢复备份会覆盖当前 2.2 数据，是否继续？',
+    '恢复备份',
+  );
+  if (!confirmed) return;
   try {
     await backupService.restoreArchive(id);
     await refreshArchives();
     backupMessage.value = '备份已恢复。';
+    showToast('备份已恢复。');
   } catch (error) {
     backupMessage.value = error instanceof Error ? error.message : '恢复备份失败。';
   }
@@ -72,7 +80,7 @@ async function exportBackup(): Promise<void> {
     const url = globalThis.URL.createObjectURL(blob);
     const anchor = globalThis.document.createElement('a');
     anchor.href = url;
-    anchor.download = 'jiuziqi-2.1-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    anchor.download = 'jiuziqi-2.2-backup-' + new Date().toISOString().slice(0, 10) + '.json';
     anchor.click();
     globalThis.setTimeout(() => globalThis.URL.revokeObjectURL(url), 1000);
     backupMessage.value = '备份文件已导出。';
@@ -92,7 +100,12 @@ async function importBackup(event: Event): Promise<void> {
     input.value = '';
     return;
   }
-  if (!globalThis.confirm('导入会覆盖当前 2.1 数据，是否继续？')) {
+  const confirmed = await confirmDialog(
+    '导入备份',
+    '导入会覆盖当前 2.2 数据，是否继续？',
+    '导入备份',
+  );
+  if (!confirmed) {
     input.value = '';
     return;
   }
@@ -101,6 +114,7 @@ async function importBackup(event: Event): Promise<void> {
     await backupService.importText(await file.text());
     await refreshArchives();
     backupMessage.value = '备份文件已导入并恢复。';
+    showToast('备份文件已导入并恢复。');
   } catch (error) {
     backupMessage.value = error instanceof Error ? error.message : '备份文件无效或恢复失败。';
   } finally {
@@ -125,6 +139,28 @@ watch(() => preferences.music, (enabled) => AudioService.setMusic(enabled, prefe
 watch(() => preferences.musicVolume, (volume) => {
   if (preferences.music) AudioService.setMusic(true, volume);
 });
+
+async function chooseTheme(): Promise<void> {
+  const selected = await chooseFromDialog(
+    '界面主题',
+    '选择一种界面配色。',
+    [
+      { label: '浅色', value: 'light' },
+      { label: '深色', value: 'dark' },
+      { label: '青绿', value: 'green' },
+    ],
+  );
+  if (selected === 'light' || selected === 'dark' || selected === 'green') {
+    preferences.theme = selected;
+    showToast('界面主题已切换。');
+  }
+}
+const themeLabel = computed(() => ({
+  light: '浅色',
+  dark: '深色',
+  green: '青绿',
+}[preferences.theme]));
+
 function previewSound(): void {
   AudioService.playEffect('place');
 }
@@ -136,11 +172,12 @@ function previewMusic(): void {
 <template>
   <section class="workspace-page feature-page">
     <div class="page-heading"><div><p class="eyebrow">WORKSPACE / SETTINGS</p><h1>设置</h1>
-      <p class="muted">偏好与棋局数据保存在独立的 2.1 数据空间中，不读取或覆盖 1.17 设置。</p></div></div>
+      <p class="muted">偏好与棋局数据保存在独立的 2.2 数据空间中，不读取或覆盖 1.17 设置。</p></div></div>
     <div class="settings-card preferences-grid">
-      <label>界面主题
-        <select v-model="preferences.theme"><option value="dark">深色</option><option value="light">浅色</option><option value="green">青绿</option></select>
-      </label>
+      <div class="theme-choice-setting">
+        <span>界面主题</span>
+        <button type="button" @click="chooseTheme">选择主题：{{ themeLabel }}</button>
+      </div>
       <label class="toggle-setting"><input v-model="preferences.sound" type="checkbox" /> 对局音效</label>
       <label>音效音量 <span>{{ preferences.soundVolume }}%</span>
         <input v-model.number="preferences.soundVolume" type="range" min="0" max="100" />

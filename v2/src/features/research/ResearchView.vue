@@ -13,6 +13,7 @@ import type {
   ResearchWorkspaceRecord,
 } from '../../storage/types';
 import { useUiPreferences } from '../../services/uiPreferences';
+import { confirmDialog, requestTextDialog, showToast } from '../../services/feedback';
 
 const route = useRoute();
 const router = useRouter();
@@ -234,7 +235,12 @@ async function loadBranch(id: string): Promise<void> {
 async function renameBranch(id: string): Promise<void> {
   const branch = branches.value.find((item) => item.id === id);
   if (!branch) return;
-  const nextName = globalThis.prompt('输入新的分支名称', branch.name);
+  const nextName = await requestTextDialog(
+    '重命名研究分支',
+    '请输入新的分支名称。',
+    { initialValue: branch.name, placeholder: '分支名称' },
+    '保存名称',
+  );
   if (nextName === null || !nextName.trim()) return;
   const updated = { ...branch, name: nextName.trim().slice(0, 60), updatedAt: Date.now() };
   try {
@@ -277,7 +283,12 @@ async function renameWorkspace(): Promise<void> {
 }
 
 async function deleteWorkspace(): Promise<void> {
-  if (!globalThis.confirm('删除当前研究存档及其全部分支？此操作不可撤销。')) return;
+  const confirmed = await confirmDialog(
+    '删除研究存档',
+    '删除当前研究存档及其全部分支？此操作不可撤销。',
+    '删除存档',
+  );
+  if (!confirmed) return;
   try {
     await repository.deleteWorkspace(researchId.value);
     researchId.value = 'research-' + Date.now().toString(36);
@@ -286,6 +297,7 @@ async function deleteWorkspace(): Promise<void> {
     await createWorkspace();
     await refreshWorkspaces();
     message.value = '研究存档已删除，并创建了新的空研究工作区。';
+    showToast('研究存档已删除。');
   } catch (error) {
     message.value = error instanceof Error ? error.message : '删除研究存档失败。';
   }
