@@ -69,7 +69,7 @@ test('editor can erase a piece from a tray while enforcing the waiting-piece dif
   const redTray = page.getByRole('button', { name: /红棋/ });
   await redTray.click();
   await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 0 / 棋盒 8 / 合计 8');
-  await expect(page.locator('.challenge-message')).toContainText('局面合法');
+  await expect(page.locator('.editor-counts')).toContainText('局面合法');
   await redTray.click();
   await expect(page.locator('.challenge-message')).toContainText('数量差距不能超过 1');
   await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 0 / 棋盒 8 / 合计 8');
