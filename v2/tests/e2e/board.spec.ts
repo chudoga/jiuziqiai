@@ -105,9 +105,9 @@ test('play-session AI settings do not overwrite homepage AI preferences', async 
   await expect(page.getByTestId('home-ai-mask')).toHaveText('1');
   await page.goto('/#/play');
 
-  await page.getByLabel('执子选择').selectOption('black');
-  await page.getByLabel('难度').selectOption('beginner');
-  await page.getByLabel('对弈模式').selectOption('local-two-player');
+  await page.getByRole('group', { name: '执子选择' }).getByRole('button', { name: '黑' }).click();
+  await page.getByRole('group', { name: '难度等级' }).getByRole('button', { name: '菜鸟' }).click();
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
   await page.goto('/#/analysis');
 
   await expect(page.getByTestId('home-ai-mask')).toHaveText('1');
@@ -117,22 +117,22 @@ test('play-session AI settings do not overwrite homepage AI preferences', async 
 
 test('play defaults to random player color and maps red/black choices to the opposite AI side', async ({ page }) => {
   await page.goto('/#/play');
-  const color = page.getByLabel('执子选择');
-  await expect(color).toHaveValue('random');
+  const color = page.getByRole('group', { name: '执子选择' });
+  await expect(color.getByRole('button', { name: '随机' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText(/本局你执(红方|黑方)，引擎执(黑方|红方)。/)).toBeVisible();
 
-  await color.selectOption('red');
+  await color.getByRole('button', { name: '红' }).click();
   await expect(page.getByText('本局你执红方，引擎执黑方。')).toBeVisible();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
 
-  await color.selectOption('black');
+  await color.getByRole('button', { name: '黑' }).click();
   await expect(page.getByText('本局你执黑方，引擎执红方。')).toBeVisible();
   await page.getByRole('button', { name: '下棋' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 20000 });
 
   await page.getByRole('button', { name: '设置', exact: true }).click();
   await page.getByLabel('对弈模式').selectOption('local-two-player');
-  await expect(page.getByLabel('执子选择')).toHaveCount(0);
+  await expect(page.getByRole('group', { name: '执子选择' })).toHaveCount(0);
   await expect(page.getByText('本地双人模式：红方先手，双方轮流操作。')).toBeVisible();
 });
 
@@ -229,7 +229,7 @@ test('play result overlay reports a resignation and offers a clean rematch', asy
 
 test('play recovery restores the difficulty and random color resolution', async ({ page }) => {
   await page.goto('/#/play');
-  await page.getByLabel('难度').selectOption('advanced');
+  await page.getByRole('group', { name: '难度等级' }).getByRole('button', { name: '专家' }).click();
   await page.getByLabel('执子选择').selectOption('black');
   await page.getByRole('button', { name: '下棋' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible({ timeout: 20000 });
