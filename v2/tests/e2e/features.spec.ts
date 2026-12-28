@@ -20,8 +20,10 @@ test('puzzle practice saves and restores the active challenge', async ({ page })
   await page.locator('.puzzle-list button[data-puzzle-id]').first().click();
   await expect(page.getByRole('heading', { name: /挑战中/ })).toBeVisible();
   await expect(page.getByRole('button', { name: '继续练习' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '继续练习' })).toBeEnabled();
   await page.reload();
   await expect(page.getByRole('button', { name: '继续练习' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '继续练习' })).toBeEnabled();
   await page.getByRole('button', { name: '继续练习' }).click();
   await expect(page.getByRole('heading', { name: /挑战中/ })).toBeVisible();
   await expect(page.locator('.puzzle-board-panel canvas[role="grid"]')).toBeVisible();
