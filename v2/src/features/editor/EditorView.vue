@@ -287,7 +287,7 @@ async function copyText(value: string, label: string): Promise<void> {
             :legal-removals="legalRemovals"
             :threat-points="preferences.threatWarning ? threatPoints : []"
             :show-coordinates="preferences.coordinates"
-          :piece-patterns="preferences.piecePatterns"
+            :piece-patterns="preferences.piecePatterns"
             @point-click="editPoint"
           />
           <p class="challenge-message" role="status">{{ message }}</p>
