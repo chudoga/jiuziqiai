@@ -14,7 +14,7 @@ test('play settings do not change home engine preference', async ({ page }) => {
   await expect(red).toHaveAttribute('aria-pressed', 'true');
 
   await page.getByRole('link', { name: '对弈' }).click();
-  await page.getByLabel('执子选择').selectOption('black');
+  await page.getByRole('group', { name: '执子选择' }).getByRole('button', { name: '黑' }).click();
 
   await page.getByRole('link', { name: '分析' }).click();
   await expect(page.getByRole('button', { name: '引擎执红' })).toHaveAttribute('aria-pressed', 'true');
