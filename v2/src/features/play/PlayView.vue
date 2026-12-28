@@ -34,6 +34,8 @@ const showMoveList = ref(true);
 const hintMessage = ref('');
 const hintMove = ref<EngineMove | null>(null);
 const hintTask = ref<TaskHandle<EngineMove | null> | null>(null);
+const showOpening = ref(false);
+let openingTimer: ReturnType<typeof setTimeout> | null = null;
 let recoveryQueue = Promise.resolve();
 const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
 const shouldPlayAiMove = computed(
@@ -88,9 +90,16 @@ async function startNewGame(): Promise<void> {
   }
   await clearRecovery();
   hasRecovery.value = false;
+  hintTask.value?.cancel();
+  hintTask.value = null;
+  hintMove.value = null;
+  hintMessage.value = '';
   play.resolveRandomHumanColor();
   game.newGame();
   gameStarted.value = true;
+  showOpening.value = true;
+  if (openingTimer !== null) clearTimeout(openingTimer);
+  openingTimer = setTimeout(() => { showOpening.value = false; openingTimer = null; }, 850);
   actionMessage.value = '新局已开始。';
 }
 
@@ -128,12 +137,15 @@ function undoMove(): void {
 
 function resignGame(): void {
   if (game.isOver || !globalThis.confirm('确定认输并结束当前对局吗？')) return;
+  hintTask.value?.cancel();
+  hintTask.value = null;
   if (game.resign()) actionMessage.value = '本局已认输。';
 }
 
 async function requestHint(): Promise<void> {
   if (game.isOver || playIsThinking.value || hintTask.value) return;
   hintMessage.value = '大师级引擎正在计算提示…';
+  const expectedRevision = revision.value;
   // Hints intentionally use fixed master parameters, independent of the
   // selected opponent difficulty.
   const task = runtime.submit<EngineMove | null>({
@@ -146,6 +158,7 @@ async function requestHint(): Promise<void> {
     const move = await task.promise;
     if (hintTask.value?.id !== task.id) return;
     hintTask.value = null;
+    if (revision.value !== expectedRevision) return;
     if (!move) {
       hintMessage.value = '当前局面没有可用提示。';
       return;
@@ -166,6 +179,8 @@ function agreeDraw(): void {
   optionsOpen.value = false;
   if (game.isOver || game.steps === 0) return;
   if (globalThis.confirm('确认结束当前对局并接受和棋吗？') && game.agreeDraw()) {
+    hintTask.value?.cancel();
+    hintTask.value = null;
     actionMessage.value = '双方以和棋结束。';
   }
 }
@@ -177,6 +192,8 @@ function returnToAnalysis(): void {
 
 function returnToSettings(): void {
   optionsOpen.value = false;
+  hintTask.value?.cancel();
+  hintTask.value = null;
   gameStarted.value = false;
 }
 
@@ -235,6 +252,8 @@ onMounted(() => {
 });
 
 watch(revision, () => {
+  hintTask.value?.cancel();
+  hintTask.value = null;
   hintMove.value = null;
   hintMessage.value = '';
 });
@@ -243,6 +262,7 @@ onBeforeUnmount(() => {
   stopRecoveryWatch();
   hintTask.value?.cancel();
   hintTask.value = null;
+  if (openingTimer !== null) clearTimeout(openingTimer);
 });
 </script>
 
