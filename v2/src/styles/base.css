@@ -1106,7 +1106,9 @@ h3 { font-size: .95rem; }
   align-items: start;
 }
 .play-layout .board-region { grid-area: board; }
+
 .play-layout .play-move-panel {
+  display: flex;
   grid-area: moves;
   max-height: min(76vh, 760px);
   min-height: 260px;
@@ -1164,6 +1166,7 @@ h3 { font-size: .95rem; }
     grid-template-areas: "board" "moves";
   }
   .play-layout .play-move-panel {
+    display: flex;
     max-height: min(42vh, 420px);
     min-height: 180px;
   }
