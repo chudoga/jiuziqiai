@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRouter } from 'vue-router';
 import BoardCanvas from '../../board/BoardCanvas.vue';
@@ -25,6 +25,7 @@ const runtime = useEngineRuntimeStore();
 const { aiMask } = storeToRefs(homeEngine);
 const {
   enabled,
+  liveAnalysisEnabled,
   showArrows,
   multiPV,
   depth,
@@ -88,7 +89,7 @@ function cancelAnalysis(): void {
 
 function runAnalysis(): void {
   cancelAnalysis();
-  if (!enabled.value || game.isOver) {
+  if (!liveAnalysisEnabled.value || game.isOver) {
     analysis.clear();
     activeLineIndex.value = 0;
     return;
@@ -118,7 +119,7 @@ function runAnalysis(): void {
     .then((result) => {
       if (analysisTask?.id !== task.id) return;
       analysisTask = null;
-      if (revision.value === expectedRevision && enabled.value) analysis.setLines(result);
+      if (revision.value === expectedRevision && liveAnalysisEnabled.value) analysis.setLines(result);
     })
     .catch((error: unknown) => {
       if (analysisTask?.id !== task.id) return;
@@ -131,10 +132,14 @@ function runAnalysis(): void {
 }
 
 const stopAnalysisWatch = watch(
-  [enabled, revision, multiPV, depth, timeBudgetMs],
+  [liveAnalysisEnabled, revision, multiPV, depth, timeBudgetMs],
   runAnalysis,
-  { immediate: true },
 );
+onMounted(() => {
+  // Start only after the board and workspace have mounted; EngineClient queues
+  // the request until its Worker reports ready.
+  runAnalysis();
+});
 watch(() => lines.value.length, (length) => {
   if (activeLineIndex.value >= length) activeLineIndex.value = 0;
 });
@@ -344,9 +349,9 @@ function formatScore(score: number): string {
         </section>
         <section class="analysis-controls">
           <h3>候选着法</h3>
-          <p v-if="!enabled" class="muted">分析模式当前关闭。</p>
-          <p v-else-if="isAnalyzing && lines.length === 0" class="muted">引擎分析中…</p>
-          <p v-else-if="lines.length === 0" class="muted">暂无候选着法</p>
+          <p v-if="!liveAnalysisEnabled" class="muted">实时分析已暂停。</p>
+          <p v-else-if="isAnalyzing && lines.length === 0" class="muted">引擎正在准备候选着法…</p>
+          <p v-else-if="lines.length === 0" class="muted">等待实时分析结果…</p>
           <button
             v-for="(line, index) in lines"
             :key="index"
