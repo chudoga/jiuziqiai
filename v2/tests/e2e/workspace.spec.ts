@@ -281,7 +281,7 @@ test('A-10 shows the first-load status until the application bundle mounts', asy
 });
 
 test('A-02 reports an application bundle load failure instead of leaving a blank page', async ({ page }) => {
-  await page.route('**/src/main.ts*', (route) => route.abort());
+  await page.route('**/assets/*.js', (route) => route.abort());
   await page.goto('/', { waitUntil: 'commit' });
   await expect(page.locator('#app [role="alert"]')).toContainText('程序文件加载失败');
   await expect(page.locator('#app').getByRole('link', { name: /重新加载/ })).toBeVisible();

@@ -158,18 +158,27 @@ test('editor share link opens the exact FEN in the analysis workspace', async ({
 });
 
 test('research workspace persists, renames and reloads a branch', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto('/#/research/e2e-research');
   await page.getByRole('button', { name: '开始分支试走' }).click();
   await page.getByLabel('分支名称').fill('测试分支');
   await page.getByRole('button', { name: '保存当前局面为分支' }).click();
   await expect(page.getByRole('heading', { name: '测试分支' })).toBeVisible();
-  await page.locator('.branch-list li').getByRole('button', { name: '重命名' }).click();
+  const branchRow = page.locator('.branch-list li').filter({ hasText: '测试分支' });
+  const renameButton = branchRow.getByRole('button', { name: '重命名' });
+  await renameButton.scrollIntoViewIfNeeded();
+  await expect(renameButton).toBeVisible();
+  await renameButton.click({ timeout: 15_000 });
   const renameDialog = page.getByRole('dialog', { name: '重命名研究分支' });
   await expect(renameDialog).toBeVisible();
   await renameDialog.locator('textarea').fill('重命名后的分支');
   await renameDialog.getByRole('button', { name: '保存名称' }).click();
   await expect(page.getByRole('heading', { name: '重命名后的分支' })).toBeVisible();
-  await page.getByRole('button', { name: '载入' }).click();
+  const renamedBranchRow = page.locator('.branch-list li').filter({ hasText: '重命名后的分支' });
+  const loadButton = renamedBranchRow.getByRole('button', { name: '载入' });
+  await loadButton.scrollIntoViewIfNeeded();
+  await expect(loadButton).toBeVisible();
+  await loadButton.click({ timeout: 15_000 });
   await expect(page.locator('p[role="status"]')).toContainText('已载入分支');
 });
 

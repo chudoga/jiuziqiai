@@ -393,6 +393,14 @@ function jumpToMove(index: number): void {
 
 function handleAnalysisShortcut(event: globalThis.KeyboardEvent): void {
   if (shouldIgnoreWorkspaceShortcut(event)) return;
+  const target = event.target;
+  if (
+    (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+    target instanceof globalThis.HTMLElement &&
+    target.closest('[role="separator"]')
+  ) {
+    return;
+  }
   const key = event.key.toLowerCase();
 
   if (event.code === 'Space') {
@@ -421,8 +429,14 @@ function handleAnalysisShortcut(event: globalThis.KeyboardEvent): void {
       moveTask.value.cancel();
       moveTask.value = null;
     }
-    if (game.undo()) {
+    const undone = game.undo();
+    if (undone) {
       historyCursor.value = null;
+      moveNowMessage.value = '已悔棋一步。';
+    } else if (game.steps > 0) {
+      // A reconstructed/loaded Game has no transient undo stack. Rebuild
+      // the previous position from the persisted move records instead.
+      jumpToMove(game.steps - 2);
       moveNowMessage.value = '已悔棋一步。';
     }
     return;
