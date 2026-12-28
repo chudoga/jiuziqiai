@@ -53,3 +53,38 @@ test('a missing application bundle shows the load failure message', async ({ pag
   await expect(page.getByRole('alert')).toContainText('九子棋暂时无法启动');
 });
 });
+
+
+test('mobile analysis tabs match the 1.17 panels and persist the selected panel', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/analysis');
+
+  const tabs = page.locator('.mobile-panel-tabs [role="tab"]');
+  await expect(tabs).toHaveText(['棋谱', '局势图', '引擎']);
+  await expect(page.locator('.board-region')).toBeVisible();
+  await expect(page.locator('.move-list')).toBeVisible();
+  await expect(page.locator('.evaluation-curve')).toBeHidden();
+
+  await tabs.filter({ hasText: '局势图' }).click();
+  await expect(page.locator('.evaluation-curve')).toBeVisible();
+  await expect(page.locator('.move-list')).toBeHidden();
+  await page.reload();
+  await expect(tabs.filter({ hasText: '局势图' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.board-region')).toBeVisible();
+
+  await tabs.filter({ hasText: '引擎' }).click();
+  await expect(page.locator('.engine-panel')).toBeVisible();
+  await page.reload();
+  await expect(tabs.filter({ hasText: '引擎' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('tablet analysis keeps the board visible while switching the three side panels', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/#/analysis');
+  const tabs = page.locator('.mobile-panel-tabs [role="tab"]');
+  await expect(tabs).toHaveText(['棋谱', '局势图', '引擎']);
+  await expect(page.locator('.board-region')).toBeVisible();
+  await tabs.filter({ hasText: '局势图' }).click();
+  await expect(page.locator('.board-region')).toBeVisible();
+  await expect(page.locator('.evaluation-curve')).toBeVisible();
+});

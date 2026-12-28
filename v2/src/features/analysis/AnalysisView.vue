@@ -17,7 +17,7 @@ import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
 import type { AnalysisLine, EngineMove } from '../../engine/search';
 import type { TaskHandle } from '../../engine/client';
 import { useUiPreferences } from '../../services/uiPreferences';
-import { DEFAULT_LAYOUT, useLayoutPreferences } from '../../services/layoutPreferences';
+import { DEFAULT_LAYOUT, useAnalysisMobileTab, useLayoutPreferences } from '../../services/layoutPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
 
 const router = useRouter();
@@ -46,7 +46,7 @@ const { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedRe
 const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
 const { status: engineStatus } = storeToRefs(runtime);
 const { revision } = storeToRefs(game);
-const activePanel = ref<'board' | 'moves' | 'engine'>('board');
+const { activeTab: activePanel } = useAnalysisMobileTab();
 const activeLineIndex = ref(0);
 const { layout } = useLayoutPreferences();
 const layoutOpen = ref(false);
@@ -68,6 +68,18 @@ function closeLayoutOnOutsideClick(event: PointerEvent): void {
   if (layoutOpen.value && !layoutAnchor.value?.contains(event.target as globalThis.Node)) layoutOpen.value = false;
 }
 const showSidePanel = computed(() => layout.value.showNotation || layout.value.showChart);
+const availableMobilePanels = computed(() => {
+  const panels: ('notation' | 'chart' | 'engine')[] = [];
+  if (layout.value.showNotation) panels.push('notation');
+  if (layout.value.showChart) panels.push('chart');
+  if (layout.value.showEngine) panels.push('engine');
+  return panels;
+});
+watch(availableMobilePanels, (available) => {
+  if (available.length > 0 && !available.includes(activePanel.value)) {
+    activePanel.value = available[0];
+  }
+}, { immediate: true });
 const moveNowMessage = ref('');
 const historyArchive = ref<string | null>(null);
 const historyCursor = ref<number | null>(null);
@@ -212,10 +224,6 @@ watch(() => layout.value.showEngine, (visible) => {
   analysis.setLiveAnalysisEnabled(visible);
   if (!visible && activePanel.value === 'engine') activePanel.value = 'board';
 }, { immediate: true });
-watch(showSidePanel, (visible) => {
-  if (!visible && activePanel.value === 'moves') activePanel.value = 'board';
-});
-
 const stopAnalysisWatch = watch(
   [liveAnalysisEnabled, revision, multiPV, depth, timeBudgetMs],
   runAnalysis,
@@ -470,10 +478,10 @@ function formatScore(score: number): string {
       <span role="status">{{ saveMessage }} {{ moveNowMessage }}</span>
     </div>
 
-    <nav class="mobile-panel-tabs" aria-label="分析工作区面板">
-      <button type="button" :aria-pressed="activePanel === 'board'" @click="activePanel = 'board'">棋盘</button>
-      <button v-if="showSidePanel" type="button" :aria-pressed="activePanel === 'moves'" @click="activePanel = 'moves'">棋谱</button>
-      <button v-if="layout.showEngine" type="button" :aria-pressed="activePanel === 'engine'" @click="activePanel = 'engine'">引擎</button>
+    <nav v-if="availableMobilePanels.length > 0" class="mobile-panel-tabs" aria-label="分析工作区面板" role="tablist">
+      <button v-if="layout.showNotation" type="button" role="tab" :aria-pressed="activePanel === 'notation'" @click="activePanel = 'notation'">棋谱</button>
+      <button v-if="layout.showChart" type="button" role="tab" :aria-pressed="activePanel === 'chart'" @click="activePanel = 'chart'">局势图</button>
+      <button v-if="layout.showEngine" type="button" role="tab" :aria-pressed="activePanel === 'engine'" @click="activePanel = 'engine'">引擎</button>
     </nav>
 
     <div class="analysis-layout" :data-panel="activePanel" :data-align="layout.boardAlign" :data-side="showSidePanel" :data-engine="layout.showEngine">

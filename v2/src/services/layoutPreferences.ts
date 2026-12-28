@@ -43,3 +43,27 @@ export function useLayoutPreferences() {
   }, { deep: true });
   return { layout };
 }
+
+
+export type AnalysisMobileTab = 'notation' | 'chart' | 'engine';
+
+export function readAnalysisMobileTab(): AnalysisMobileTab {
+  try {
+    const value = new LocalPreferencesRepository().get<unknown>('analysisMobileTab', 'notation');
+    return value === 'chart' || value === 'engine' ? value : 'notation';
+  } catch {
+    return 'notation';
+  }
+}
+
+export function useAnalysisMobileTab() {
+  const activeTab = ref<AnalysisMobileTab>(readAnalysisMobileTab());
+  watch(activeTab, (value) => {
+    try {
+      new LocalPreferencesRepository().set('analysisMobileTab', value);
+    } catch {
+      // The selected tab still applies for this visit when storage is unavailable.
+    }
+  });
+  return { activeTab };
+}

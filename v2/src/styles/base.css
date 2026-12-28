@@ -218,11 +218,14 @@ h3 { font-size: .95rem; }
   .analysis-layout, .play-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: "board" "moves" "engine"; gap: .55rem; }
   .mobile-panel-tabs { display: flex; align-items: center; gap: 5px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
   .mobile-panel-tabs button { flex: 1; min-height: 34px; padding: .3rem .5rem; border-color: transparent; background: transparent; font-size: .78rem; }
-  .analysis-layout .board-region, .analysis-layout .move-panel, .analysis-layout .engine-panel { display: none; }
-  .analysis-layout[data-panel='board'] .board-region,
-  .analysis-layout[data-panel='moves'] .move-panel,
+  .analysis-layout .board-region { display: flex; max-width: min(100%, 66vh); flex-direction: column; justify-self: center; }
+  .analysis-layout .move-panel, .analysis-layout .engine-panel { display: none; }
+  .analysis-layout[data-panel='notation'] .move-panel,
+  .analysis-layout[data-panel='chart'] .move-panel,
   .analysis-layout[data-panel='engine'] .engine-panel { display: flex; }
-  .analysis-layout .board-region { max-width: min(100%, 66vh); flex-direction: column; justify-self: center; }
+  .analysis-layout[data-panel='notation'] .evaluation-curve { display: none; }
+  .analysis-layout[data-panel='chart'] .move-panel-head,
+  .analysis-layout[data-panel='chart'] .move-list { display: none; }
   .analysis-layout .move-panel { min-height: 42vh; max-height: 56vh; }
   .analysis-layout .engine-panel { width: 100%; max-height: 54vh; overflow: auto; }
   .analysis-layout .board-canvas-wrap { width: 100%; }
@@ -262,11 +265,14 @@ h3 { font-size: .95rem; }
 @media (min-width: 761px) and (max-width: 1160px) {
   .analysis-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: "board"; }
   .mobile-panel-tabs { display: flex; }
-  .analysis-layout .board-region, .analysis-layout .move-panel, .analysis-layout .engine-panel { display: none; }
-  .analysis-layout[data-panel='board'] .board-region,
-  .analysis-layout[data-panel='moves'] .move-panel,
+  .analysis-layout .board-region { display: flex; max-width: min(72vh,760px); flex-direction: column; justify-self: center; }
+  .analysis-layout .move-panel, .analysis-layout .engine-panel { display: none; }
+  .analysis-layout[data-panel='notation'] .move-panel,
+  .analysis-layout[data-panel='chart'] .move-panel,
   .analysis-layout[data-panel='engine'] .engine-panel { display: flex; }
-  .analysis-layout .board-region { max-width: min(72vh,760px); flex-direction: column; justify-self: center; }
+  .analysis-layout[data-panel='notation'] .evaluation-curve { display: none; }
+  .analysis-layout[data-panel='chart'] .move-panel-head,
+  .analysis-layout[data-panel='chart'] .move-list { display: none; }
   .analysis-layout .move-panel { min-height: 320px; max-height: 62vh; }
   .analysis-layout .engine-panel { width: 100%; max-height: 62vh; overflow: auto; }
 }
