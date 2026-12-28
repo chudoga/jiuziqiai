@@ -34,7 +34,7 @@ test('bundled module worker boots and returns a legal opening action', async ({ 
   expect((result as { to: number }).to).toBeLessThan(24);
 });
 
-test('2.2 restores the persistent left rail and groups secondary workspaces under More', async ({ page }) => {
+test('2.2 restores the persistent left rail and preserves the 1.17 More-menu entry', async ({ page }) => {
   await page.goto('/#/analysis');
   await expect(page.locator('.side-rail')).toBeVisible();
   await expect(page.locator('.top-navigation')).toHaveCount(0);
@@ -46,7 +46,7 @@ test('2.2 restores the persistent left rail and groups secondary workspaces unde
   await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
   await expect(page.locator('.side-rail')).toBeVisible();
 
-  await page.getByRole('button', { name: '更多' }).click();
+  await page.getByRole('button', { name: '待完善' }).click();
   await expect(page.getByRole('menu', { name: '更多功能' })).toBeVisible();
   await page.getByRole('menuitem', { name: /摆局/ }).click();
   await expect(page).toHaveURL(/editor$/);
