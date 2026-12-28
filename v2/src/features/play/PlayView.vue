@@ -297,7 +297,7 @@ watch(() => route.query.intent, async (intent) => {
     await agreeDraw();
   }
   await router.replace({ query: { ...route.query, intent: undefined } });
-});
+}, { immediate: true });
 
 function returnToAnalysis(): void {
   optionsOpen.value = false;
