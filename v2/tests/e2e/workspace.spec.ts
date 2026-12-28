@@ -73,6 +73,10 @@ test('2.2 left navigation routes and active states match the 1.17 shell', async 
   await expect(puzzleLink).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
 
+  await page.evaluate(() => {
+    globalThis.dispatchEvent(new Event('jiuziqi-pwa-update'));
+  });
+  await expect(page.locator('.pwa-update-banner')).toBeVisible();
   await moreToggle.click();
   await expect(moreToggle).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('menu', { name: '更多功能' })).toBeVisible();

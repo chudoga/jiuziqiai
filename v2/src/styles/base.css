@@ -242,7 +242,8 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
 }
 .app-error h2, .app-error p { margin: 0; }
 .pwa-update-banner {
-  position: fixed; z-index: 1000; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom));
+  /* Keep navigation rails and their pop-up menus above the non-modal update notice. */
+  position: fixed; z-index: 15; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: .8rem; max-width: min(92vw, 440px); padding: .8rem 1rem;
   border: 1px solid var(--accent); border-radius: 14px; color: inherit; background: var(--surface); box-shadow: 0 12px 36px #0003;
 }
