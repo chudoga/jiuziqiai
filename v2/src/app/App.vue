@@ -181,7 +181,7 @@ function runMoreAction(action: string): void {
     void router.push(action.slice(6));
     return;
   }
-  globalThis.dispatchEvent(new globalThis.CustomEvent('jiuziqi:more-action', { detail: action }));
+  globalThis.document.dispatchEvent(new globalThis.CustomEvent('jiuziqi:more-action', { detail: action }));
 }
 
 const route = useRoute();
