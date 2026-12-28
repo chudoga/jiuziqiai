@@ -1,4 +1,4 @@
-name: Jiuziqi 2.0 foundation
+name: Jiuziqi 2.2 verification
 
 on:
   pull_request:
@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - 'feat/2.0-phase1-foundation'
+      - 'feat/2.2-completion'
     paths:
       - 'v2/**'
       - '.github/workflows/v2-foundation.yml'
