@@ -5,8 +5,8 @@ import PwaUpdatePrompt from '../pwa/PwaUpdatePrompt.vue';
 
 const appError = ref('');
 const moreOpen = ref(false);
-const moreGroup = ref<HTMLDivElement | null>(null);
-const moreToggle = ref<HTMLButtonElement | null>(null);
+const moreGroup = ref<ReturnType<typeof globalThis.document.createElement> | null>(null);
+const moreToggle = ref<ReturnType<typeof globalThis.document.createElement> | null>(null);
 onErrorCaptured((error) => {
   appError.value = error instanceof Error ? error.message : '页面发生未知错误。';
   return false;
@@ -20,8 +20,8 @@ function closeMoreMenu(restoreFocus = false): void {
   if (restoreFocus) moreToggle.value?.focus();
 }
 function handleGlobalPointerDown(event: PointerEvent): void {
-  if (!moreOpen.value || !(event.target instanceof Node)) return;
-  if (!moreGroup.value?.contains(event.target)) closeMoreMenu();
+  if (!moreOpen.value) return;
+  if (moreGroup.value && !event.composedPath().includes(moreGroup.value)) closeMoreMenu();
 }
 function handleGlobalKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape' || !moreOpen.value) return;
