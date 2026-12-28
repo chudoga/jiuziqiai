@@ -24,6 +24,24 @@ test('analysis board supports placement, turn switching and new-game reset', asy
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
 });
 
+test('analysis move history jumps to a past position and restores the latest position', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+
+  await page.getByRole('button', { name: '跳转到第1手' }).click();
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await expect(page.getByRole('button', { name: '回到最新' })).toBeVisible();
+
+  await page.getByRole('button', { name: '回到最新' }).click();
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  await expect(page.getByRole('button', { name: '回到最新' })).toHaveCount(0);
+});
+
 test('live engine analysis starts while visual analysis mode remains off', async ({ page }) => {
   await page.goto('/#/analysis');
   await expect(page.getByText('分析模式：关闭')).toBeVisible();
