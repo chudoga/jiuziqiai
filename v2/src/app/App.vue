@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onErrorCaptured, ref } from 'vue';
+import { computed, onErrorCaptured, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
 import PwaUpdatePrompt from '../pwa/PwaUpdatePrompt.vue';
 
 const appError = ref('');
+const moreOpen = ref(false);
 onErrorCaptured((error) => {
   appError.value = error instanceof Error ? error.message : '页面发生未知错误。';
   return false;
@@ -12,51 +13,92 @@ function reloadPage(): void {
   globalThis.location.reload();
 }
 
-const navigation = [
+const primaryNavigation = [
   { label: '分析', to: '/analysis', icon: '◉' },
   { label: '对弈', to: '/play', icon: '♟' },
   { label: '题库', to: '/puzzles', icon: '▤' },
+] as const;
+const moreNavigation = [
   { label: '摆局', to: '/editor', icon: '⌘' },
   { label: '棋谱', to: '/replay/demo', icon: '☷' },
   { label: '研究', to: '/research/demo', icon: '⌕' },
-  { label: '设置', to: '/settings', icon: '⚙' },
 ] as const;
 
 const route = useRoute();
+const isMoreActive = computed(() =>
+  route.path.startsWith('/editor') ||
+  route.path.startsWith('/replay') ||
+  route.path.startsWith('/research'),
+);
 const activeTitle = computed(() => {
   if (route.path.startsWith('/replay')) return '棋谱';
   if (route.path.startsWith('/research')) return '研究';
-  return navigation.find((item) => item.to === route.path)?.label ?? '分析';
+  if (route.path.startsWith('/editor')) return '摆局';
+  return primaryNavigation.find((item) => item.to === route.path)?.label ?? '分析';
+});
+watch(() => route.fullPath, () => {
+  moreOpen.value = false;
 });
 </script>
 
 <template>
   <div class="app-shell">
-    <section class="app-main">
-      <header class="topbar">
-        <RouterLink class="topbar-brand" to="/analysis" aria-label="九子棋 AI 2.1 首页">
-          <span class="topbar-mark" aria-hidden="true">九</span>
-          <span class="topbar-brand-copy">
-            <span class="topbar-kicker">九子棋 AI · 2.1</span>
-            <strong>{{ activeTitle }}</strong>
-          </span>
+    <aside class="side-rail" aria-label="主导航">
+      <RouterLink class="rail-brand" to="/analysis" aria-label="九子棋 AI 首页">九</RouterLink>
+      <nav class="rail-nav">
+        <RouterLink
+          v-for="item in primaryNavigation"
+          :key="item.to"
+          :to="item.to"
+          class="nav-link"
+          :aria-label="item.label"
+        >
+          <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span>
+          <span class="nav-label">{{ item.label }}</span>
         </RouterLink>
 
-        <nav class="top-navigation" aria-label="主导航">
-          <RouterLink
-            v-for="item in navigation"
-            :key="item.to"
-            :to="item.to"
-            class="top-nav-link"
-            :aria-label="item.label"
+        <div class="rail-more-group">
+          <button
+            type="button"
+            class="nav-link more-toggle"
+            :class="{ 'more-active': isMoreActive }"
+            :aria-expanded="moreOpen"
+            aria-haspopup="menu"
+            @click="moreOpen = !moreOpen"
           >
-            <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span>
-            <span class="nav-label">{{ item.label }}</span>
-          </RouterLink>
-        </nav>
+            <span class="nav-icon" aria-hidden="true">⋯</span>
+            <span class="nav-label">更多</span>
+          </button>
+          <div v-if="moreOpen" class="rail-more-menu" role="menu" aria-label="更多功能">
+            <RouterLink
+              v-for="item in moreNavigation"
+              :key="item.to"
+              :to="item.to"
+              role="menuitem"
+              class="rail-more-link"
+            >
+              <span aria-hidden="true">{{ item.icon }}</span>
+              <span>{{ item.label }}</span>
+            </RouterLink>
+          </div>
+        </div>
 
+        <RouterLink class="nav-link settings-link" to="/settings" aria-label="设置">
+          <span class="nav-icon" aria-hidden="true">⚙</span>
+          <span class="nav-label">设置</span>
+        </RouterLink>
+      </nav>
+      <span class="rail-version">2.x</span>
+    </aside>
+
+    <section class="app-main">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <span class="topbar-kicker">九子棋 AI</span>
+          <strong>{{ activeTitle }}</strong>
+        </div>
         <div class="topbar-meta">
-          <span class="build-label">备用版本</span>
+          <span class="build-label">棋局工作区</span>
         </div>
       </header>
 
