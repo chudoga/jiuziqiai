@@ -37,6 +37,27 @@ export interface ResearchBranchRecord {
   updatedAt: number;
 }
 
+export interface ResearchWorkspaceRecord {
+  id: string;
+  name: string;
+  mainlineSerialized: string;
+  activeSerialized: string;
+  anchorSerialized: string | null;
+  anchorIndex: number;
+  activeBranchId: string | null;
+  mode: 'browse' | 'edit';
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ResearchArchivePayload {
+  format: 'jiuziqi-v2-research';
+  schemaVersion: 1;
+  createdAt: number;
+  workspace: ResearchWorkspaceRecord;
+  branches: ResearchBranchRecord[];
+}
+
 export interface SettingRecord {
   key: string;
   value: unknown;
