@@ -70,6 +70,45 @@ test('2.2 restores the persistent left rail and preserves the 1.17 More-menu ent
   await expect(page.getByRole('heading', { name: '设置' })).toBeVisible();
 });
 
+test('analysis toolbar matches the nine 1.17 controls and groups secondary actions by panel', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto('/#/analysis');
+
+  const controls = page.locator('.analysis-toolbar > button, .analysis-toolbar > .layout-anchor > button:first-child');
+  await expect(controls).toHaveText([
+    '新局', '引擎执红', '引擎执黑', '分析模式', '翻转', '导入', '分享', '摆局', '布局⌄',
+  ]);
+
+  const engineActions = page.locator('.engine-panel .engine-actions');
+  await expect(engineActions).toContainText(['立即出着', '换着', '研究']);
+  await expect(page.locator('.move-panel .notation-save-controls')).toBeVisible();
+
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.locator('.move-panel .notation-history-actions')).toBeVisible();
+  await expect(page.locator('.move-panel .notation-history-actions')).toContainText(['首步', '上一步', '下一步']);
+});
+
+test('share control copies a reloadable analysis URL', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (value: string) => {
+          (window as Window & { __shareLink?: string }).__shareLink = value;
+        },
+      },
+    });
+  });
+  await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '分享' }).click();
+  await expect.poll(() => page.evaluate(
+    () => (window as Window & { __shareLink?: string }).__shareLink ?? '',
+  )).toContain('/#/analysis?fen=');
+});
+
 test('2.2 mobile navigation stays visible while analysis panels switch', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/analysis');

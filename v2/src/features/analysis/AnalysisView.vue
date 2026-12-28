@@ -397,11 +397,13 @@ function importFen(): void {
 
 async function shareFen(): Promise<void> {
   const fen = game.toFEN();
+  const sharePath = router.resolve({ path: '/analysis', query: { fen } }).href;
+  const shareUrl = new URL(sharePath, globalThis.location.href).href;
   try {
-    await globalThis.navigator.clipboard.writeText(fen);
-    moveNowMessage.value = '当前局面 FEN 已复制。';
+    await globalThis.navigator.clipboard.writeText(shareUrl);
+    moveNowMessage.value = '局面分享链接已复制。';
   } catch {
-    globalThis.prompt('复制当前局面 FEN', fen);
+    globalThis.prompt('复制当前局面分享链接', shareUrl);
   }
 }
 
@@ -444,18 +446,9 @@ function formatScore(score: number): string {
       <button type="button" :aria-pressed="Boolean(aiMask & 1)" @click="homeEngine.setColorEnabled('red', !(aiMask & 1))">引擎执红</button>
       <button type="button" :aria-pressed="Boolean(aiMask & 2)" @click="homeEngine.setColorEnabled('black', !(aiMask & 2))">引擎执黑</button>
       <button type="button" :aria-pressed="enabled" @click="analysis.setEnabled(!enabled)">分析模式</button>
-      <button type="button" :disabled="Boolean(historyArchive) || game.isOver || homeIsThinking || isMovePending" @click="moveNow">立即出着</button>
-      <button v-if="moveRecords.length > 0" type="button" :disabled="historyCursor === 0" @click="goToFirstMove">首步</button>
-      <button v-if="moveRecords.length > 0" type="button" :disabled="historyCursor === -1" @click="goToPreviousMove">上一步</button>
-      <button v-if="moveRecords.length > 0" type="button" :disabled="historyCursor === null" @click="goToNextMove">下一步</button>
-      <button v-if="historyArchive" type="button" @click="restoreLatestPosition">末步</button>
-      <button type="button" :disabled="lines.length < 2" @click="switchCandidate">换着</button>
       <button type="button" @click="workspace.flipBoard()">翻转</button>
       <button type="button" @click="importFen">导入</button>
-      <label>棋局名称 <input v-model="saveName" maxlength="60" /></label>
-      <button type="button" :disabled="saving || Boolean(historyArchive)" @click="saveCurrentGame(game.serialize())">保存</button>
-      <button v-if="savedGameId" type="button" @click="openSavedReplay">查看棋谱</button>
-      <button type="button" @click="shareFen">分享/FEN</button>
+      <button type="button" @click="shareFen">分享</button>
       <button type="button" @click="router.push('/editor')">摆局</button>
       <span ref="layoutAnchor" class="layout-anchor" @keydown.esc="layoutOpen = false">
         <button type="button" :aria-expanded="layoutOpen" @click="layoutOpen = !layoutOpen">布局⌄</button>
@@ -474,9 +467,8 @@ function formatScore(score: number): string {
           </label>
         </div>
       </span>
-      <button type="button" @click="openResearch">研究</button>
-      <span role="status">{{ saveMessage }} {{ moveNowMessage }}</span>
     </div>
+    <p v-if="saveMessage || moveNowMessage" class="analysis-feedback" role="status" aria-live="polite">{{ saveMessage }} {{ moveNowMessage }}</p>
 
     <nav v-if="availableMobilePanels.length > 0" class="mobile-panel-tabs" aria-label="分析工作区面板" role="tablist">
       <button v-if="layout.showNotation" type="button" role="tab" :aria-pressed="activePanel === 'notation'" @click="activePanel = 'notation'">棋谱</button>
@@ -499,6 +491,19 @@ function formatScore(score: number): string {
             <span v-else class="move-cell">—</span>
           </div>
           <p v-if="moveRows.length === 0" class="move-empty">新局已准备好，走棋后会在此记录。</p>
+        </div>
+        <div v-show="layout.showNotation" class="notation-actions">
+          <div v-if="moveRecords.length > 0" class="notation-history-actions" aria-label="棋谱导航">
+            <button type="button" :disabled="historyCursor === 0" @click="goToFirstMove">首步</button>
+            <button type="button" :disabled="historyCursor === -1" @click="goToPreviousMove">上一步</button>
+            <button type="button" :disabled="historyCursor === null" @click="goToNextMove">下一步</button>
+            <button v-if="historyArchive" type="button" @click="restoreLatestPosition">末步</button>
+          </div>
+          <section class="notation-save-controls" aria-label="棋谱管理">
+            <label>棋局名称 <input v-model="saveName" maxlength="60" /></label>
+            <button type="button" :disabled="saving || Boolean(historyArchive)" @click="saveCurrentGame(game.serialize())">保存</button>
+            <button v-if="savedGameId" type="button" @click="openSavedReplay">查看棋谱</button>
+          </section>
         </div>
         <section v-show="layout.showChart" class="evaluation-curve" aria-label="局势曲线">
           <div class="evaluation-curve-head">
@@ -577,6 +582,11 @@ function formatScore(score: number): string {
             <span class="analysis-pv">{{ formatPv(line) }}</span>
           </button>
         </section>
+        <div class="engine-actions" aria-label="引擎操作">
+          <button type="button" :disabled="Boolean(historyArchive) || game.isOver || homeIsThinking || isMovePending" @click="moveNow">立即出着</button>
+          <button type="button" :disabled="lines.length < 2" @click="switchCandidate">换着</button>
+          <button type="button" @click="openResearch">研究</button>
+        </div>
         <section class="analysis-controls">
           <h3>引擎设置</h3>
           <label>Multi-PV

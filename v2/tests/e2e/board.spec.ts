@@ -41,6 +41,7 @@ test('analysis move history jumps to a past position and restores the latest pos
   await page.locator('.evaluation-curve-point').first().click();
   await expect(page.locator('.board-region')).toBeVisible();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await showPanel('棋谱');
   await page.getByRole('button', { name: '末步' }).click();
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
   await showPanel('棋谱');
