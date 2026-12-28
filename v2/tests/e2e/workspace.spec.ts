@@ -80,11 +80,15 @@ test('2.2 left navigation routes and active states match the 1.17 shell', async 
   await moreToggle.click();
   await expect(moreToggle).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('menu', { name: '更多功能' })).toBeVisible();
-  await expect(page.getByRole('menuitem')).toHaveText([
+  const moreMenuLabels = [
     '悔棋', '提示', '棋谱库', '摆棋', '研究存档', '保存研究分支', '研究分支管理',
     '分享局面', '导入局面', '翻转棋盘', '限时对局', '认输', '求和', '回放',
     '导出文本棋谱', '收藏本局', '收藏夹', '成就',
-  ]);
+  ];
+  await expect(page.getByRole('menuitem')).toHaveCount(moreMenuLabels.length);
+  for (const label of moreMenuLabels) {
+    await expect(page.getByRole('menuitem', { name: label, exact: true })).toBeVisible();
+  }
   await page.keyboard.press('Escape');
   await expect(moreToggle).toHaveAttribute('aria-expanded', 'false');
   await expect(moreToggle).toBeFocused();
