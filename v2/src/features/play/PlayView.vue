@@ -329,7 +329,7 @@ onBeforeUnmount(() => {
             >{{ option.label }}</button>
           </div>
         </section>
-        <p class="play-color-summary">本局你执{{ humanColorLabel }}，引擎执{{ humanColor === 'red' ? '黑方' : '红方' }}。</p>
+        <p v-if="!hasRecovery" class="play-color-summary">本局你执{{ humanColorLabel }}，引擎执{{ humanColor === 'red' ? '黑方' : '红方' }}。</p>
       </template>
       <p v-else class="muted">本地双人模式：红方先手，双方轮流操作。</p>
       <p v-if="!recoveryChecked" class="muted" role="status">正在检查上一局自动存档…</p>
