@@ -35,7 +35,7 @@ const hintMessage = ref('');
 const hintMove = ref<EngineMove | null>(null);
 const hintTask = ref<TaskHandle<EngineMove | null> | null>(null);
 const showOpening = ref(false);
-let openingTimer: ReturnType<typeof setTimeout> | null = null;
+let openingTimer: ReturnType<typeof globalThis.setTimeout> | null = null;
 let recoveryQueue = Promise.resolve();
 const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
 const shouldPlayAiMove = computed(
@@ -98,8 +98,8 @@ async function startNewGame(): Promise<void> {
   game.newGame();
   gameStarted.value = true;
   showOpening.value = true;
-  if (openingTimer !== null) clearTimeout(openingTimer);
-  openingTimer = setTimeout(() => { showOpening.value = false; openingTimer = null; }, 850);
+  if (openingTimer !== null) globalThis.clearTimeout(openingTimer);
+  openingTimer = globalThis.setTimeout(() => { showOpening.value = false; openingTimer = null; }, 850);
   actionMessage.value = '新局已开始。';
 }
 
@@ -395,6 +395,7 @@ onBeforeUnmount(() => {
           <span v-if="playIsThinking">引擎思考中…</span>
           <span v-if="hintMessage">{{ hintMessage }}</span>
           <span v-if="playEngineError" class="error-text">{{ playEngineError }}</span>
+          <button v-if="playEngineError" type="button" @click="retryPlayEngine()">重试引擎</button>
           <strong v-if="resultLabel" class="game-result">{{ resultLabel }}</strong>
         </div>
       </section>
