@@ -1,25 +1,49 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { Game } from '../../domain/game';
 import type { GameSnapshot } from '../../domain/types';
 import { GameRepository } from '../../storage/repositories';
 import { useStorageDatabase } from '../../storage/injection';
+import { useGameDomainStore } from '../../stores/gameStore';
 import { useUiPreferences } from '../../services/uiPreferences';
 
 const route = useRoute();
+const router = useRouter();
 const repository = new GameRepository(useStorageDatabase());
+const analysisGame = useGameDomainStore('analysis');
 const { preferences } = useUiPreferences();
 const savedGames = ref<Awaited<ReturnType<GameRepository['list']>>>([]);
 const frames = ref<GameSnapshot[]>([]);
 const records = ref<ReturnType<typeof Game.deserialize>['records']>([]);
+const loadedGame = ref<Game | null>(null);
 const index = ref(0);
 const selectedGameId = ref('');
 const error = ref('');
+const message = ref('');
 const isPlaying = ref(false);
 let playbackTimer: ReturnType<typeof globalThis.setInterval> | null = null;
 const current = computed(() => frames.value[index.value] ?? null);
+const currentFen = computed(() => current.value ? Game.fromSnapshot(current.value).toFEN() : '');
+const selectedGameName = computed(() =>
+  savedGames.value.find((item) => item.id === selectedGameId.value)?.name ?? '九子棋棋谱',
+);
+const notation = computed(() => {
+  const moves = records.value.map((record, moveIndex) => {
+    const player = record.player === 1 ? '红' : '黑';
+    const action = record.kind === 'place'
+      ? '落子 ' + (record.to + 1)
+      : (Number(record.from) + 1) + ' → ' + (record.to + 1);
+    const removal = record.remove === null ? '' : '，吃 ' + (record.remove + 1);
+    return (moveIndex + 1) + '. ' + player + ' ' + action + removal;
+  });
+  const initialFen = frames.value[0] ? Game.fromSnapshot(frames.value[0]).toFEN() : '';
+  return '九子棋棋谱：' + selectedGameName.value +
+    '\n初始局面 FEN：' + initialFen +
+    '\n\n' + moves.join('\n') +
+    '\n\n当前局面 FEN：' + currentFen.value;
+});
 
 function stopPlayback(): void {
   if (playbackTimer) globalThis.clearInterval(playbackTimer);
@@ -45,16 +69,24 @@ function buildFrames(serialized: string): GameSnapshot[] {
 async function loadSelected(): Promise<void> {
   stopPlayback();
   error.value = '';
-  if (!selectedGameId.value) { frames.value = []; records.value = []; return; }
+  message.value = '';
+  if (!selectedGameId.value) {
+    frames.value = [];
+    records.value = [];
+    loadedGame.value = null;
+    return;
+  }
   try {
     const saved = await repository.load(selectedGameId.value);
     if (!saved) throw new Error('找不到该棋谱。');
     frames.value = buildFrames(saved.serialize());
     records.value = saved.records;
+    loadedGame.value = saved;
     index.value = 0;
   } catch (cause) {
     frames.value = [];
     records.value = [];
+    loadedGame.value = null;
     error.value = cause instanceof Error ? cause.message : '棋谱加载失败。';
   }
 }
@@ -75,6 +107,29 @@ function togglePlayback(): void {
     else index.value += 1;
   }, 700);
 }
+async function copyText(value: string, label: string): Promise<void> {
+  try {
+    await globalThis.navigator.clipboard.writeText(value);
+    message.value = label + '已复制。';
+  } catch {
+    globalThis.prompt('请复制以下内容', value);
+  }
+}
+function downloadNotation(): void {
+  const blob = new Blob([notation.value], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = (selectedGameName.value || '九子棋棋谱') + '.txt';
+  link.click();
+  globalThis.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  message.value = '文本棋谱已导出。';
+}
+function continueAnalysis(): void {
+  if (!current.value) return;
+  analysisGame.loadSnapshot(current.value);
+  void router.push('/analysis');
+}
 onMounted(async () => {
   try {
     savedGames.value = await repository.list();
@@ -91,8 +146,13 @@ onBeforeUnmount(stopPlayback);
 
 <template>
   <section class="workspace-page feature-page">
-    <div class="page-heading"><div><p class="eyebrow">WORKSPACE / REPLAY</p><h1>棋谱回放</h1>
-      <p class="muted">从 2.0 保存的对局中选择棋谱，逐步查看开局到终局，也可自动播放。</p></div></div>
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">WORKSPACE / REPLAY</p>
+        <h1>棋谱回放</h1>
+        <p class="muted">逐步回放保存的对局，导出文本棋谱，或从任意历史局面继续分析。</p>
+      </div>
+    </div>
     <div class="feature-toolbar">
       <label>已保存对局
         <select :value="selectedGameId" @change="selectGame">
@@ -103,6 +163,7 @@ onBeforeUnmount(stopPlayback);
       <span>{{ frames.length ? '第 ' + index + ' / ' + (frames.length - 1) + ' 步' : '暂无可回放棋谱' }}</span>
     </div>
     <p v-if="error" class="error-text" role="alert">{{ error }}</p>
+    <p v-if="message" class="challenge-message" role="status">{{ message }}</p>
     <div v-if="current" class="replay-layout">
       <section class="board-region replay-board-panel">
         <BoardCanvas :snapshot="current" :disabled="true" :show-coordinates="preferences.coordinates" />
@@ -112,6 +173,12 @@ onBeforeUnmount(stopPlayback);
           <button type="button" @click="goTo(index + 1)" :disabled="index >= frames.length - 1">下一步</button>
           <button type="button" @click="togglePlayback" :disabled="frames.length < 2">{{ isPlaying ? '暂停' : '自动播放' }}</button>
           <button type="button" @click="goTo(frames.length - 1)" :disabled="index >= frames.length - 1">终局</button>
+        </div>
+        <div class="card-actions replay-export-actions">
+          <button type="button" @click="copyText(notation, '文本棋谱')">复制文本棋谱</button>
+          <button type="button" @click="downloadNotation">导出文本棋谱</button>
+          <button type="button" @click="copyText(currentFen, '当前局面 FEN')">复制当前 FEN</button>
+          <button type="button" class="primary" @click="continueAnalysis">从当前局面继续分析</button>
         </div>
       </section>
       <aside class="feature-card replay-move-panel">
