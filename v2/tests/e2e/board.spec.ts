@@ -326,6 +326,8 @@ test('play automatically saves and restores an unfinished game', async ({ page }
 
 test('top engine evaluation bar follows analysis and persists its visibility preference', async ({ page }) => {
   await page.goto('/#/analysis');
+  const mobilePanels = page.locator('.mobile-panel-tabs');
+  if (await mobilePanels.isVisible()) await mobilePanels.getByRole('tab', { name: '引擎' }).click();
   const meter = page.getByRole('meter', { name: '引擎评估条' });
   await expect(meter).toBeVisible();
   await expect(meter).toHaveAttribute('aria-valuetext', /等待分析|均势|优势|胜势/);
@@ -370,7 +372,9 @@ test('analysis view reports a crashed engine worker and recovers after retry', a
         if (!hasInjectedFailure) {
           hasInjectedFailure = true;
           globalThis.setTimeout(() => {
-            this.dispatchEvent(new ErrorEvent('error', { message: 'Injected engine worker failure' }));
+            const injectedError = new ErrorEvent('error', { message: 'Injected engine worker failure' });
+            if (typeof this.onerror === 'function') this.onerror(injectedError);
+            else this.dispatchEvent(injectedError);
           }, 350);
         }
       }
