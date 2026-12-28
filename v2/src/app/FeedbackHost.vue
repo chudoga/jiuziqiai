@@ -50,7 +50,7 @@ function receiveDialog(event: Event): void {
       }
     } else {
       const firstChoice = element.querySelector('button[data-feedback-choice]');
-      (firstChoice as (Element & { focus?: () => void }) | null)?.focus?.();
+      (firstChoice as globalThis.HTMLElement | null)?.focus();
     }
   });
 }
@@ -66,7 +66,7 @@ function receiveToast(event: Event): void {
   }, request.durationMs);
 }
 
-function handleDialogClick(event: MouseEvent): void {
+function handleDialogClick(event: globalThis.MouseEvent): void {
   if (event.target === event.currentTarget) closeDialog(null);
 }
 
