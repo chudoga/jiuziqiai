@@ -155,6 +155,12 @@ test('normal play can save a match and open its replay', async ({ page }) => {
   await page.getByRole('button', { name: '查看棋谱' }).click();
   await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
   await expect(page.getByLabel('已保存对局')).toContainText('保存的正式对局');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: '导出文本棋谱' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\\.txt$/);
+  await page.getByRole('button', { name: '从当前局面继续分析' }).click();
+  await expect(page).toHaveURL(/analysis$/);
 });
 
 test('settings can create and restore an independent 2.1 backup', async ({ page }) => {
