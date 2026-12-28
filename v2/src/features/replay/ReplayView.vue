@@ -112,13 +112,13 @@ async function copyText(value: string, label: string): Promise<void> {
   }
 }
 function downloadNotation(): void {
-  const blob = new Blob([notation.value], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
+  const blob = new globalThis.Blob([notation.value], { type: 'text/plain;charset=utf-8' });
+  const url = globalThis.URL.createObjectURL(blob);
+  const link = globalThis.document.createElement('a');
   link.href = url;
   link.download = (selectedGameName.value || '九子棋棋谱') + '.txt';
   link.click();
-  globalThis.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  globalThis.setTimeout(() => globalThis.URL.revokeObjectURL(url), 1000);
   message.value = '文本棋谱已导出。';
 }
 function continueAnalysis(): void {
