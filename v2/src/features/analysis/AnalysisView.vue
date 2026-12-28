@@ -397,14 +397,14 @@ function handleAnalysisShortcut(event: globalThis.KeyboardEvent): void {
 
   if (event.code === 'Space') {
     event.preventDefault();
-    analysis.setEnabled(!enabled.value);
     event.stopPropagation();
+    analysis.setEnabled(!enabled.value);
     return;
   }
   if (key === 'h') {
     event.preventDefault();
-    analysis.setEnabled(true);
     event.stopPropagation();
+    analysis.setEnabled(true);
     analysis.setShowArrows(true);
     activeLineIndex.value = 0;
     if (lines.value.length === 0 && !isAnalyzing.value && liveAnalysisEnabled.value) runAnalysis();
@@ -412,10 +412,9 @@ function handleAnalysisShortcut(event: globalThis.KeyboardEvent): void {
   }
   if (key === 'z') {
     event.preventDefault();
+    event.stopPropagation();
     if (historyArchive.value) {
       goToPreviousMove();
-    event.stopPropagation();
-    event.stopPropagation();
       return;
     }
     if (moveTask.value) {
@@ -425,23 +424,23 @@ function handleAnalysisShortcut(event: globalThis.KeyboardEvent): void {
     if (game.undo()) {
       historyCursor.value = null;
       moveNowMessage.value = '已悔棋一步。';
-    event.stopPropagation();
     }
     return;
   }
   if (key === 'e') {
     event.preventDefault();
-    void router.push('/editor');
     event.stopPropagation();
+    void router.push('/editor');
     return;
   }
   if (event.key === 'ArrowLeft') {
     event.preventDefault();
+    event.stopPropagation();
     goToPreviousMove();
   } else if (event.key === 'ArrowRight') {
     event.preventDefault();
-    goToNextMove();
     event.stopPropagation();
+    goToNextMove();
   }
 }
 
