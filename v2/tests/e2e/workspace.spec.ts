@@ -336,3 +336,42 @@ test('A-06 panel resizers support keyboard, pointer drag, bounds and persisted w
   await expect(page.getByRole('separator', { name: '调整棋谱面板宽度' })).toHaveAttribute('aria-valuenow', '292');
   await expect(page.getByRole('separator', { name: '调整引擎面板宽度' })).toHaveAttribute('aria-valuenow', '300');
 });
+
+
+test('A-05 layout controls persist panel visibility and board alignment, and restore defaults', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '布局' }).click();
+  const panel = page.getByRole('group', { name: '布局设置' });
+  const position = panel.getByRole('group', { name: '棋盘位置' });
+
+  await position.getByRole('button', { name: '靠左' }).click();
+  await expect(page.locator('.analysis-layout')).toHaveAttribute('data-align', 'left');
+  await position.getByRole('button', { name: '靠右' }).click();
+  await expect(page.locator('.analysis-layout')).toHaveAttribute('data-align', 'right');
+  await position.getByRole('button', { name: '居中' }).click();
+  await expect(page.locator('.analysis-layout')).toHaveAttribute('data-align', 'center');
+
+  await panel.getByRole('switch', { name: '引擎' }).uncheck();
+  await expect(page.locator('.engine-panel')).toBeHidden();
+  await panel.getByRole('switch', { name: '局势图' }).uncheck();
+  await panel.getByRole('switch', { name: '棋谱' }).uncheck();
+  await expect(page.locator('.move-panel')).toBeHidden();
+
+  await page.reload();
+  await page.getByRole('button', { name: '布局' }).click();
+  const restoredPanel = page.getByRole('group', { name: '布局设置' });
+  await expect(page.locator('.analysis-layout')).toHaveAttribute('data-align', 'center');
+  await expect(restoredPanel.getByRole('switch', { name: '引擎' })).not.toBeChecked();
+  await expect(restoredPanel.getByRole('switch', { name: '局势图' })).not.toBeChecked();
+  await expect(restoredPanel.getByRole('switch', { name: '棋谱' })).not.toBeChecked();
+
+  await restoredPanel.getByRole('button', { name: '恢复默认' }).click();
+  await expect(page.locator('.analysis-layout')).toHaveAttribute('data-align', 'center');
+  await expect(page.locator('.engine-panel')).toBeVisible();
+  await expect(page.locator('.move-panel')).toBeVisible();
+  await expect(restoredPanel).toBeVisible();
+
+  await page.getByRole('heading', { name: '棋局分析' }).click();
+  await expect(restoredPanel).toHaveCount(0);
+});
