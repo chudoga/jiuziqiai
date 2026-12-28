@@ -52,6 +52,17 @@ const resultLabel = computed(() => {
   if (result.type === 'draw') return '双方和棋';
   return result.winner === 1 ? '红方获胜' : '黑方获胜';
 });
+const resultTone = computed(() => {
+  if (!game.result || game.result.type === 'draw') return 'draw';
+  if (mode.value !== 'ai') return 'win';
+  const humanSide = humanColor.value === 'red' ? 1 : 2;
+  return game.result.winner === humanSide ? 'win' : 'loss';
+});
+const resultMessage = computed(() => {
+  if (!game.result || game.result.type === 'draw') return '双方势均力敌，本局以和棋结束。';
+  if (mode.value !== 'ai') return '本局对局已经结束。';
+  return resultTone.value === 'win' ? '恭喜你赢得本局！' : '别灰心，调整策略再来一局。';
+});
 const actionMessage = ref('');
 const redPieces = computed(() => snapshot.value.board.filter((cell) => cell === 1).length);
 const blackPieces = computed(() => snapshot.value.board.filter((cell) => cell === 2).length);
@@ -63,7 +74,7 @@ const phaseLabel = computed(() => {
 });
 
 async function startNewGame(): Promise<void> {
-  if ((game.steps > 0 && !game.isOver) || hasRecovery.value) {
+  if (!game.isOver && (game.steps > 0 || hasRecovery.value)) {
     if (!globalThis.confirm('检测到未完成的对局。开始新局将覆盖上一局自动存档，已手动保存的棋谱不受影响。确定开始新局吗？')) return;
   }
   await clearRecovery();
@@ -136,7 +147,10 @@ const stopRecoveryWatch = watch(revision, () => {
         humanColor: humanColor.value,
       });
       hasRecovery.value = true;
-    } else if (game.isOver) await clearRecovery();
+    } else if (game.isOver) {
+      await clearRecovery();
+      hasRecovery.value = false;
+    }
   }).catch((error: unknown) => {
     actionMessage.value = error instanceof Error ? error.message : '自动存档失败。';
   });
@@ -282,6 +296,20 @@ onBeforeUnmount(() => stopRecoveryWatch());
         <p class="muted">当前对弈设置与主页引擎偏好相互独立。</p>
         <button type="button" class="secondary-button" @click="gameStarted = false">返回设置</button>
       </aside>
+    </div>
+
+    <div v-if="game.isOver" class="play-result-overlay" role="dialog" aria-modal="true" aria-label="对局结果">
+      <section class="play-result-card" :class="'result-' + resultTone">
+        <span class="result-emblem" aria-hidden="true">{{ resultTone === 'win' ? '★' : resultTone === 'loss' ? '✦' : '◇' }}</span>
+        <p class="eyebrow">九子棋 AI / RESULT</p>
+        <h2>{{ resultLabel }}</h2>
+        <p class="result-message">{{ resultMessage }}</p>
+        <div class="result-actions">
+          <button type="button" class="primary-button" @click="startNewGame">再来一局</button>
+          <button type="button" class="secondary-button" @click="gameStarted = false">返回设置</button>
+          <button type="button" class="secondary-button" @click="router.push('/analysis')">返回分析</button>
+        </div>
+      </section>
     </div>
   </section>
 </template>
