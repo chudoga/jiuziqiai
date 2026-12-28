@@ -882,7 +882,9 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
   bottom: 0;
   z-index: 70;
   display: grid;
-  min-width: 150px;
+  min-width: 220px;
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
   gap: 4px;
   padding: 7px;
   border: 1px solid var(--border);
@@ -892,13 +894,19 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
 }
 .rail-more-link {
   display: flex;
+  width: 100%;
   min-height: 42px;
   align-items: center;
   gap: 10px;
   padding: 7px 10px;
+  border: 0;
   border-radius: 8px;
+  background: transparent;
   color: inherit;
+  font: inherit;
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
 }
 .rail-more-link:hover,
 .rail-more-link.router-link-active {
