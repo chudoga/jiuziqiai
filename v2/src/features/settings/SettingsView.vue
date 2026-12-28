@@ -14,6 +14,7 @@ interface Preferences {
   music: boolean;
   musicVolume: number;
   vibration: boolean;
+  piecePatterns: boolean;
   coordinates: boolean;
   threatWarning: boolean;
   evaluationBar: boolean;
@@ -25,7 +26,7 @@ const repository = new LocalPreferencesRepository();
 const backupService = new BackupService(useStorageDatabase());
 const preferences = reactive<Preferences>({
   theme: 'light', sound: true, soundVolume: 70, music: false, musicVolume: 35,
-  vibration: false, coordinates: false, threatWarning: true, evaluationBar: true, flyAllowed: true, quietLimit: 100, timeLimit: 0,
+  vibration: false, piecePatterns: true, coordinates: false, threatWarning: true, evaluationBar: true, flyAllowed: true, quietLimit: 100, timeLimit: 0,
 });
 const archives = ref<ArchiveRecord[]>([]);
 const backupMessage = ref('');
@@ -190,6 +191,7 @@ function previewMusic(): void {
       </label>
       <button type="button" @click="previewMusic">{{ preferences.music ? '停止背景音乐' : '试听背景音乐' }}</button>
       <label class="toggle-setting"><input v-model="preferences.vibration" type="checkbox" /> 震动反馈（设备支持时）</label>
+      <label class="toggle-setting"><input v-model="preferences.piecePatterns" type="checkbox" /> 棋子图案（红三角、黑方块）</label>
       <label class="toggle-setting"><input v-model="preferences.coordinates" type="checkbox" /> 棋盘坐标</label>
       <label class="toggle-setting"><input v-model="preferences.threatWarning" type="checkbox" /> 成三威胁预警</label>
       <label class="toggle-setting"><input v-model="preferences.evaluationBar" type="checkbox" /> 顶部引擎评估条</label>
