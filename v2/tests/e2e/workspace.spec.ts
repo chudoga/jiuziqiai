@@ -165,6 +165,9 @@ test('2.2 mobile navigation stays visible while analysis panels switch', async (
   await expect(page.locator('.analysis-layout')).toHaveAttribute('data-panel', 'engine');
   await expect(page.locator('.engine-panel')).toBeVisible();
   await expect(page.locator('.board-region')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.analysis-layout')).toHaveAttribute('data-panel', 'engine');
+  await expect(page.locator('.engine-panel')).toBeVisible();
 });
 
 test('2.2 tablet workspace keeps navigation and exposes the analysis panel switcher', async ({ page }) => {
@@ -301,9 +304,23 @@ test('A-06 panel resizers support keyboard, pointer drag, bounds and persisted w
   await page.keyboard.press('ArrowRight');
   await expect(notationResizer).toHaveAttribute('aria-valuenow', '256');
 
+  await notationResizer.focus();
+  for (let i = 0; i < 7; i += 1) await page.keyboard.press('ArrowRight');
+  await expect(notationResizer).toHaveAttribute('aria-valuenow', '360');
+  for (let i = 0; i < 12; i += 1) await page.keyboard.press('ArrowLeft');
+  await expect(notationResizer).toHaveAttribute('aria-valuenow', '180');
+  for (let i = 0; i < 5; i += 1) await page.keyboard.press('ArrowRight');
+  await expect(notationResizer).toHaveAttribute('aria-valuenow', '260');
+
   await engineResizer.focus();
   await page.keyboard.press('ArrowLeft');
   await expect(engineResizer).toHaveAttribute('aria-valuenow', '296');
+  for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowLeft');
+  await expect(engineResizer).toHaveAttribute('aria-valuenow', '380');
+  for (let i = 0; i < 10; i += 1) await page.keyboard.press('ArrowRight');
+  await expect(engineResizer).toHaveAttribute('aria-valuenow', '220');
+  for (let i = 0; i < 5; i += 1) await page.keyboard.press('ArrowLeft');
+  await expect(engineResizer).toHaveAttribute('aria-valuenow', '300');
 
   const bounds = await notationResizer.boundingBox();
   if (!bounds) throw new Error('Notation panel resizer is not laid out');
@@ -313,9 +330,9 @@ test('A-06 panel resizers support keyboard, pointer drag, bounds and persisted w
   await page.mouse.down();
   await page.mouse.move(startX + 32, startY, { steps: 4 });
   await page.mouse.up();
-  await expect(notationResizer).toHaveAttribute('aria-valuenow', '288');
+  await expect(notationResizer).toHaveAttribute('aria-valuenow', '292');
 
   await page.reload();
-  await expect(page.getByRole('separator', { name: '调整棋谱面板宽度' })).toHaveAttribute('aria-valuenow', '288');
-  await expect(page.getByRole('separator', { name: '调整引擎面板宽度' })).toHaveAttribute('aria-valuenow', '296');
+  await expect(page.getByRole('separator', { name: '调整棋谱面板宽度' })).toHaveAttribute('aria-valuenow', '292');
+  await expect(page.getByRole('separator', { name: '调整引擎面板宽度' })).toHaveAttribute('aria-valuenow', '300');
 });
