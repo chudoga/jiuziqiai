@@ -996,10 +996,11 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
   .rail-nav .nav-label { font-size: 10px; }
   .rail-more-group { flex: 1 1 0; }
   .rail-more-menu {
-    left: auto;
-    right: 0;
-    bottom: calc(100% + 8px);
-    min-width: 156px;
+    left: 8px;
+    right: 8px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    min-width: 0;
+    max-height: calc(100dvh - 96px - env(safe-area-inset-bottom));
   }
   .settings-link { margin-top: 0; }
   .app-main {
