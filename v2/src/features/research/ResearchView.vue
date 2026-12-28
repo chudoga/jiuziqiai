@@ -395,7 +395,7 @@ onMounted(async () => {
         <section class="research-move-history">
           <h3>当前着法记录</h3>
           <ol>
-            <li v-for="(record, index) in currentRecords" :key="record.id">{{ formatRecord(record, index) }}</li>
+            <li v-for="(record, index) in currentRecords" :key="index">{{ formatRecord(record, index) }}</li>
           </ol>
           <p v-if="!currentRecords.length" class="muted">当前局面尚无着法记录。</p>
         </section>
