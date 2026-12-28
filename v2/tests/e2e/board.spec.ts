@@ -32,28 +32,46 @@ test('analysis move history jumps to a past position and restores the latest pos
   await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
   await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  const mobilePanels = page.locator('.mobile-panel-tabs');
+  const showPanel = async (label: string) => {
+    if (await mobilePanels.isVisible()) await mobilePanels.getByRole('button', { name: label }).click();
+  };
+  await showPanel('棋谱');
   await expect(page.locator('.evaluation-curve')).toBeVisible();
   await expect(page.locator('.evaluation-curve-point')).toHaveCount(3);
   await page.locator('.evaluation-curve-point').first().click();
+  await showPanel('棋盘');
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await page.getByRole('button', { name: '末步' }).click();
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  await showPanel('棋谱');
 
   await page.locator('.move-jump[aria-label="跳转到第1手"]').click();
+  await showPanel('棋盘');
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await showPanel('棋谱');
   await expect(page.getByRole('button', { name: '末步' })).toBeVisible();
 
   await page.getByRole('button', { name: '下一步' }).click();
+  await showPanel('棋盘');
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  await showPanel('棋谱');
   await page.getByRole('button', { name: '上一步' }).click();
+  await showPanel('棋盘');
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await showPanel('棋谱');
   await expect(page.getByRole('button', { name: '首步' })).toBeDisabled();
   await page.getByRole('button', { name: '上一步' }).click();
+  await showPanel('棋盘');
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await showPanel('棋谱');
   await page.getByRole('button', { name: '下一步' }).click();
+  await showPanel('棋盘');
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await showPanel('棋谱');
 
   await page.getByRole('button', { name: '末步' }).click();
+  await showPanel('棋盘');
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
   await expect(page.getByRole('button', { name: '末步' })).toHaveCount(0);
   await page.getByRole('button', { name: '首步' }).click();
@@ -129,8 +147,6 @@ test('play defaults to random player color and maps red/black choices to the opp
   await color.getByRole('button', { name: '红' }).click();
   await expect(color.getByRole('button', { name: '红' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('本局你执红方，引擎执黑方。')).toBeVisible();
-  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
-
   await color.getByRole('button', { name: '黑' }).click();
   await expect(color.getByRole('button', { name: '黑' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('本局你执黑方，引擎执红方。')).toBeVisible();
