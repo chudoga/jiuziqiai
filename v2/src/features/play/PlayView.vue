@@ -537,6 +537,7 @@ onBeforeUnmount(() => {
           :snapshot="snapshot"
           :flipped="boardFlipped"
           :show-coordinates="preferences.coordinates"
+          :piece-patterns="preferences.piecePatterns"
           :selected-point="selectedPoint"
           :legal-moves="legalMoves"
           :legal-removals="legalRemovals"
