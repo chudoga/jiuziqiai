@@ -291,7 +291,7 @@ async function exportArchive(): Promise<void> {
     link.href = url;
     link.download = researchId.value + '.jiuziqi-research.json';
     link.click();
-    URL.revokeObjectURL(url);
+    globalThis.setTimeout(() => URL.revokeObjectURL(url), 1000);
     message.value = '完整研究存档已导出。';
   } catch (error) {
     message.value = error instanceof Error ? error.message : '导出研究存档失败。';
