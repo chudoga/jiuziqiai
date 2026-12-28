@@ -209,6 +209,7 @@ h3 { font-size: .95rem; }
   .nav-icon { font-size: 17px; }
   .nav-label { font-size: 10px; }
   .app-main { min-height: 0; padding-bottom: 64px; }
+  .pwa-update-banner { right: .75rem; bottom: calc(64px + env(safe-area-inset-bottom) + .75rem); left: .75rem; max-width: none; }
   .topbar { min-height: 52px; padding: 7px 12px; }
   .topbar-brand strong { font-size: 15px; }
   .topbar-kicker { font-size: 9px; }
