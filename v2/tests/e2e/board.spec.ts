@@ -40,7 +40,9 @@ test('analysis move history jumps to a past position and restores the latest pos
   await showPanel('局势图');
   await expect(page.locator('.evaluation-curve')).toBeVisible();
   await expect(page.locator('.evaluation-curve-point')).toHaveCount(3);
-  await page.locator('.evaluation-curve-point').first().tap();
+  const firstCurvePoint = page.locator('.evaluation-curve-point').first();
+  if (await mobilePanels.isVisible()) await firstCurvePoint.tap();
+  else await firstCurvePoint.click();
   await expect(page.locator('.board-region')).toBeVisible();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await showPanel('棋谱');
