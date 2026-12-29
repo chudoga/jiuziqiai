@@ -26,6 +26,11 @@ const message = ref('');
 const isPlaying = ref(false);
 let playbackTimer: ReturnType<typeof globalThis.setInterval> | null = null;
 const current = computed(() => frames.value[index.value] ?? null);
+const favoritesOnly = computed(() => route.query.filter === 'favorites');
+const emptyTitle = computed(() => favoritesOnly.value ? '收藏夹还是空的' : '还没有保存的棋谱');
+const emptyDescription = computed(() => favoritesOnly.value
+  ? '在分析或对弈页面收藏一局棋谱后，它就会出现在这里。'
+  : '完成一局对弈并保存棋谱后，就能在这里逐步回放，也可以从历史局面继续分析。');
 const currentFen = computed(() => current.value ? Game.fromSnapshot(current.value).toFEN() : '');
 const selectedGameName = computed(() =>
   savedGames.value.find((item) => item.id === selectedGameId.value)?.name ?? '九子棋棋谱',
@@ -146,7 +151,7 @@ function handleReplayShortcut(event: globalThis.KeyboardEvent): void {
 onMounted(async () => {
   globalThis.document.addEventListener('keydown', handleReplayShortcut, true);
   try {
-    savedGames.value = await repository.list();
+    savedGames.value = (await repository.list()).filter((item) => item.id !== 'play-recovery');
     if (route.query.filter === 'favorites') {
       const raw = globalThis.localStorage.getItem('jiuziqi.v2.favorite-game-ids');
       const parsed: unknown = raw ? JSON.parse(raw) : [];
@@ -210,6 +215,18 @@ onBeforeUnmount(() => {
     </div>
     <p v-if="error" class="error-text" role="alert">{{ error }}</p>
     <p v-if="message" class="challenge-message" role="status">{{ message }}</p>
+    <div v-if="savedGames.length === 0" class="workspace-empty-state replay-empty-state">
+      <h2>{{ emptyTitle }}</h2>
+      <p>{{ emptyDescription }}</p>
+      <div class="card-actions">
+        <button type="button" class="primary-button" @click="router.push('/play')">开始对弈</button>
+        <button type="button" @click="router.push('/analysis')">返回分析主页</button>
+      </div>
+    </div>
+    <div v-else-if="!current" class="workspace-empty-state replay-empty-state">
+      <h2>选择一局棋谱开始回放</h2>
+      <p>从上方列表选择已保存的对局。</p>
+    </div>
     <div v-if="current" class="replay-layout">
       <section class="board-region replay-board-panel">
         <BoardCanvas :snapshot="current" :disabled="true" :show-coordinates="preferences.coordinates" :piece-patterns="preferences.piecePatterns" />
