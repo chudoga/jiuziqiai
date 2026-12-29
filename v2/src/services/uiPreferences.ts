@@ -51,9 +51,14 @@ export function useUiPreferences() {
   const localRepository = new LocalPreferencesRepository();
   const settingsRepository = new SettingsRepository(useStorageDatabase());
   onMounted(async () => {
+    let local: Partial<UiPreferences> | null = null;
     try {
-      const local = localRepository.get<Partial<UiPreferences> | null>('ui', null);
-      if (!local) {
+      local = localRepository.get<Partial<UiPreferences> | null>('ui', null);
+    } catch {
+      // Continue to the IndexedDB mirror if localStorage is blocked.
+    }
+    if (!local || Object.keys(local).length === 0) {
+      try {
         const mirrored = await settingsRepository.get<Partial<UiPreferences> | null>('ui-preferences', null);
         if (mirrored && typeof mirrored === 'object') {
           preferences.value = { ...DEFAULT_UI_PREFERENCES, ...mirrored };
@@ -65,11 +70,11 @@ export function useUiPreferences() {
         } else {
           preferences.value = readUiPreferences();
         }
-      } else {
-        preferences.value = { ...DEFAULT_UI_PREFERENCES, ...local };
+      } catch {
+        preferences.value = readUiPreferences();
       }
-    } catch {
-      preferences.value = readUiPreferences();
+    } else {
+      preferences.value = { ...DEFAULT_UI_PREFERENCES, ...local };
     }
     globalThis.document.documentElement.dataset.theme = preferences.value.theme;
   });
