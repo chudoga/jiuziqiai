@@ -117,6 +117,11 @@ const resultMessage = computed(() => {
 const actionMessage = ref('');
 const redPieces = computed(() => snapshot.value.board.filter((cell) => cell === 1).length);
 const blackPieces = computed(() => snapshot.value.board.filter((cell) => cell === 2).length);
+const faceToFaceMessage = computed(() =>
+  preferences.value.faceToFace && mode.value === 'local-two-player' && !game.isOver
+    ? '请对面的玩家观看棋盘，轮到' + (snapshot.value.turn === 1 ? '红方' : '黑方') + '了！'
+    : '',
+);
 const phaseLabel = computed(() => {
   if (phase.value === 'placing') return '摆子阶段';
   if (phase.value === 'moving') return '移动阶段';
@@ -642,6 +647,7 @@ onBeforeUnmount(() => {
           <button v-if="savedGameId" type="button" @click="openSavedReplay">查看棋谱</button>
           <span role="status">{{ saveMessage }}</span>
         </div>
+        <div v-if="faceToFaceMessage" class="face-to-face-turn" role="status">{{ faceToFaceMessage }}</div>
         <BoardCanvas
           :snapshot="snapshot"
           :flipped="boardFlipped"
