@@ -1924,3 +1924,25 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
   .layout-anchor { position: static; }
   .layout-panel { right: .5rem; left: .5rem; width: auto; max-width: 320px; margin-inline: auto; }
 }
+
+
+/* Face-to-face reminder is only shown in portrait local two-player sessions. */
+.play-layout .board-region { position: relative; }
+.face-to-face-turn { display: none; }
+@media (orientation: portrait) {
+  .play-layout .face-to-face-turn {
+    position: absolute;
+    z-index: 3;
+    inset: 38% 8% auto;
+    display: block;
+    padding: 14px 18px;
+    border: 1px solid rgb(255 255 255 / 32%);
+    border-radius: 14px;
+    color: #fff;
+    background: rgb(24 30 35 / 82%);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+    text-align: center;
+    font-weight: 700;
+    pointer-events: none;
+  }
+}
