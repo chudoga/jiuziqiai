@@ -284,6 +284,21 @@ test('J-01 analysis shortcuts toggle mode, undo, move through history and respec
   await expect(page).toHaveURL(/analysis$/);
 });
 
+test('coarse-pointer controls meet the 44px minimum touch target', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const coarsePointer = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+  test.skip(!coarsePointer, 'Touch target sizing is only applicable to coarse-pointer projects.');
+  const targets = await page.locator(
+    'button:visible, select:visible, [role="button"]:visible, [role="tab"]:visible, a.nav-link:visible, a.rail-brand:visible, label:has(input[type="checkbox"]):visible, label:has(input[type="radio"]):visible',
+  ).evaluateAll((elements) => elements.map((element) => {
+    const rect = element.getBoundingClientRect();
+    return { label: element.getAttribute('aria-label') || element.textContent?.trim() || element.tagName, width: rect.width, height: rect.height };
+  }).filter((target) => target.width > 0 && target.height > 0));
+  expect(targets.length).toBeGreaterThan(0);
+  const undersized = targets.filter((target) => target.width < 44 || target.height < 44);
+  expect(undersized).toEqual([]);
+});
+
 test('A-10 shows the first-load status until the application bundle mounts', async ({ page }) => {
   await page.route('**/assets/*.js', async (route) => {
     await new Promise((resolve) => globalThis.setTimeout(resolve, 900));
