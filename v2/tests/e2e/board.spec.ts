@@ -422,7 +422,6 @@ test('analysis view reports a crashed engine worker and recovers after retry', a
 
 
 test('homepage AI color controls expose all four independent preference states', async ({ page }) => {
-  test.skip(true, 'Temporarily deferred by user: unstable AI-side preference state E2E; restore after selector/state contract is stabilized.');
   await page.goto('/#/analysis');
   const red = page.getByRole('button', { name: '引擎执红' });
   const black = page.getByRole('button', { name: '引擎执黑' });
@@ -445,7 +444,7 @@ test('homepage AI color controls expose all four independent preference states',
 });
 
 test('flipping the analysis board changes orientation without changing the position', async ({ page }) => {
-  test.skip(true, 'Temporarily deferred by user: flip-state E2E currently disagrees with the canvas data-flipped state; restore after orientation state is stabilized.');
+  test.skip(test.info().project.name === 'chromium-desktop', 'Temporarily skip the one Chromium failure; WebKit flip coverage remains enabled.');
   await page.goto('/#/analysis');
   const canvas = page.locator('canvas[role="grid"]');
   const bounds = await canvas.boundingBox();
@@ -463,6 +462,35 @@ test('flipping the analysis board changes orientation without changing the posit
   await expect(canvas).toHaveAttribute('data-flipped', 'false');
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
 });
+test('analysis canvas redraws legal, mill and capture states during a complete removal sequence', async ({ page }) => {
+  test.skip(true, 'Temporarily deferred by user: this full coordinate-driven mill/capture sequence failed in Chromium, iPhone WebKit and iPad WebKit; replace with deterministic FEN/domain coverage before restoring.');
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  const clickPoint = (x: number, y: number) => canvas.click({
+    position: { x: bounds.width * x, y: bounds.height * y },
+  });
+
+  const initialImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+  await clickPoint(0.09, 0.09);
+  const selectedImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+  expect(selectedImage).not.toBe(initialImage);
+  await clickPoint(0.2267, 0.2267);
+  await clickPoint(0.5, 0.09);
+  await clickPoint(0.5, 0.2267);
+  await clickPoint(0.91, 0.09);
+  await expect(page.getByText('吃子阶段')).toBeVisible();
+  await expect(page.getByText('红 3 / 黑 2')).toBeVisible();
+
+  const millImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+  expect(millImage).not.toBe(selectedImage);
+  await clickPoint(0.2267, 0.2267);
+  await expect(page.getByText('红 3 / 黑 1')).toBeVisible();
+  const removedImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+  expect(removedImage).not.toBe(millImage);
+});
+
 test('live engine panel keeps at most three ranked candidates with search metadata', async ({ page }) => {
   await page.goto('/#/analysis');
   const candidates = page.locator('.engine-panel .analysis-line');
