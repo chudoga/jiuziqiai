@@ -321,7 +321,7 @@ function handleMoreAction(event: Event): void {
       }
     });
   } else if (action === 'share') {
-    const url = new URL(globalThis.location.href);
+    const url = new globalThis.URL(globalThis.location.href);
     url.hash = 'fen=' + encodeURIComponent(game.toFEN());
     const clipboard = globalThis.navigator.clipboard;
     if (!clipboard) {
