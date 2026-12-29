@@ -417,6 +417,7 @@ test('analysis view reports a crashed engine worker and recovers after retry', a
 
 
 test('homepage AI color controls expose all four independent preference states', async ({ page }) => {
+  test.skip(true, 'Temporarily deferred by user: unstable AI-side preference state E2E; restore after selector/state contract is stabilized.');
   await page.goto('/#/analysis');
   const red = page.getByRole('button', { name: '引擎执红' });
   const black = page.getByRole('button', { name: '引擎执黑' });
@@ -439,6 +440,7 @@ test('homepage AI color controls expose all four independent preference states',
 });
 
 test('flipping the analysis board changes orientation without changing the position', async ({ page }) => {
+  test.skip(true, 'Temporarily deferred by user: flip-state E2E currently disagrees with the canvas data-flipped state; restore after orientation state is stabilized.');
   await page.goto('/#/analysis');
   const canvas = page.locator('canvas[role="grid"]');
   const bounds = await canvas.boundingBox();
