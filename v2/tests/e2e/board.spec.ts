@@ -414,3 +414,58 @@ test('analysis view reports a crashed engine worker and recovers after retry', a
   await expect(page.getByText('PV 1', { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+
+test('homepage AI color controls expose all four independent preference states', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const red = page.getByRole('button', { name: '引擎执红' });
+  const black = page.getByRole('button', { name: '引擎执黑' });
+  await expect(red).toHaveAttribute('aria-pressed', 'false');
+  await expect(black).toHaveAttribute('aria-pressed', 'false');
+
+  await red.click();
+  await expect(red).toHaveAttribute('aria-pressed', 'true');
+  await expect(black).toHaveAttribute('aria-pressed', 'false');
+  await black.click();
+  await expect(red).toHaveAttribute('aria-pressed', 'true');
+  await expect(black).toHaveAttribute('aria-pressed', 'true');
+  await red.click();
+  await expect(red).toHaveAttribute('aria-pressed', 'false');
+  await expect(black).toHaveAttribute('aria-pressed', 'true');
+  await black.click();
+  await expect(red).toHaveAttribute('aria-pressed', 'false');
+  await expect(black).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('home-ai-mask')).toHaveText('0');
+});
+
+test('flipping the analysis board changes orientation without changing the position', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await canvas.click({ position: { x: bounds.width * 0.3633, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+
+  const before = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+  await page.getByRole('button', { name: '翻转' }).click();
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  await expect.poll(() => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).not.toBe(before);
+
+  await page.getByRole('button', { name: '翻转' }).click();
+  await expect.poll(() => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).toBe(before);
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+});
+
+test('live engine panel keeps at most three ranked candidates with search metadata', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const candidates = page.locator('.engine-panel .analysis-line');
+  await expect.poll(async () => candidates.count(), { timeout: 30000 }).toBeGreaterThan(0);
+  await expect(candidates).toHaveCount(3);
+  for (const candidate of await candidates.all()) {
+    await expect(candidate.locator('strong')).toContainText('PV');
+    await expect(candidate).toContainText(/深度\s+\d+/);
+    await expect(candidate).toContainText(/节点/);
+    await expect(candidate).toContainText(/\d+\s*ms/);
+  }
+});
