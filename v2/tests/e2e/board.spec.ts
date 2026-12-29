@@ -606,3 +606,23 @@ test('analysis board highlights a formed mill and legal capture targets', async 
   await expect(canvas).toHaveAttribute('data-legal-removals', /[0-9]/);
   await expect(page.getByText('吃子阶段')).toBeVisible();
 });
+
+test('timed play applies the selected five-minute limit and ends on timeout', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/#/settings?section=game');
+  const timeLimit = page.getByLabel('限时对局（超时判负）');
+  await timeLimit.selectOption('300');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('jiuziqi.v2.ui'))).toContain('"timeLimit":300');
+
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  await expect(page.locator('.play-clock')).toContainText('红方 05:00');
+  await expect(page.locator('.play-clock')).toContainText('黑方 05:00');
+
+  await page.clock.fastForward(301_000);
+  const result = page.getByRole('dialog', { name: '对局结果' });
+  await expect(result).toBeVisible();
+  await expect(result).toContainText('黑方获胜');
+  await expect(result).toContainText('超时');
+});
