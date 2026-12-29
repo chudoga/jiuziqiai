@@ -476,12 +476,12 @@ test('completed local matches are recorded once and shown in settings statistics
 });
 
 
-test('more menu game library opens the saved replay library', async ({ page }) => {
+test('more menu game library preserves the 1.17 puzzle catalog entry', async ({ page }) => {
   await page.goto('/#/analysis');
   await page.getByRole('button', { name: '待完善' }).click();
   await page.getByRole('menuitem', { name: '棋谱库' }).click();
-  await expect(page).toHaveURL(/replay\/demo$/);
-  await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
+  await expect(page).toHaveURL(/puzzles$/);
+  await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
 });
 
 test('more-menu actions unavailable on feature pages explain where they can be used', async ({ page }) => {
