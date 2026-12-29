@@ -266,6 +266,29 @@ test('settings persist independent theme and audio preferences', async ({ page }
   })).toBe(true);
 });
 
+test('face-to-face mode shows turn reminders only in portrait local play', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/settings');
+  const faceToFace = page.getByLabel('面对面模式（竖屏轮流提示）');
+  await expect(faceToFace).not.toBeChecked();
+  await faceToFace.check();
+
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  const reminder = page.locator('.face-to-face-turn');
+  await expect(reminder).toContainText('请对面的玩家观看棋盘，轮到红方了！');
+
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(reminder).toContainText('轮到黑方了！');
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(reminder).toBeHidden();
+});
+
 test('saved setup is visible in replay library without importing legacy records', async ({ page }) => {
   await page.goto('/#/editor');
   await page.getByLabel('局面名称').fill('回放测试局');
