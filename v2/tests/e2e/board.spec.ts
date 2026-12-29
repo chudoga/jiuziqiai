@@ -119,22 +119,26 @@ test('live engine analysis starts while visual analysis mode remains off', async
 test('analysis mode renders candidate arrows without automatically changing the game', async ({ page }) => {
   await page.goto('/#/analysis');
   const canvas = page.locator('canvas[role="grid"]');
+  await page.getByRole('button', { name: '导入' }).click();
+  const dialog = page.getByRole('dialog', { name: '导入 FEN' });
+  await dialog.locator('textarea').fill('r.r.r.b.b.b............._0_0_1_0_1_6_6');
+  await dialog.getByRole('button', { name: '载入 FEN' }).click();
+  await expect(page.getByText('红 3 / 黑 3')).toBeVisible();
   await expect(canvas).toHaveAttribute('data-arrow-count', '0');
-  await page.getByRole('button', { name: '分析模式' }).click();
 
+  await page.getByRole('button', { name: '分析模式' }).click();
   const mobilePanels = page.locator('.mobile-panel-tabs');
   if (await mobilePanels.isVisible()) {
     await mobilePanels.getByRole('tab', { name: '引擎' }).click();
   }
   await expect(page.getByText('PV 1', { exact: true })).toBeVisible({ timeout: 15000 });
   await expect(canvas).toHaveAttribute('data-arrow-count', /[1-9]\\d*/);
-  await expect(page.locator('.board-region')).toBeVisible();
-  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await expect(page.getByText('红 3 / 黑 3')).toBeVisible();
   await expect(page.getByText('分析模式：开启')).toBeVisible();
 
   await page.getByRole('button', { name: '分析模式' }).click();
   await expect(canvas).toHaveAttribute('data-arrow-count', '0');
-  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await expect(page.getByText('红 3 / 黑 3')).toBeVisible();
 });
 
 test('homepage engine only moves its selected side and new game preserves the preference', async ({ page }) => {
