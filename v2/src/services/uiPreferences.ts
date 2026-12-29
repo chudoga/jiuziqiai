@@ -8,6 +8,7 @@ export interface UiPreferences {
   music: boolean;
   musicVolume: number;
   vibration: boolean;
+  faceToFace: boolean;
   piecePatterns: boolean;
   coordinates: boolean;
   threatWarning: boolean;
@@ -24,6 +25,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   music: true,
   musicVolume: 35,
   vibration: true,
+  faceToFace: false,
   piecePatterns: true,
   coordinates: true,
   threatWarning: false,
