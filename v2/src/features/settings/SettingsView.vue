@@ -236,6 +236,7 @@ onMounted(async () => {
   if (saved && typeof saved === 'object') Object.assign(preferences, saved);
   try {
     repository.set('ui', { ...preferences });
+    repository.set('schemaVersion', 2);
   } catch {
     // The IndexedDB mirror remains the durable preference copy.
   }
