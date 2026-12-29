@@ -213,19 +213,21 @@ test('A-09 decorates toolbar and dynamically mounted buttons with icons and acce
   await dialog.getByRole('button', { name: '取消' }).click();
 });
 
-test('J-03 swallows same-button clicks within 160ms but allows different buttons', async ({ page }) => {
+test('J-03 treats rapid clicks as separate user actions without coupling toolbar controls', async ({ page }) => {
   await page.goto('/#/analysis');
   const toggle = page.getByRole('button', { name: '布局' });
   await toggle.evaluate((button) => {
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   });
+  await expect(page.locator('.layout-panel')).toHaveCount(0);
+  await toggle.click();
   await expect(page.locator('.layout-panel')).toBeVisible();
 
   const analysisMode = page.getByRole('button', { name: '分析模式' });
   const engineRed = page.getByRole('button', { name: '引擎执红' });
-  await analysisMode.evaluate((button) => button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
-  await engineRed.evaluate((button) => button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
+  await analysisMode.click();
+  await engineRed.click();
   await expect(analysisMode).toHaveAttribute('aria-pressed', 'true');
   await expect(engineRed).toHaveAttribute('aria-pressed', 'true');
 });
