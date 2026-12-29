@@ -19,6 +19,8 @@ import type { TaskHandle } from '../../engine/client';
 import { useUiPreferences } from '../../services/uiPreferences';
 import { DEFAULT_LAYOUT, useAnalysisMobileTab, useLayoutPreferences } from '../../services/layoutPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
+import { useStorageDatabase } from '../../storage/injection';
+import { SettingsRepository } from '../../storage/repositories';
 import { confirmDialog, requestTextDialog, showToast } from '../../services/feedback';
 import { shouldIgnoreWorkspaceShortcut } from '../../services/keyboardShortcuts';
 
@@ -45,6 +47,9 @@ const {
 const { boardFlipped } = storeToRefs(workspace);
 const { preferences } = useUiPreferences();
 const { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay } = useGamePersistence('分析棋局');
+const analysisSettingsRepository = new SettingsRepository(useStorageDatabase());
+const ANALYSIS_RECOVERY_KEY = 'jiuziqi.v2.analysis-recovery';
+let analysisRecoveryQueue = Promise.resolve();
 const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
 const { status: engineStatus, lastError: engineError } = storeToRefs(runtime);
 const { revision } = storeToRefs(game);
@@ -145,6 +150,62 @@ watch(availableMobilePanels, (available) => {
 }, { immediate: true });
 const moveNowMessage = ref('');
 const historyArchive = ref<string | null>(null);
+
+function persistAnalysisRecovery(): void {
+  if (historyArchive.value) return;
+  const serialized = game.serialize();
+  try {
+    globalThis.localStorage.setItem(ANALYSIS_RECOVERY_KEY, serialized);
+  } catch {
+    // IndexedDB remains the asynchronous recovery source when localStorage is unavailable.
+  }
+  analysisRecoveryQueue = analysisRecoveryQueue
+    .then(() => analysisSettingsRepository.set('analysis-recovery', serialized))
+    .catch(() => {
+      // The synchronous localStorage copy is still available if IndexedDB is blocked.
+    });
+}
+
+async function restoreAnalysisRecovery(): Promise<void> {
+  if (game.steps > 0) return;
+  let serialized: string | null = null;
+  try {
+    serialized = globalThis.localStorage.getItem(ANALYSIS_RECOVERY_KEY);
+  } catch {
+    // Fall back to IndexedDB.
+  }
+  if (!serialized) {
+    try {
+      serialized = await analysisSettingsRepository.get<string | null>('analysis-recovery', null);
+    } catch {
+      serialized = null;
+    }
+  }
+  if (!serialized) return;
+  try {
+    Game.deserialize(serialized);
+    game.loadSerialized(serialized);
+    try {
+      globalThis.localStorage.setItem(ANALYSIS_RECOVERY_KEY, serialized);
+    } catch {
+      // The IndexedDB copy remains available.
+    }
+  } catch {
+    try {
+      globalThis.localStorage.removeItem(ANALYSIS_RECOVERY_KEY);
+    } catch {
+      // Ignore unavailable storage.
+    }
+  }
+}
+
+function handleAnalysisPageHide(): void {
+  persistAnalysisRecovery();
+}
+function handleAnalysisVisibilityChange(): void {
+  if (globalThis.document.visibilityState === 'hidden') persistAnalysisRecovery();
+}
+const stopAnalysisRecoveryWatch = watch(revision, persistAnalysisRecovery);
 const historyCursor = ref<number | null>(null);
 const moveRecords = computed(() => {
   const turn = snapshot.value.turn;
@@ -319,13 +380,15 @@ const stopAnalysisWatch = watch(
   [liveAnalysisEnabled, revision, multiPV, depth, timeBudgetMs],
   runAnalysis,
 );
-onMounted(() => {
+onMounted(async () => {
   globalThis.document.addEventListener('keydown', handleAnalysisShortcut, true);
   globalThis.document.addEventListener('jiuziqi:more-action', handleMoreAction);
   globalThis.document.addEventListener('pointerdown', closeLayoutOnOutsideClick);
   globalThis.document.addEventListener('pointermove', updateWorkspaceResize);
   globalThis.document.addEventListener('pointerup', finishWorkspaceResize);
   globalThis.document.addEventListener('pointercancel', finishWorkspaceResize);
+  globalThis.addEventListener('pagehide', handleAnalysisPageHide);
+  globalThis.document.addEventListener('visibilitychange', handleAnalysisVisibilityChange);
   const sharedFen = route.query.fen;
   if (typeof sharedFen === 'string' && sharedFen.trim()) {
     try {
@@ -334,6 +397,8 @@ onMounted(() => {
     } catch (error) {
       moveNowMessage.value = error instanceof Error ? error.message : '分享链接中的 FEN 无效。';
     }
+  } else {
+    await restoreAnalysisRecovery();
   }
   // Start only after the board and workspace have mounted; EngineClient queues
   // the request until its Worker reports ready.
@@ -344,14 +409,18 @@ watch(() => lines.value.length, (length) => {
 });
 
 onBeforeUnmount(() => {
+  persistAnalysisRecovery();
   globalThis.document.removeEventListener('keydown', handleAnalysisShortcut, true);
   globalThis.document.removeEventListener('jiuziqi:more-action', handleMoreAction);
   globalThis.document.removeEventListener('pointerdown', closeLayoutOnOutsideClick);
   globalThis.document.removeEventListener('pointermove', updateWorkspaceResize);
   globalThis.document.removeEventListener('pointerup', finishWorkspaceResize);
   globalThis.document.removeEventListener('pointercancel', finishWorkspaceResize);
+  globalThis.removeEventListener('pagehide', handleAnalysisPageHide);
+  globalThis.document.removeEventListener('visibilitychange', handleAnalysisVisibilityChange);
   globalThis.document.body.classList.remove('workspace-resizing');
   stopAnalysisWatch();
+  stopAnalysisRecoveryWatch();
   cancelAnalysis();
   moveTask.value?.cancel();
   moveTask.value = null;
