@@ -317,7 +317,7 @@ function draw(): void {
 
 }
 
-function onPointerMove(event: MouseEvent): void {
+function onPointerMove(event: globalThis.MouseEvent): void {
   if (!props.interactive || props.disabled) {
     if (hoveredPoint.value !== -1) {
       hoveredPoint.value = -1;
