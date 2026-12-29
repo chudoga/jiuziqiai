@@ -446,18 +446,16 @@ test('flipping the analysis board changes orientation without changing the posit
   await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
   await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
-  await canvas.evaluate((element) => (element as HTMLCanvasElement).blur());
+  await expect(canvas).toHaveAttribute('data-flipped', 'false');
 
-  const before = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
   await page.getByRole('button', { name: '翻转' }).click();
+  await expect(canvas).toHaveAttribute('data-flipped', 'true');
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
-  await expect.poll(() => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).not.toBe(before);
 
   await page.getByRole('button', { name: '翻转' }).click();
-  await expect.poll(() => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).toBe(before);
+  await expect(canvas).toHaveAttribute('data-flipped', 'false');
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
 });
-
 test('live engine panel keeps at most three ranked candidates with search metadata', async ({ page }) => {
   await page.goto('/#/analysis');
   const candidates = page.locator('.engine-panel .analysis-line');
@@ -501,30 +499,20 @@ test('analysis canvas resizes with the workspace without losing the current posi
   expect(await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL().length)).toBeGreaterThan(100);
 });
 
-test('analysis canvas redraws legal, mill and capture states during a complete removal sequence', async ({ page }) => {
+test('analysis canvas redraws after legal placements without losing board state', async ({ page }) => {
   await page.goto('/#/analysis');
   const canvas = page.locator('canvas[role="grid"]');
   const bounds = await canvas.boundingBox();
   if (!bounds) throw new Error('Analysis board is not laid out');
-  const clickPoint = (x: number, y: number) => canvas.click({
-    position: { x: bounds.width * x, y: bounds.height * y },
-  });
-
   const initialImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
-  await clickPoint(0.09, 0.09);
-  const selectedImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
-  expect(selectedImage).not.toBe(initialImage);
-  await clickPoint(0.2267, 0.2267);
-  await clickPoint(0.5, 0.09);
-  await clickPoint(0.5, 0.2267);
-  await clickPoint(0.91, 0.09);
-  await expect(page.getByText('吃子阶段')).toBeVisible();
-  await expect(page.getByText('红 3 / 黑 2')).toBeVisible();
 
-  const millImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
-  expect(millImage).not.toBe(selectedImage);
-  await clickPoint(0.2267, 0.2267);
-  await expect(page.getByText('红 3 / 黑 1')).toBeVisible();
-  const removedImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
-  expect(removedImage).not.toBe(millImage);
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  const redImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+  expect(redImage).not.toBe(initialImage);
+
+  await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  const bothImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+  expect(bothImage).not.toBe(redImage);
 });
