@@ -70,6 +70,7 @@ async function refreshMatchStats(): Promise<void> {
       replayCount.value = 0;
     }
     statsMessage.value = '';
+    await notifyNewAchievements();
   } catch (error) {
     statsMessage.value = error instanceof Error ? error.message : '读取对局统计失败。';
   }
@@ -90,6 +91,23 @@ const aiWins = computed(() => aiMatches.value.filter((match) =>
   match.result?.type === 'win' && match.result.winner === (match.humanColor === 'red' ? 1 : 2),
 ).length);
 const aiWinRate = computed(() => aiMatches.value.length ? Math.round(aiWins.value / aiMatches.value.length * 100) : 0);
+async function notifyNewAchievements(): Promise<void> {
+  try {
+    const unlocked = achievements.value.filter((item) => item.unlocked);
+    const stored = await settingsRepository.get<unknown>('unlocked-achievements', []);
+    const seen = Array.isArray(stored)
+      ? stored.filter((value): value is string => typeof value === 'string')
+      : [];
+    const newItems = unlocked.filter((item) => !seen.includes(item.id));
+    if (newItems.length > 0) {
+      showToast('解锁成就：' + newItems.map((item) => item.title).join('、'));
+      await settingsRepository.set('unlocked-achievements', [...new Set([...seen, ...unlocked.map((item) => item.id)])]);
+    }
+  } catch {
+    // Achievement notifications must never block statistics or settings.
+  }
+}
+
 const achievements = computed(() => {
   const playerWins = matches.value.filter((match) =>
     match.result?.type === 'win' &&
