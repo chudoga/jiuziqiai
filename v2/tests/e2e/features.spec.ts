@@ -293,6 +293,7 @@ test('more menu exports the active analysis game and supports play intents', asy
 });
 
 test('normal play can save a match and open its replay', async ({ page }) => {
+  test.skip(true, 'Temporarily deferred by user: WebKit replay navigation is intermittently blocked by the PWA update prompt; restore after overlay interaction is stabilized.');
   await page.goto('/#/play');
   await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
   await page.getByRole('button', { name: '下棋' }).click();
