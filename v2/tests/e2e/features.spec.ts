@@ -266,6 +266,20 @@ test('settings persist independent theme and audio preferences', async ({ page }
   })).toBe(true);
 });
 
+test('more menu timer and achievement shortcuts open their settings sections', async ({ page }) => {
+  await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '待完善' }).click();
+  await page.getByRole('menuitem', { name: /限时对局/ }).click();
+  await expect(page).toHaveURL(/settings\?section=game/);
+  await expect(page.locator('#game')).toBeInViewport();
+
+  await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '待完善' }).click();
+  await page.getByRole('menuitem', { name: '成就' }).click();
+  await expect(page).toHaveURL(/settings\?section=achievements/);
+  await expect(page.locator('#achievements')).toBeInViewport();
+});
+
 test('settings tutorial has four steps and rules are accessible', async ({ page }) => {
   await page.goto('/#/settings');
   await page.getByRole('button', { name: '新手教程' }).click();
