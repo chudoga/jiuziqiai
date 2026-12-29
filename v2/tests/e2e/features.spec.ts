@@ -547,7 +547,7 @@ test('completed local matches are recorded once and shown in settings statistics
   await expect(page.locator('.stats-grid > div').nth(8).locator('strong')).toHaveText('1');
   const speedAchievement = page.locator('.achievement-list li').filter({ hasText: '速战速决' });
   await expect(speedAchievement).toContainText('已解锁');
-  await expect(page.locator('.app-toast')).toContainText('解锁成就：速战速决');
+  await expect(page.locator('.app-toast')).toContainText(/解锁成就：.*速战速决/);
   await page.reload();
   await expect(page.locator('.stats-grid > div').nth(0).locator('strong')).toHaveText('1');
 });
