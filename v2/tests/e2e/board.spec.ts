@@ -470,3 +470,61 @@ test('live engine panel keeps at most three ranked candidates with search metada
     await expect(candidate).toContainText(/\d+\s*ms/);
   }
 });
+
+
+test('invalid FEN import reports an error and preserves the active analysis position', async ({ page }) => {
+  await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '导入' }).click();
+  const dialog = page.getByRole('dialog', { name: '导入 FEN' });
+  await dialog.locator('textarea').fill('not-a-valid-fen');
+  await dialog.getByRole('button', { name: '载入 FEN' }).click();
+  await expect(page.locator('.analysis-feedback')).toContainText(/FEN|格式/);
+  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+});
+
+test('analysis canvas resizes with the workspace without losing the current position', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const desktopBounds = await canvas.boundingBox();
+  if (!desktopBounds) throw new Error('Desktop analysis board is not laid out');
+  await canvas.click({ position: { x: desktopBounds.width * 0.09, y: desktopBounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.setViewportSize({ width: 900, height: 1180 });
+  await expect.poll(async () => (await canvas.boundingBox())?.width ?? 0).toBeLessThan(desktopBounds.width);
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await expect.poll(async () => (await canvas.boundingBox())?.width ?? 0).toBeGreaterThan(desktopBounds.width * 0.8);
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  expect(await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL().length)).toBeGreaterThan(100);
+});
+
+test('analysis canvas redraws legal, mill and capture states during a complete removal sequence', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  const clickPoint = (x: number, y: number) => canvas.click({
+    position: { x: bounds.width * x, y: bounds.height * y },
+  });
+
+  const initialImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+  await clickPoint(0.09, 0.09);
+  const selectedImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+  expect(selectedImage).not.toBe(initialImage);
+  await clickPoint(0.2267, 0.2267);
+  await clickPoint(0.5, 0.09);
+  await clickPoint(0.5, 0.2267);
+  await clickPoint(0.91, 0.09);
+  await expect(page.getByText('吃子阶段')).toBeVisible();
+  await expect(page.getByText('红 3 / 黑 2')).toBeVisible();
+
+  const millImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+  expect(millImage).not.toBe(selectedImage);
+  await clickPoint(0.2267, 0.2267);
+  await expect(page.getByText('红 3 / 黑 1')).toBeVisible();
+  const removedImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+  expect(removedImage).not.toBe(millImage);
+});
