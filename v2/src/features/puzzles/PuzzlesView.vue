@@ -452,7 +452,17 @@ void loadProgress();
               </div>
             </article>
           </section>
-          <p v-if="!loading && visiblePuzzles.length === 0" class="muted">当前筛选没有题目。</p>
+          <div v-if="!loading && visiblePuzzles.length === 0" class="workspace-empty-state puzzle-empty-state">
+            <h3>{{ filter === 'all' ? '题库暂时没有可用题目' : '当前筛选没有题目' }}</h3>
+            <p v-if="filter === 'favorites'">收藏题目后，可以在这里集中练习。</p>
+            <p v-else-if="filter === 'solved'">完成题目后，已解开的残局会显示在这里。</p>
+            <p v-else-if="filter === 'unsolved'">当前没有待完成的题目，可以查看全部题目。</p>
+            <p v-else-if="filter === 'wrong'">练习中答错的题目会自动加入错题筛选。</p>
+            <p v-else>题库加载完成后，题目会显示在这里。</p>
+            <div class="card-actions">
+              <button type="button" class="primary" @click="filter = 'all'">查看全部题目</button>
+            </div>
+          </div>
         </div>
       </aside>
 
