@@ -466,3 +466,11 @@ test('completed local matches are recorded once and shown in settings statistics
   await page.reload();
   await expect(page.locator('.stats-grid > div').nth(0).locator('strong')).toHaveText('1');
 });
+
+
+test('more-menu actions unavailable on feature pages explain where they can be used', async ({ page }) => {
+  await page.goto('/#/puzzles');
+  await page.getByRole('button', { name: '待完善' }).click();
+  await page.getByRole('menuitem', { name: '悔棋' }).click();
+  await expect(page.locator('.app-toast')).toContainText('悔棋请在分析主页或对弈界面使用。');
+});
