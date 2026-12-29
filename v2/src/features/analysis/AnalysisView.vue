@@ -168,34 +168,41 @@ function persistAnalysisRecovery(): void {
 
 async function restoreAnalysisRecovery(): Promise<void> {
   if (game.steps > 0) return;
-  let serialized: string | null = null;
+  const restore = (serialized: string): boolean => {
+    try {
+      Game.deserialize(serialized);
+      game.loadSerialized(serialized);
+      try {
+        globalThis.localStorage.setItem(ANALYSIS_RECOVERY_KEY, serialized);
+      } catch {
+        // The IndexedDB copy remains available.
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  let localSerialized: string | null = null;
   try {
-    serialized = globalThis.localStorage.getItem(ANALYSIS_RECOVERY_KEY);
+    localSerialized = globalThis.localStorage.getItem(ANALYSIS_RECOVERY_KEY);
   } catch {
     // Fall back to IndexedDB.
   }
-  if (!serialized) {
-    try {
-      serialized = await analysisSettingsRepository.get<string | null>('analysis-recovery', null);
-    } catch {
-      serialized = null;
-    }
-  }
-  if (!serialized) return;
-  try {
-    Game.deserialize(serialized);
-    game.loadSerialized(serialized);
-    try {
-      globalThis.localStorage.setItem(ANALYSIS_RECOVERY_KEY, serialized);
-    } catch {
-      // The IndexedDB copy remains available.
-    }
-  } catch {
+  if (localSerialized && restore(localSerialized)) return;
+  if (localSerialized) {
     try {
       globalThis.localStorage.removeItem(ANALYSIS_RECOVERY_KEY);
     } catch {
       // Ignore unavailable storage.
     }
+  }
+
+  try {
+    const mirrored = await analysisSettingsRepository.get<string | null>('analysis-recovery', null);
+    if (mirrored) restore(mirrored);
+  } catch {
+    // A fresh analysis board remains usable when recovery storage is unavailable.
   }
 }
 
