@@ -82,6 +82,8 @@ const losses = computed(() => matches.value.filter((match) =>
   match.mode === 'ai' && match.result?.type === 'win' && match.result.winner !== (match.humanColor === 'red' ? 1 : 2),
 ).length);
 const localMatches = computed(() => matches.value.filter((match) => match.mode === 'local-two-player').length);
+const localRedWins = computed(() => matches.value.filter((match) => match.mode === 'local-two-player' && match.result?.type === 'win' && match.result.winner === 1).length);
+const localBlackWins = computed(() => matches.value.filter((match) => match.mode === 'local-two-player' && match.result?.type === 'win' && match.result.winner === 2).length);
 const draws = computed(() => matches.value.filter((match) => match.result?.type === 'draw').length);
 const aiMatches = computed(() => matches.value.filter((match) => match.mode === 'ai'));
 const aiWins = computed(() => aiMatches.value.filter((match) =>
@@ -291,12 +293,14 @@ function previewMusic(): void {
         <button type="button" @click="refreshMatchStats">刷新统计</button></div>
       <div class="stats-grid" aria-label="对局统计">
         <div><strong>{{ totalMatches }}</strong><span>总对局</span></div>
-        <div><strong>{{ wins }}</strong><span>胜局</span></div>
-        <div><strong>{{ losses }}</strong><span>负局</span></div>
+        <div><strong>{{ wins }}</strong><span>人机胜局</span></div>
+        <div><strong>{{ losses }}</strong><span>人机负局</span></div>
         <div><strong>{{ draws }}</strong><span>和棋</span></div>
         <div><strong>{{ aiMatches.length }}</strong><span>人机对局</span></div>
         <div><strong>{{ localMatches }}</strong><span>本地双人局</span></div>
         <div><strong>{{ aiWinRate }}%</strong><span>人机胜率</span></div>
+        <div><strong>{{ localRedWins }}</strong><span>本地红方胜局</span></div>
+        <div><strong>{{ localBlackWins }}</strong><span>本地黑方胜局</span></div>
       </div>
       <p v-if="statsMessage" role="status">{{ statsMessage }}</p>
       <ul class="branch-list">
