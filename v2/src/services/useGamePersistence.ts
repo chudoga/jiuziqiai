@@ -11,6 +11,8 @@ export interface PlayRecoverySettings {
   humanColorChoice: PlayColorChoice;
   humanColor: PieceColor;
   clockRemaining?: [number, number];
+  matchId?: string;
+  matchStartedAt?: number;
 }
 
 const RECOVERY_SETTINGS_KEY = 'jiuziqi.v2.play-recovery-settings';
@@ -54,6 +56,8 @@ export function useGamePersistence(defaultName: string) {
           'humanColorChoice' in parsed &&
           ['red', 'random', 'black'].includes(String(parsed.humanColorChoice)) &&
           'humanColor' in parsed && (parsed.humanColor === 'red' || parsed.humanColor === 'black') &&
+          (!('matchId' in parsed) || typeof parsed.matchId === 'string') &&
+          (!('matchStartedAt' in parsed) || (typeof parsed.matchStartedAt === 'number' && Number.isFinite(parsed.matchStartedAt) && parsed.matchStartedAt >= 0)) &&
           (!('clockRemaining' in parsed) || (
             Array.isArray(parsed.clockRemaining) && parsed.clockRemaining.length === 2 &&
             parsed.clockRemaining.every((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0)
