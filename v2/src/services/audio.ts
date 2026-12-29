@@ -109,8 +109,11 @@ export const AudioService = {
 
   vibrate(milliseconds = 35): void {
     const prefs = settings();
-    if (prefs.vibration && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      navigator.vibrate(milliseconds);
+    if (!prefs.vibration || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    try {
+      navigator.vibrate(Math.max(0, Math.min(500, Math.round(milliseconds))));
+    } catch {
+      // Unsupported or permission-blocked vibration must never interrupt a move.
     }
   },
 };
