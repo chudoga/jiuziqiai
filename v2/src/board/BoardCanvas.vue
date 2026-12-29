@@ -418,12 +418,20 @@ onMounted(() => {
     fallbackResize = draw;
     window.addEventListener('resize', fallbackResize);
   }
+  canvas.value?.addEventListener('pointermove', onPointerMove);
+  canvas.value?.addEventListener('mousemove', onPointerMove);
+  canvas.value?.addEventListener('pointerleave', onPointerLeave);
+  canvas.value?.addEventListener('mouseleave', onPointerLeave);
   draw();
 });
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
   if (fallbackResize) window.removeEventListener('resize', fallbackResize);
+  canvas.value?.removeEventListener('pointermove', onPointerMove);
+  canvas.value?.removeEventListener('mousemove', onPointerMove);
+  canvas.value?.removeEventListener('pointerleave', onPointerLeave);
+  canvas.value?.removeEventListener('mouseleave', onPointerLeave);
 });
 
 watch(
@@ -466,10 +474,6 @@ watch(
       :aria-label="ariaLabel"
       :aria-disabled="interactive ? disabled : undefined"
       @pointerdown="onPointerDown"
-      @pointermove="onPointerMove"
-      @mousemove="onPointerMove"
-      @pointerleave="onPointerLeave"
-      @mouseleave="onPointerLeave"
       @keydown="onKeyDown"
       @focus="isFocused = true"
       @blur="isFocused = false"
