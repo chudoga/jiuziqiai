@@ -257,18 +257,20 @@ const tutorialOpen = ref(false);
 const tutorialStep = ref(0);
 const rulesOpen = ref(false);
 const tutorialSteps = [
-  { title: '游戏目标', body: '双方各有 9 枚棋子。通过沿线连成三枚棋子形成“成三”，吃掉对方棋子，最终让对方少于 3 枚棋子或无合法走法。' },
-  { title: '游戏流程', body: '先轮流把棋子放到空点；双方 9 枚棋子全部放完后进入移动阶段；只剩 3 枚棋子且允许飞子时，可以移动到任意空点。' },
-  { title: '棋盘操作', body: '放置阶段点击空点落子；移动阶段先点选自己的棋子，再点目标空点；成三后选择一枚对方棋子吃掉。对局中可使用悔棋。' },
-  { title: '开始游戏', body: '可以选择本地双人或人机对战。人机模式可选择菜鸟、学徒、高手、专家、大师五档难度；进入对弈后轮流行棋。' },
+  { title: '落子', body: '双方各 9 枚棋子，红方先手，轮流把棋子放到棋盘空点上。可以点击棋盘点位完成落子。' },
+  { title: '成三吃子', body: '三枚己方棋子沿直线相连即为“成三”，可以吃掉对方一枚棋子。对方处于成三中的棋子受保护；如果对方所有棋子都在成三中，则可以任选一枚。' },
+  { title: '走子', body: '双方 18 枚棋子全部放置后，每次将一枚己方棋子沿棋盘连线移动到相邻空点。棋盘上的绿色圆点表示可走位置。' },
+  { title: '飞子与专业分析', body: '只剩 3 枚棋子时，启用飞子规则的一方可以移动到任意空点。分析主页还提供实时 Multi-PV 候选着法、局势评估曲线与棋谱复盘。' },
 ] as const;
 const ruleItems = [
-  { title: '棋盘与棋子', body: '棋盘有 24 个交叉点，每方 9 枚棋子，红方先行。' },
+  { title: '棋盘与棋子', body: '棋盘有 24 个交叉点，每方 9 枚棋子，红方先行，双方轮流行动。' },
   { title: '成三与吃子', body: '己方三枚棋子沿棋盘连线相连即成三，可吃掉对方一枚棋子。优先吃不在成三中的棋子；若对方所有棋子都在成三中，则可任选一枚。' },
-  { title: '放置阶段', body: '双方轮流将手中棋子放到空点，直到所有棋子放置完毕。' },
+  { title: '放置阶段', body: '双方轮流将手中棋子放到空点，直到双方各 9 枚棋子全部放置完毕。' },
   { title: '移动与飞行', body: '放置结束后，棋子沿棋盘连线移动到相邻空点；若一方只剩 3 枚棋子且启用飞子规则，该方可以飞到任意空点。' },
-  { title: '胜负条件', body: '对方棋子少于 3 枚，或轮到对方行棋时没有合法着法，即判胜。' },
-  { title: '和棋与分析', body: '重复局面或达到无吃子限步条件可判和；分析页可查看引擎评估、候选着法、棋谱和局势曲线。' },
+  { title: '胜负与和棋', body: '对方棋子少于 3 枚，或轮到对方行棋时没有合法着法，即判胜。重复局面或达到无吃子限步条件可判和。' },
+  { title: '引擎分析', body: '引擎可计算 Top 3 候选着法、评估分数与变例步骤；分析模式独立控制棋盘上是否显示候选着法箭头。' },
+  { title: '局势曲线', body: '分析主页自动生成局势曲线，每步走棋后更新；可在布局面板中显示或隐藏。' },
+  { title: '摆局与局面格式', body: '摆局支持红黑交替摆放、棋盘擦除和棋盒擦除，双方待摆数量差最多为 1。FEN 支持新旧格式，导入前会校验局面。' },
 ] as const;
 function openTutorial(): void {
   tutorialStep.value = 0;
@@ -352,8 +354,8 @@ function previewMusic(): void {
         </div>
         <div class="card-actions">
           <button type="button" :disabled="tutorialStep === 0" @click="tutorialStep -= 1">上一步</button>
-          <button type="button" @click="tutorialOpen = false">关闭</button>
-          <button type="button" class="primary-button" @click="advanceTutorial">{{ tutorialStep === tutorialSteps.length - 1 ? '完成' : '下一步' }}</button>
+          <button type="button" @click="tutorialOpen = false">跳过</button>
+          <button type="button" class="primary-button" @click="advanceTutorial">{{ tutorialStep === tutorialSteps.length - 1 ? '开始体验' : '下一步' }}</button>
         </div>
       </section>
     </div>
