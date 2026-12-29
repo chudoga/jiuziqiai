@@ -1958,22 +1958,34 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
   [role="tab"],
   .nav-link,
   .rail-brand {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: 44px !important;
+    min-height: 44px !important;
   }
   .rail-nav,
+  .rail-more-menu,
+  .analysis-toolbar,
+  .notation-actions,
+  .notation-history-actions,
+  .notation-save-controls,
+  .engine-actions,
+  .analysis-controls,
   .card-actions,
   .feature-toolbar,
   .mobile-panel-tabs,
   .play-choice-group,
   .replay-controls,
-  .replay-export-actions {
-    column-gap: max(8px, .5rem);
-    row-gap: max(8px, .5rem);
+  .replay-export-actions,
+  .puzzle-filters,
+  .puzzle-detail-actions,
+  .research-tools .card-actions {
+    column-gap: max(8px, .5rem) !important;
+    row-gap: max(8px, .5rem) !important;
   }
   label:has(input[type="checkbox"]),
   label:has(input[type="radio"]) {
-    min-height: 44px;
+    display: flex;
+    min-width: 44px;
+    min-height: 44px !important;
     align-items: center;
   }
 }
