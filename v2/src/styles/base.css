@@ -1946,3 +1946,53 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
     pointer-events: none;
   }
 }
+
+
+/* Touch-first controls: enforce the 44px minimum target on coarse pointers. */
+@media (pointer: coarse) {
+  button,
+  select,
+  input[type="button"],
+  input[type="submit"],
+  [role="button"],
+  [role="tab"],
+  .nav-link,
+  .rail-brand {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .rail-nav,
+  .card-actions,
+  .feature-toolbar,
+  .mobile-panel-tabs,
+  .play-choice-group,
+  .replay-controls,
+  .replay-export-actions {
+    column-gap: max(8px, .5rem);
+    row-gap: max(8px, .5rem);
+  }
+  label:has(input[type="checkbox"]),
+  label:has(input[type="radio"]) {
+    min-height: 44px;
+    align-items: center;
+  }
+}
+
+.workspace-empty-state {
+  display: grid;
+  min-height: 220px;
+  align-content: center;
+  justify-items: center;
+  gap: .65rem;
+  padding: 1.5rem;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  background: var(--surface-soft);
+  text-align: center;
+}
+.workspace-empty-state h2,
+.workspace-empty-state p { margin: 0; }
+.workspace-empty-state p { max-width: 38rem; color: var(--muted); }
+.workspace-empty-state .card-actions { justify-content: center; }
+.replay-empty-state { margin-top: 1rem; }
+.stats-empty-state { margin-top: .75rem; }
