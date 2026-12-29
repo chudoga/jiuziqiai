@@ -212,10 +212,35 @@ async function importBackup(event: Event): Promise<void> {
     input.value = '';
   }
 }
+async function persistPreferences(value: Preferences): Promise<void> {
+  try {
+    await settingsRepository.set('ui-preferences', { ...value });
+  } catch {
+    // The local preference copy remains usable when IndexedDB is unavailable.
+  }
+}
 onMounted(async () => {
-  const saved = repository.get<Partial<Preferences>>('ui', {});
-  Object.assign(preferences, saved);
+  let saved: Partial<Preferences> | null = null;
+  try {
+    saved = repository.get<Partial<Preferences> | null>('ui', null);
+  } catch {
+    // Recover from the IndexedDB mirror below when localStorage is unavailable.
+  }
+  if (!saved) {
+    try {
+      saved = await settingsRepository.get<Partial<Preferences> | null>('ui-preferences', null);
+    } catch {
+      saved = null;
+    }
+  }
+  if (saved && typeof saved === 'object') Object.assign(preferences, saved);
+  try {
+    repository.set('ui', { ...preferences });
+  } catch {
+    // The IndexedDB mirror remains the durable preference copy.
+  }
   applyTheme();
+  void persistPreferences(preferences);
   if (preferences.music) AudioService.setMusic(true, preferences.musicVolume);
   void refreshMatchStats();
   try { await refreshArchives(); } catch (error) {
@@ -223,7 +248,12 @@ onMounted(async () => {
   }
 });
 watch(preferences, (value) => {
-  repository.set('ui', { ...value });
+  try {
+    repository.set('ui', { ...value });
+  } catch {
+    // Keep the IndexedDB mirror even when localStorage is blocked.
+  }
+  void persistPreferences(value);
   applyTheme();
 }, { deep: true });
 watch(() => preferences.music, (enabled) => AudioService.setMusic(enabled, preferences.musicVolume));
