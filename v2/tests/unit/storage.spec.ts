@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/domain/game';
 import { LocalPreferencesRepository, type StorageLike } from '../../src/storage/preferences';
 import { validateBackupPayload } from '../../src/storage/validation';
+import { ResearchRepository } from '../../src/storage/repositories';
+import type { JiuziqiDatabase } from '../../src/storage/database';
+import type { ResearchWorkspaceRecord, ResearchBranchRecord } from '../../src/storage/types';
 import type { BackupPayload } from '../../src/storage/types';
 
 class MemoryStorage implements StorageLike {
@@ -26,6 +29,53 @@ class MemoryStorage implements StorageLike {
   key(index: number): string | null {
     return [...this.values.keys()][index] ?? null;
   }
+}
+
+class MemoryDatabase {
+  private readonly stores = new Map<string, Map<string, unknown>>();
+
+  private store(name: string): Map<string, unknown> {
+    let values = this.stores.get(name);
+    if (!values) {
+      values = new Map<string, unknown>();
+      this.stores.set(name, values);
+    }
+    return values;
+  }
+
+  async get(store: string, key: string): Promise<unknown | null> {
+    return this.store(store).get(String(key)) ?? null;
+  }
+
+  async getAll(store: string): Promise<unknown[]> {
+    return [...this.store(store).values()];
+  }
+
+  async put(store: string, value: unknown): Promise<void> {
+    const record = value as { id?: string; key?: string };
+    const key = store === 'settings' ? record.key : record.id;
+    if (!key) throw new Error('MemoryDatabase record key is missing');
+    this.store(store).set(key, value);
+  }
+
+  async delete(store: string, key: string): Promise<void> {
+    this.store(store).delete(String(key));
+  }
+}
+
+function workspaceRecord(id: string, serialized: string, createdAt: number): ResearchWorkspaceRecord {
+  return {
+    id,
+    name: id,
+    mainlineSerialized: serialized,
+    activeSerialized: serialized,
+    anchorSerialized: null,
+    anchorIndex: 0,
+    activeBranchId: null,
+    mode: 'browse',
+    createdAt,
+    updatedAt: createdAt,
+  };
 }
 
 function validBackup(): BackupPayload {
@@ -75,6 +125,56 @@ describe('2.0 storage boundaries', () => {
 
     expect(preferences.get('theme', 'dark')).toBe('dark');
     expect(storage.getItem('jiuziqi.v2.theme')).toBeNull();
+  });
+
+  it('keeps only the 20 newest research workspaces', async () => {
+    const database = new MemoryDatabase() as unknown as JiuziqiDatabase;
+    const repository = new ResearchRepository(database);
+    const serialized = new Game().serialize();
+
+    for (let index = 0; index < 21; index += 1) {
+      await repository.saveWorkspace(workspaceRecord('research-' + index, serialized, index));
+    }
+
+    const workspaces = await repository.listWorkspaces();
+    expect(workspaces).toHaveLength(20);
+    expect(workspaces.some((workspace) => workspace.id === 'research-0')).toBe(false);
+    expect(workspaces.some((workspace) => workspace.id === 'research-20')).toBe(true);
+  });
+
+  it('keeps the 30 newest research branches and reparents children of an evicted branch', async () => {
+    const database = new MemoryDatabase() as unknown as JiuziqiDatabase;
+    const repository = new ResearchRepository(database);
+    const serialized = new Game().serialize();
+    await repository.saveWorkspace(workspaceRecord('research-1', serialized, 0));
+
+    for (let index = 0; index < 30; index += 1) {
+      const record: ResearchBranchRecord = {
+        id: 'branch-' + index,
+        researchId: 'research-1',
+        name: 'Branch ' + index,
+        parentId: index === 0 ? null : 'branch-' + (index - 1),
+        serialized,
+        createdAt: index,
+        updatedAt: index,
+      };
+      await repository.saveBranch(record);
+    }
+
+    await repository.saveBranch({
+      id: 'branch-30',
+      researchId: 'research-1',
+      name: 'Branch 30',
+      parentId: 'branch-29',
+      serialized,
+      createdAt: 30,
+      updatedAt: 30,
+    });
+    const branches = await repository.listBranches('research-1');
+    expect(branches).toHaveLength(30);
+    expect(branches.some((branch) => branch.id === 'branch-0')).toBe(false);
+    expect(branches.find((branch) => branch.id === 'branch-1')?.parentId).toBeNull();
+    expect(branches.some((branch) => branch.id === 'branch-30')).toBe(true);
   });
 
   it('accepts a complete versioned 2.0 backup containing validated game data', () => {
