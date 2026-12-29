@@ -446,6 +446,7 @@ test('flipping the analysis board changes orientation without changing the posit
   await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
   await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  await canvas.evaluate((element) => (element as HTMLCanvasElement).blur());
 
   const before = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
   await page.getByRole('button', { name: '翻转' }).click();
