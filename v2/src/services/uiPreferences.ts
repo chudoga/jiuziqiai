@@ -25,7 +25,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   musicVolume: 35,
   vibration: true,
   piecePatterns: true,
-  coordinates: false,
+  coordinates: true,
   threatWarning: false,
   evaluationBar: true,
   flyAllowed: true,
