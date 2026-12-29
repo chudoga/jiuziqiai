@@ -4,6 +4,10 @@ import { LocalPreferencesRepository } from '../../storage/preferences';
 import { AudioService } from '../../services/audio';
 import { BackupService } from '../../storage/backup';
 import { useStorageDatabase } from '../../storage/injection';
+import { MatchRepository, SettingsRepository } from '../../storage/repositories';
+import type { MatchRecord } from '../../storage/types';
+import { useRoute } from 'vue-router';
+import { nextTick } from 'vue';
 import type { ArchiveRecord } from '../../storage/types';
 import { chooseFromDialog, confirmDialog, showToast } from '../../services/feedback';
 
@@ -23,7 +27,14 @@ interface Preferences {
   timeLimit: number;
 }
 const repository = new LocalPreferencesRepository();
-const backupService = new BackupService(useStorageDatabase());
+const database = useStorageDatabase();
+const backupService = new BackupService(database);
+const matchRepository = new MatchRepository(database);
+const settingsRepository = new SettingsRepository(database);
+const route = useRoute();
+const matches = ref<MatchRecord[]>([]);
+const solvedPuzzleCount = ref(0);
+const statsMessage = ref('');
 const preferences = reactive<Preferences>({
   theme: 'light', sound: true, soundVolume: 70, music: false, musicVolume: 35,
   vibration: false, piecePatterns: true, coordinates: false, threatWarning: true, evaluationBar: true, flyAllowed: true, quietLimit: 100, timeLimit: 0,
@@ -39,6 +50,50 @@ function applyTheme(): void {
 async function refreshArchives(): Promise<void> {
   archives.value = await backupService.listArchives();
 }
+
+async function refreshMatchStats(): Promise<void> {
+  try {
+    matches.value = await matchRepository.list();
+    const progress = await settingsRepository.get<unknown>('puzzle-progress', null);
+    if (progress && typeof progress === 'object' && 'solved' in progress && Array.isArray(progress.solved)) {
+      solvedPuzzleCount.value = progress.solved.filter((value): value is string => typeof value === 'string').length;
+    } else {
+      solvedPuzzleCount.value = 0;
+    }
+    statsMessage.value = '';
+  } catch (error) {
+    statsMessage.value = error instanceof Error ? error.message : '读取对局统计失败。';
+  }
+}
+const totalMatches = computed(() => matches.value.length);
+const wins = computed(() => matches.value.filter((match) => match.result?.type === 'win').length);
+const losses = computed(() => matches.value.filter((match) => match.result?.type === 'win').length === 0
+  ? 0
+  : matches.value.filter((match) => match.result?.type === 'win' && match.result.winner !== (match.humanColor === 'red' ? 1 : 2)).length);
+const draws = computed(() => matches.value.filter((match) => match.result?.type === 'draw').length);
+const aiMatches = computed(() => matches.value.filter((match) => match.mode === 'ai'));
+const aiWins = computed(() => aiMatches.value.filter((match) =>
+  match.result?.type === 'win' && match.result.winner === (match.humanColor === 'red' ? 1 : 2),
+).length);
+const aiWinRate = computed(() => aiMatches.value.length ? Math.round(aiWins.value / aiMatches.value.length * 100) : 0);
+const achievements = computed(() => {
+  const playerWins = matches.value.filter((match) =>
+    match.result?.type === 'win' &&
+    (match.mode !== 'ai' || match.result.winner === (match.humanColor === 'red' ? 1 : 2)),
+  );
+  return [
+    { id: 'first-win', title: '首胜', description: '赢得一场人机对局', unlocked: matches.value.some((match) => match.mode === 'ai' && match.result?.type === 'win' && match.result.winner === (match.humanColor === 'red' ? 1 : 2)) },
+    { id: 'master-challenge', title: '大师挑战', description: '大师难度下战胜引擎', unlocked: matches.value.some((match) => match.mode === 'ai' && match.difficulty === 'master' && match.result?.type === 'win' && match.result.winner === (match.humanColor === 'red' ? 1 : 2)) },
+    { id: 'triple-mill', title: '三连大师', description: '单局至少吃掉对方 3 子', unlocked: matches.value.some((match) => match.moves.filter((move) => move.remove !== null).length >= 3) },
+    { id: 'perfect-defense', title: '完美防守', description: '获胜且己方没有被吃子', unlocked: playerWins.some((match) => match.winnerPiecesLost === 0) },
+    { id: 'comeback', title: '绝地反击', description: '己方仅剩 3 子时获胜', unlocked: playerWins.some((match) => match.winnerPiecesRemaining === 3) },
+    { id: 'speed', title: '速战速决', description: '15 步以内获胜', unlocked: playerWins.some((match) => match.moves.length <= 15) },
+    { id: 'puzzle-beginner', title: '解题新手', description: '解开 5 道题', unlocked: solvedPuzzleCount.value >= 5 },
+    { id: 'puzzle-expert', title: '解题专家', description: '解开 30 道题', unlocked: solvedPuzzleCount.value >= 30 },
+    { id: 'replay-expert', title: '复盘专家', description: '完成 5 场对局记录', unlocked: matches.value.length >= 5 },
+  ];
+});
+
 async function createBackup(): Promise<void> {
   try {
     const id = 'archive-' + Date.now().toString(36);
@@ -129,6 +184,7 @@ onMounted(async () => {
   Object.assign(preferences, saved);
   applyTheme();
   if (preferences.music) AudioService.setMusic(true, preferences.musicVolume);
+  void refreshMatchStats();
   try { await refreshArchives(); } catch (error) {
     backupMessage.value = error instanceof Error ? error.message : '无法读取备份列表。';
   }
@@ -157,6 +213,13 @@ async function chooseTheme(): Promise<void> {
     showToast('界面主题已切换。');
   }
 }
+watch(() => route.query.section, (section) => {
+  if (typeof section !== 'string') return;
+  void nextTick(() => {
+    globalThis.document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}, { immediate: true });
+
 const themeLabel = computed(() => ({
   light: '浅色',
   dark: '深色',
@@ -202,7 +265,7 @@ function previewMusic(): void {
           <option :value="100">双方各 50 步</option>
         </select>
       </label>
-      <label>限时对局（超时判负）
+      <label id="game">限时对局（超时判负）
         <select v-model.number="preferences.timeLimit">
           <option :value="0">不限时</option>
           <option :value="300">每方 5 分钟</option>
@@ -210,6 +273,37 @@ function previewMusic(): void {
         </select>
       </label>
     </div>
+
+    <section id="statistics" class="settings-card">
+      <div class="page-heading"><div><h2>战绩统计</h2><p class="muted">数据来自已完成的正式对弈记录。</p></div>
+        <button type="button" @click="refreshMatchStats">刷新统计</button></div>
+      <div class="stats-grid" aria-label="对局统计">
+        <div><strong>{{ totalMatches }}</strong><span>总对局</span></div>
+        <div><strong>{{ wins }}</strong><span>胜局</span></div>
+        <div><strong>{{ losses }}</strong><span>负局</span></div>
+        <div><strong>{{ draws }}</strong><span>和棋</span></div>
+        <div><strong>{{ aiMatches.length }}</strong><span>人机对局</span></div>
+        <div><strong>{{ aiWinRate }}%</strong><span>人机胜率</span></div>
+      </div>
+      <p v-if="statsMessage" role="status">{{ statsMessage }}</p>
+      <ul class="branch-list">
+        <li v-for="match in matches.slice(0, 8)" :key="match.id">
+          <span>{{ match.mode === 'ai' ? '人机' : '本地双人' }} · {{ match.result?.type === 'draw' ? '和棋' : match.result?.type === 'win' ? (match.result.winner === 1 ? '红方胜' : '黑方胜') : '未完成' }} · {{ new Date(match.finishedAt ?? match.startedAt).toLocaleString() }}</span>
+        </li>
+      </ul>
+      <p v-if="matches.length === 0" class="muted">暂无已完成的对局记录。</p>
+    </section>
+
+    <section id="achievements" class="settings-card">
+      <div class="page-heading"><div><h2>成就</h2><p class="muted">成就根据已保存的正式对局和题库进度自动解锁。</p></div>
+        <span>{{ achievements.filter((item) => item.unlocked).length }} / {{ achievements.length }} 已解锁</span></div>
+      <ul class="branch-list achievement-list">
+        <li v-for="item in achievements" :key="item.id">
+          <span><strong>{{ item.title }}</strong> · {{ item.description }}</span>
+          <span :aria-label="item.unlocked ? '已解锁' : '未解锁'">{{ item.unlocked ? '已解锁' : '未解锁' }}</span>
+        </li>
+      </ul>
+    </section>
 
     <section class="settings-card backup-panel">
       <div class="page-heading"><div><h2>数据备份与恢复</h2>
