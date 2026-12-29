@@ -1927,10 +1927,10 @@ body.workspace-resizing * { cursor: col-resize !important; user-select: none !im
 
 
 /* Face-to-face reminder is only shown in portrait local two-player sessions. */
-.play-layout .board-region { position: relative; }
+.play-layout .board-region, .analysis-layout .board-region { position: relative; }
 .face-to-face-turn { display: none; }
 @media (orientation: portrait) {
-  .play-layout .face-to-face-turn {
+  .play-layout .face-to-face-turn, .analysis-layout .face-to-face-turn {
     position: absolute;
     z-index: 3;
     inset: 38% 8% auto;
