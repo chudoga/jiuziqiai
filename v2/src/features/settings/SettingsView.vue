@@ -236,9 +236,9 @@ async function chooseTheme(): Promise<void> {
     '界面主题',
     '选择一种界面配色。',
     [
-      { label: '浅色', value: 'light' },
+      { label: '木纹', value: 'light' },
       { label: '深色', value: 'dark' },
-      { label: '青绿', value: 'green' },
+      { label: '护眼绿', value: 'green' },
     ],
   );
   if (selected === 'light' || selected === 'dark' || selected === 'green') {
@@ -282,9 +282,9 @@ function advanceTutorial(): void {
 }
 
 const themeLabel = computed(() => ({
-  light: '浅色',
+  light: '木纹',
   dark: '深色',
-  green: '青绿',
+  green: '护眼绿',
 }[preferences.theme]));
 
 function previewSound(): void {
