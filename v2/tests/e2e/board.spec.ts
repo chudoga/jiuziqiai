@@ -516,3 +516,42 @@ test('analysis canvas redraws after legal placements without losing board state'
   const bothImage = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
   expect(bothImage).not.toBe(redImage);
 });
+
+
+test('analysis board exposes last-move, legal-target and hover-preview states', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+
+  await expect(canvas).toHaveAttribute('data-selected-point', '-1');
+  await expect(canvas).toHaveAttribute('data-legal-targets', /0/);
+  await canvas.hover({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.09 } });
+  await expect(canvas).toHaveAttribute('data-hovered-point', '1');
+
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(canvas).toHaveAttribute('data-last-move', '0');
+  await expect(canvas).toHaveAttribute('data-legal-targets', /1/);
+});
+
+test('analysis board highlights a formed mill and legal capture targets', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  const play = async (x: number, y: number) => {
+    await canvas.click({ position: { x: bounds.width * x, y: bounds.height * y } });
+  };
+
+  await play(0.09, 0.09);       // 红 0
+  await play(0.2267, 0.2267);   // 黑 8
+  await play(0.2267, 0.09);     // 红 1
+  await play(0.3633, 0.2267);   // 黑 9
+  await play(0.3633, 0.09);     // 红 2，形成 0-1-2 成三
+
+  await expect(canvas).toHaveAttribute('data-removing', 'true');
+  await expect(canvas).toHaveAttribute('data-last-move', '2');
+  await expect(canvas).toHaveAttribute('data-active-mills', '0-1-2');
+  await expect(canvas).toHaveAttribute('data-legal-removals', /[0-9]/);
+  await expect(page.getByText('吃子阶段')).toBeVisible();
+});
