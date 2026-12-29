@@ -285,7 +285,7 @@ test('settings tutorial has four steps and rules are accessible', async ({ page 
   await page.getByRole('button', { name: '新手教程' }).click();
   const tutorial = page.locator('.help-dialog').first();
   await expect(tutorial.getByRole('heading', { name: '落子' })).toBeVisible();
-  await expect(tutorial).toContainText('双方各有 9 枚棋子');
+  await expect(tutorial).toContainText('双方各 9 枚棋子');
   for (const title of ['成三吃子', '走子', '飞子与专业分析']) {
     await tutorial.getByRole('button', { name: '下一步' }).click();
     await expect(tutorial.getByRole('heading', { name: title })).toBeVisible();
