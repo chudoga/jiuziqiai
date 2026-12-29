@@ -447,7 +447,7 @@ function previewMusic(): void {
   font-variant-numeric: tabular-nums;
 }
 .stats-grid span {
-  color: var(--muted-text, #766b5d);
+  color: var(--muted, #766b5d);
   font-size: .88rem;
 }
 .help-overlay {
@@ -464,7 +464,7 @@ function previewMusic(): void {
   max-height: min(82vh, 720px);
   overflow: auto;
   padding: 24px;
-  border: 1px solid var(--border-color, #d8c9ad);
+  border: 1px solid var(--border, #d8c9ad);
   border-radius: 18px;
   background: var(--surface, #fffaf0);
   box-shadow: 0 18px 56px rgb(0 0 0 / 28%);
