@@ -245,6 +245,9 @@ test('piece pattern preference is enabled by default and persists when disabled'
 
 test('settings persist independent theme and audio preferences', async ({ page }) => {
   await page.goto('/#/settings');
+  await expect(page.getByRole('checkbox', { name: '震动反馈（设备支持时）' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: '成三威胁预警' })).not.toBeChecked();
+  await expect(page.locator('input[type="range"]').first()).toHaveValue('100');
   await page.getByRole('button', { name: /选择主题/ }).click();
   await page.getByRole('dialog', { name: '界面主题' }).getByRole('button', { name: '浅色' }).click();
   await expect.poll(() => page.locator('html').getAttribute('data-theme')).toBe('light');
