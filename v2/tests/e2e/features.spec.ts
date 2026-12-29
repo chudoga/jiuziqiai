@@ -249,9 +249,16 @@ test('settings persist independent theme and audio preferences', async ({ page }
   await expect(page.getByRole('checkbox', { name: '棋盘坐标' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: '成三威胁预警' })).not.toBeChecked();
   await expect(page.locator('input[type="range"]').first()).toHaveValue('100');
+  await expect(page.locator('input[type="range"]').nth(1)).toHaveValue('35');
+  await expect(page.getByLabel('背景音乐')).toBeChecked();
   await page.getByRole('button', { name: /选择主题/ }).click();
   await page.getByRole('dialog', { name: '界面主题' }).getByRole('button', { name: '浅色' }).click();
   await expect.poll(() => page.locator('html').getAttribute('data-theme')).toBe('light');
+  await page.getByLabel('背景音乐').uncheck();
+  await expect.poll(async () => page.evaluate(() => {
+    const raw = localStorage.getItem('jiuziqi.v2.ui');
+    return raw ? JSON.parse(raw).music : true;
+  })).toBe(false);
   await page.getByLabel('背景音乐').check();
   await expect.poll(async () => page.evaluate(() => {
     const raw = localStorage.getItem('jiuziqi.v2.ui');
