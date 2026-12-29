@@ -548,17 +548,3 @@ test('analysis board highlights a formed mill and legal capture targets', async 
   await expect(canvas).toHaveAttribute('data-legal-removals', /[0-9]/);
   await expect(page.getByText('吃子阶段')).toBeVisible();
 });
-  };
-
-  await play(0.09, 0.09);       // 红 0
-  await play(0.2267, 0.2267);   // 黑 8
-  await play(0.2267, 0.09);     // 红 1
-  await play(0.3633, 0.2267);   // 黑 9
-  await play(0.3633, 0.09);     // 红 2，形成 0-1-2 成三
-
-  await expect(canvas).toHaveAttribute('data-removing', 'true');
-  await expect(canvas).toHaveAttribute('data-last-move', '2');
-  await expect(canvas).toHaveAttribute('data-active-mills', '0-1-2');
-  await expect(canvas).toHaveAttribute('data-legal-removals', /[0-9]/);
-  await expect(page.getByText('吃子阶段')).toBeVisible();
-});
