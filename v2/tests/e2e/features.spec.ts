@@ -467,6 +467,7 @@ test('completed local matches are recorded once and shown in settings statistics
   await page.goto('/#/settings');
   await expect(page.locator('.stats-grid > div').nth(0).locator('strong')).toHaveText('1');
   await expect(page.locator('.stats-grid > div').nth(5).locator('strong')).toHaveText('1');
+  await expect(page.locator('.stats-grid > div').nth(8).locator('strong')).toHaveText('1');
   await page.reload();
   await expect(page.locator('.stats-grid > div').nth(0).locator('strong')).toHaveText('1');
 });
