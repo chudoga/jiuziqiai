@@ -276,10 +276,7 @@ export class ResearchRepository {
       if (branches.length >= 30) {
         const workspace = await this.loadWorkspace(record.researchId).catch(() => null);
         const activeId = workspace?.activeBranchId ?? null;
-        const leaves = branches.filter((branch) =>
-          branch.id !== activeId && !branches.some((child) => child.parentId === branch.id),
-        );
-        const victim = leaves[0] ?? branches.find((branch) => branch.id !== activeId) ?? branches[0];
+        const victim = branches.find((branch) => branch.id !== activeId) ?? branches[0];
         if (victim) {
           for (const child of branches.filter((branch) => branch.parentId === victim.id)) {
             await this.database.put('branches', {
