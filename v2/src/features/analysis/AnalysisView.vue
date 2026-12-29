@@ -229,6 +229,11 @@ const phaseLabel = computed(() => {
   return '本局结束';
 });
 const turnLabel = computed(() => (snapshot.value.turn === 1 ? '红方行棋' : '黑方行棋'));
+const faceToFaceMessage = computed(() =>
+  preferences.value.faceToFace && aiMask.value === 0 && !historyArchive.value && !game.isOver
+    ? '请对面的玩家观看棋盘，轮到' + (snapshot.value.turn === 1 ? '红方' : '黑方') + '了！'
+    : '',
+);
 const redPieces = computed(() => snapshot.value.board.filter((cell) => cell === 1).length);
 const blackPieces = computed(() => snapshot.value.board.filter((cell) => cell === 2).length);
 const shouldHomeMove = computed(
@@ -856,6 +861,7 @@ function formatScore(score: number): string {
         @keydown="handleWorkspaceResizeKey('analysis', $event)"
       />
       <section class="board-region" aria-label="九子棋棋盘">
+        <div v-if="faceToFaceMessage" class="face-to-face-turn" role="status">{{ faceToFaceMessage }}</div>
         <BoardCanvas
           :snapshot="snapshot"
           :flipped="boardFlipped"
