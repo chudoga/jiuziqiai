@@ -21,7 +21,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   theme: 'light',
   sound: true,
   soundVolume: 100,
-  music: false,
+  music: true,
   musicVolume: 35,
   vibration: true,
   piecePatterns: true,
