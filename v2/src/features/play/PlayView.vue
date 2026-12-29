@@ -279,6 +279,67 @@ async function requestHint(): Promise<void> {
   }
 }
 
+function handleMoreAction(event: Event): void {
+  const action = (event as globalThis.CustomEvent<string>).detail;
+  if (typeof action !== 'string') return;
+  if (action === 'undo') {
+    undoMove();
+  } else if (action === 'hint') {
+    void requestHint();
+  } else if (action === 'flip') {
+    workspace.flipBoard();
+  } else if (action === 'resign') {
+    void resignGame();
+  } else if (action === 'draw') {
+    void agreeDraw();
+  } else if (action === 'replay' || action === 'export' || action === 'favorite') {
+    if (!game.steps) {
+      showToast('当前对局还没有棋步，无法执行此操作。');
+      return;
+    }
+    void saveCurrentGame(game.serialize()).then(() => {
+      const id = savedGameId.value;
+      if (!id) {
+        showToast(saveMessage.value || '保存棋谱失败。');
+        return;
+      }
+      if (action === 'replay') {
+        openSavedReplay();
+      } else if (action === 'export') {
+        void router.push({ path: '/replay/' + encodeURIComponent(id), query: { action: 'export' } });
+      } else {
+        try {
+          const key = 'jiuziqi.v2.favorite-game-ids';
+          const raw = globalThis.localStorage.getItem(key);
+          const parsed: unknown = raw ? JSON.parse(raw) : [];
+          const ids = Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string') : [];
+          globalThis.localStorage.setItem(key, JSON.stringify([id, ...ids.filter((value) => value !== id)]));
+          showToast('当前对局已加入收藏夹。');
+        } catch {
+          showToast('浏览器存储不可用，无法保存收藏。');
+        }
+      }
+    });
+  } else if (action === 'share') {
+    const url = new URL(globalThis.location.href);
+    url.hash = 'fen=' + encodeURIComponent(game.toFEN());
+    const clipboard = globalThis.navigator.clipboard;
+    if (!clipboard) {
+      showToast('当前浏览器不支持自动复制分享链接。');
+      return;
+    }
+    void clipboard.writeText(url.toString())
+      .then(() => showToast('当前对局分享链接已复制。'))
+      .catch(() => showToast('无法访问剪贴板，请使用浏览器地址栏分享。'));
+  } else if (action === 'import') {
+    showToast('导入局面请先返回分析主页。');
+  } else if (action === 'save-branch') {
+    showToast('研究分支请先返回分析主页。');
+  } else {
+    showToast('此功能当前仅在分析主页或设置页提供。');
+  }
+}
+
 async function agreeDraw(): Promise<void> {
   optionsOpen.value = false;
   if (game.isOver || game.steps === 0) return;
@@ -389,6 +450,7 @@ function handlePlayShortcut(event: globalThis.KeyboardEvent): void {
 
 onMounted(() => {
   globalThis.document.addEventListener('keydown', handlePlayShortcut);
+  globalThis.document.addEventListener('jiuziqi:more-action', handleMoreAction);
   void checkRecovery();
   clockTimer = globalThis.setInterval(tickClock, 200);
 });
@@ -402,6 +464,7 @@ watch(revision, () => {
 
 onBeforeUnmount(() => {
   globalThis.document.removeEventListener('keydown', handlePlayShortcut);
+  globalThis.document.removeEventListener('jiuziqi:more-action', handleMoreAction);
   if (clockTimer !== null) globalThis.clearInterval(clockTimer);
   clockTimer = null;
   stopRecoveryWatch();
