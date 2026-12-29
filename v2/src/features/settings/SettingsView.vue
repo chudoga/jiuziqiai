@@ -33,6 +33,7 @@ const settingsRepository = new SettingsRepository(database);
 const route = useRoute();
 const matches = ref<MatchRecord[]>([]);
 const solvedPuzzleCount = ref(0);
+const replayCount = ref(0);
 const statsMessage = ref('');
 const preferences = reactive<Preferences>({
   theme: 'light', sound: true, soundVolume: 70, music: false, musicVolume: 35,
@@ -58,6 +59,15 @@ async function refreshMatchStats(): Promise<void> {
       solvedPuzzleCount.value = progress.solved.filter((value): value is string => typeof value === 'string').length;
     } else {
       solvedPuzzleCount.value = 0;
+    }
+    try {
+      const replayedRaw = globalThis.localStorage.getItem('jiuziqi.v2.replayed-game-ids');
+      const replayed: unknown = replayedRaw ? JSON.parse(replayedRaw) : [];
+      replayCount.value = Array.isArray(replayed)
+        ? new Set(replayed.filter((value): value is string => typeof value === 'string')).size
+        : 0;
+    } catch {
+      replayCount.value = 0;
     }
     statsMessage.value = '';
   } catch (error) {
@@ -92,7 +102,7 @@ const achievements = computed(() => {
     { id: 'speed', title: '速战速决', description: '15 步以内获胜', unlocked: playerWins.some((match) => match.moves.length <= 15) },
     { id: 'puzzle-beginner', title: '解题新手', description: '解开 5 道题', unlocked: solvedPuzzleCount.value >= 5 },
     { id: 'puzzle-expert', title: '解题专家', description: '解开 30 道题', unlocked: solvedPuzzleCount.value >= 30 },
-    { id: 'replay-expert', title: '复盘专家', description: '完成 5 场对局记录', unlocked: matches.value.length >= 5 },
+    { id: 'replay-expert', title: '复盘专家', description: '至少回放 5 份不同棋谱', unlocked: replayCount.value >= 5 },
   ];
 });
 
