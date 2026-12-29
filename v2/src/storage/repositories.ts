@@ -154,8 +154,17 @@ export class ResearchRepository {
         throw new Error('Active research branch does not exist');
       }
     }
+    const workspaceKey = this.workspaceKey(record.id);
+    const existingWorkspace = await this.database.get('settings', workspaceKey);
+    if (!existingWorkspace) {
+      const workspaces = await this.listWorkspaces();
+      if (workspaces.length >= 20) {
+        const oldest = workspaces[workspaces.length - 1];
+        if (oldest) await this.deleteWorkspace(oldest.id);
+      }
+    }
     const setting: SettingRecord = {
-      key: this.workspaceKey(record.id),
+      key: workspaceKey,
       value: { ...record, updatedAt: Date.now() },
       updatedAt: Date.now(),
     };
@@ -261,6 +270,29 @@ export class ResearchRepository {
       throw new Error('Research and branch ids are required');
     }
     Game.deserialize(record.serialized);
+    const existing = await this.database.get('branches', record.id);
+    if (!existing) {
+      const branches = await this.listBranches(record.researchId);
+      if (branches.length >= 30) {
+        const workspace = await this.loadWorkspace(record.researchId).catch(() => null);
+        const activeId = workspace?.activeBranchId ?? null;
+        const leaves = branches.filter((branch) =>
+          branch.id !== activeId && !branches.some((child) => child.parentId === branch.id),
+        );
+        const victim = leaves[0] ?? branches.find((branch) => branch.id !== activeId) ?? branches[0];
+        if (victim) {
+          for (const child of branches.filter((branch) => branch.parentId === victim.id)) {
+            await this.database.put('branches', {
+              ...child,
+              parentId: victim.parentId,
+              updatedAt: Date.now(),
+            });
+          }
+          if (record.parentId === victim.id) record = { ...record, parentId: victim.parentId };
+          await this.database.delete('branches', victim.id);
+        }
+      }
+    }
     await this.database.put('branches', record);
   }
 
