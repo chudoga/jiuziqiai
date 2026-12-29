@@ -260,6 +260,11 @@ test('play result overlay reports a resignation and offers a clean rematch', asy
   const result = page.getByRole('dialog', { name: '对局结果' });
   await expect(result).toBeVisible();
   await expect(result).toContainText('红方获胜');
+  await result.getByRole('button', { name: '查看棋盘' }).click();
+  await expect(page.getByRole('dialog', { name: '对局结果' })).toHaveCount(0);
+  await expect(page.locator('canvas[role="grid"]')).toBeVisible();
+  await page.getByRole('button', { name: '查看结果' }).click();
+  await expect(page.getByRole('dialog', { name: '对局结果' })).toBeVisible();
   await page.getByRole('button', { name: '再来一局' }).click();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await expect(page.getByRole('dialog', { name: '对局结果' })).toHaveCount(0);
