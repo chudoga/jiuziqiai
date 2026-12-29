@@ -83,6 +83,11 @@ export function useUiPreferences() {
     } else {
       preferences.value = { ...DEFAULT_UI_PREFERENCES, ...local };
     }
+    try {
+      await settingsRepository.set('ui-preferences', { ...preferences.value });
+    } catch {
+      // Local preferences remain available if IndexedDB cannot be opened.
+    }
     globalThis.document.documentElement.dataset.theme = preferences.value.theme;
   });
   return { preferences };
