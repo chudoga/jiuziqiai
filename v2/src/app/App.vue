@@ -86,22 +86,6 @@ function decorateInteractiveElements(root: globalThis.Document | globalThis.Elem
 }
 
 let buttonDecorationObserver: globalThis.MutationObserver | null = null;
-const lastButtonClickAt = new WeakMap<object, number>();
-
-function handleRepeatedButtonClick(event: globalThis.MouseEvent): void {
-  if (!(event.target instanceof globalThis.Element)) return;
-  const button = event.target.closest('button');
-  if (!button) return;
-  const now = globalThis.performance.now();
-  const lastClick = lastButtonClickAt.get(button);
-  if (lastClick !== undefined && now - lastClick < 160) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    return;
-  }
-  lastButtonClickAt.set(button, now);
-}
-
 function observeInteractiveElements(): void {
   decorateInteractiveElements();
   buttonDecorationObserver = new globalThis.MutationObserver((records) => {
@@ -138,13 +122,11 @@ function handleGlobalKeydown(event: KeyboardEvent): void {
 onMounted(() => {
   globalThis.document.addEventListener('pointerdown', handleGlobalPointerDown);
   globalThis.document.addEventListener('keydown', handleGlobalKeydown);
-  globalThis.document.addEventListener('click', handleRepeatedButtonClick, true);
   observeInteractiveElements();
 });
 onBeforeUnmount(() => {
   globalThis.document.removeEventListener('pointerdown', handleGlobalPointerDown);
   globalThis.document.removeEventListener('keydown', handleGlobalKeydown);
-  globalThis.document.removeEventListener('click', handleRepeatedButtonClick, true);
   buttonDecorationObserver?.disconnect();
   buttonDecorationObserver = null;
 });
