@@ -4,6 +4,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
 import PwaUpdatePrompt from '../pwa/PwaUpdatePrompt.vue';
 import FeedbackHost from './FeedbackHost.vue';
 import { showToast } from '../services/feedback';
+import { AudioService } from '../services/audio';
 
 const appError = ref('');
 const moreOpen = ref(false);
@@ -120,12 +121,24 @@ function handleGlobalKeydown(event: KeyboardEvent): void {
   event.preventDefault();
   closeMoreMenu(true);
 }
+function unlockAudioOnce(): void {
+  AudioService.unlock();
+  globalThis.document.removeEventListener('pointerdown', unlockAudioOnce, true);
+  globalThis.document.removeEventListener('click', unlockAudioOnce, true);
+  globalThis.document.removeEventListener('keydown', unlockAudioOnce, true);
+}
 onMounted(() => {
+  globalThis.document.addEventListener('pointerdown', unlockAudioOnce, true);
+  globalThis.document.addEventListener('click', unlockAudioOnce, true);
+  globalThis.document.addEventListener('keydown', unlockAudioOnce, true);
   globalThis.document.addEventListener('pointerdown', handleGlobalPointerDown);
   globalThis.document.addEventListener('keydown', handleGlobalKeydown);
   observeInteractiveElements();
 });
 onBeforeUnmount(() => {
+  globalThis.document.removeEventListener('pointerdown', unlockAudioOnce, true);
+  globalThis.document.removeEventListener('click', unlockAudioOnce, true);
+  globalThis.document.removeEventListener('keydown', unlockAudioOnce, true);
   globalThis.document.removeEventListener('pointerdown', handleGlobalPointerDown);
   globalThis.document.removeEventListener('keydown', handleGlobalKeydown);
   buttonDecorationObserver?.disconnect();
