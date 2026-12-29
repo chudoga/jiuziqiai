@@ -36,8 +36,8 @@ const solvedPuzzleCount = ref(0);
 const replayCount = ref(0);
 const statsMessage = ref('');
 const preferences = reactive<Preferences>({
-  theme: 'light', sound: true, soundVolume: 70, music: false, musicVolume: 35,
-  vibration: false, piecePatterns: true, coordinates: false, threatWarning: true, evaluationBar: true, flyAllowed: true, quietLimit: 100, timeLimit: 0,
+  theme: 'light', sound: true, soundVolume: 100, music: false, musicVolume: 35,
+  vibration: true, piecePatterns: true, coordinates: false, threatWarning: false, evaluationBar: true, flyAllowed: true, quietLimit: 100, timeLimit: 0,
 });
 const archives = ref<ArchiveRecord[]>([]);
 const backupMessage = ref('');
