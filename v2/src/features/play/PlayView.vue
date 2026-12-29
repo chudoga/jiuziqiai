@@ -455,6 +455,22 @@ async function checkRecovery(): Promise<void> {
 }
 
 
+function persistActivePlayRecovery(): void {
+  if (!gameStarted.value || game.steps === 0 || game.isOver) return;
+  const serialized = game.serialize();
+  const settings = currentRecoverySettings();
+  saveRecoverySettings(settings);
+  recoveryQueue = recoveryQueue.then(() => saveRecovery(serialized, settings)).catch((error: unknown) => {
+    actionMessage.value = error instanceof Error ? error.message : '页面隐藏时自动存档失败。';
+  });
+}
+function handlePlayPageHide(): void {
+  persistActivePlayRecovery();
+}
+function handlePlayVisibilityChange(): void {
+  if (globalThis.document.visibilityState === 'hidden') persistActivePlayRecovery();
+}
+
 function handlePlayShortcut(event: globalThis.KeyboardEvent): void {
   if (shouldIgnoreWorkspaceShortcut(event) || !gameStarted.value || game.isOver || optionsOpen.value) return;
   const key = event.key.toLowerCase();
@@ -470,6 +486,8 @@ function handlePlayShortcut(event: globalThis.KeyboardEvent): void {
 onMounted(() => {
   globalThis.document.addEventListener('keydown', handlePlayShortcut);
   globalThis.document.addEventListener('jiuziqi:more-action', handleMoreAction);
+  globalThis.addEventListener('pagehide', handlePlayPageHide);
+  globalThis.document.addEventListener('visibilitychange', handlePlayVisibilityChange);
   void checkRecovery();
   clockTimer = globalThis.setInterval(tickClock, 200);
 });
@@ -511,8 +529,11 @@ watch(revision, () => {
 });
 
 onBeforeUnmount(() => {
+  persistActivePlayRecovery();
   globalThis.document.removeEventListener('keydown', handlePlayShortcut);
   globalThis.document.removeEventListener('jiuziqi:more-action', handleMoreAction);
+  globalThis.removeEventListener('pagehide', handlePlayPageHide);
+  globalThis.document.removeEventListener('visibilitychange', handlePlayVisibilityChange);
   if (clockTimer !== null) globalThis.clearInterval(clockTimer);
   clockTimer = null;
   stopRecoveryWatch();
