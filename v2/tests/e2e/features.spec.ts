@@ -422,3 +422,24 @@ test('analysis FEN import uses the shared text dialog and Escape preserves the c
   await retryDialog.getByRole('button', { name: '载入 FEN' }).click();
   await expect(page.locator('.analysis-feedback')).toContainText('FEN 局面已载入。');
 });
+
+
+test('play view handles shared more-menu undo and board flip actions', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  await expect(canvas).toBeVisible();
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.getByRole('button', { name: '待完善' }).click();
+  await page.getByRole('menuitem', { name: '悔棋' }).click();
+  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+
+  await page.getByRole('button', { name: '待完善' }).click();
+  await page.getByRole('menuitem', { name: '翻转棋盘' }).click();
+  await expect(canvas).toHaveAttribute('data-flipped', 'true');
+});
