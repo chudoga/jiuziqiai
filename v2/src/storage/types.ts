@@ -16,6 +16,11 @@ export interface MatchRecord {
   finishedAt: number | null;
   result: GameResult | null;
   moves: MoveRecord[];
+  mode?: 'ai' | 'local-two-player';
+  difficulty?: 'beginner' | 'novice' | 'intermediate' | 'advanced' | 'master';
+  humanColor?: 'red' | 'black';
+  winnerPiecesRemaining?: number | null;
+  winnerPiecesLost?: number | null;
 }
 
 export interface PuzzleRecord {
