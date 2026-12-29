@@ -312,6 +312,15 @@ test('more menu timer and achievement shortcuts open their settings sections', a
   await expect(page.locator('#achievements')).toBeInViewport();
 });
 
+test('empty replay and match-history views offer useful next actions', async ({ page }) => {
+  await page.goto('/#/replay/demo');
+  await expect(page.getByRole('heading', { name: '还没有保存的棋谱' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '开始对弈' })).toBeVisible();
+  await page.goto('/#/settings');
+  await expect(page.getByRole('heading', { name: '暂无已完成的对局记录' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '开始对弈' })).toBeVisible();
+});
+
 test('settings tutorial has four steps and rules are accessible', async ({ page }) => {
   await page.goto('/#/settings');
   await page.getByRole('button', { name: '新手教程' }).click();
