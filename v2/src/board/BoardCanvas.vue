@@ -461,6 +461,7 @@ watch(
       ref="canvas"
       class="board-canvas"
       :data-flipped="flipped"
+      :data-arrow-count="arrows.length"
       :data-piece-count="snapshot.board.filter((cell) => cell !== 0).length"
       :data-last-move="lastMovePoint ?? -1"
       :data-removing="snapshot.removing"
