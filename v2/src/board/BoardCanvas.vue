@@ -53,7 +53,7 @@ const hoveredPoint = ref(-1);
 const activeMills = computed(() =>
   props.snapshot.removing
     ? MILLS.filter((mill) =>
-        mill.includes(props.lastMovePoint ?? -1) &&
+        (props.lastMovePoint === null || mill.includes(props.lastMovePoint)) &&
         mill.every((point) => props.snapshot.board[point] === props.snapshot.turn),
       )
     : [],
@@ -466,7 +466,9 @@ watch(
       :aria-disabled="interactive ? disabled : undefined"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
+      @mousemove="onPointerMove"
       @pointerleave="onPointerLeave"
+      @mouseleave="onPointerLeave"
       @keydown="onKeyDown"
       @focus="isFocused = true"
       @blur="isFocused = false"
