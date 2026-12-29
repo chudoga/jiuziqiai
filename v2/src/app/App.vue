@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } fro
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
 import PwaUpdatePrompt from '../pwa/PwaUpdatePrompt.vue';
 import FeedbackHost from './FeedbackHost.vue';
+import { showToast } from '../services/feedback';
 
 const appError = ref('');
 const moreOpen = ref(false);
@@ -183,6 +184,29 @@ const activeTitle = computed(() => {
 watch(() => route.fullPath, () => {
   closeMoreMenu();
 });
+function handleMoreActionFallback(event: Event): void {
+  if (route.path === '/analysis' || route.path === '/play') return;
+  const action = (event as globalThis.CustomEvent<string>).detail;
+  if (typeof action !== 'string') return;
+  const labels: Record<string, string> = {
+    undo: '悔棋',
+    hint: '提示',
+    share: '分享局面',
+    import: '导入局面',
+    flip: '翻转棋盘',
+    'save-branch': '保存研究分支',
+    export: '导出文本棋谱',
+    favorite: '收藏本局',
+  };
+  showToast((labels[action] ?? '此功能') + '请在分析主页或对弈界面使用。');
+}
+onMounted(() => {
+  globalThis.document.addEventListener('jiuziqi:more-action', handleMoreActionFallback);
+});
+onBeforeUnmount(() => {
+  globalThis.document.removeEventListener('jiuziqi:more-action', handleMoreActionFallback);
+});
+
 </script>
 
 <template>
