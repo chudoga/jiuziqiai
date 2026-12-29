@@ -444,7 +444,7 @@ test('flipping the analysis board changes orientation without changing the posit
   const bounds = await canvas.boundingBox();
   if (!bounds) throw new Error('Analysis board is not laid out');
   await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
-  await canvas.click({ position: { x: bounds.width * 0.3633, y: bounds.height * 0.09 } });
+  await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
 
   const before = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
