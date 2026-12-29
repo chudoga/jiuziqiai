@@ -285,7 +285,7 @@ function previewMusic(): void {
         <div><strong>{{ losses }}</strong><span>负局</span></div>
         <div><strong>{{ draws }}</strong><span>和棋</span></div>
         <div><strong>{{ aiMatches.length }}</strong><span>人机对局</span></div>
-        <div><strong>{{ localMatches.length }}</strong><span>本地双人局</span></div>
+        <div><strong>{{ localMatches }}</strong><span>本地双人局</span></div>
         <div><strong>{{ aiWinRate }}%</strong><span>人机胜率</span></div>
       </div>
       <p v-if="statsMessage" role="status">{{ statsMessage }}</p>
