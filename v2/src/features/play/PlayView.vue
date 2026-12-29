@@ -67,6 +67,7 @@ let lastClockTick = Date.now();
 let lastClockPersistSecond = -1;
 const hintTask = ref<TaskHandle<EngineMove | null> | null>(null);
 const showOpening = ref(false);
+const resultOverlayVisible = ref(true);
 let openingTimer: ReturnType<typeof globalThis.setTimeout> | null = null;
 let recoveryQueue = Promise.resolve();
 const visibleThreatPoints = computed(() => preferences.value.threatWarning ? threatPoints.value : []);
@@ -200,6 +201,7 @@ async function startNewGame(): Promise<void> {
     if (!confirmed) return;
   }
   gameStarted.value = false;
+  resultOverlayVisible.value = true;
   await clearRecovery();
   hasRecovery.value = false;
   hintTask.value?.cancel();
@@ -468,6 +470,7 @@ onMounted(() => {
 });
 
 watch(revision, () => {
+  if (game.isOver) resultOverlayVisible.value = true;
   if (game.isOver && activeMatchId.value && !recordedMatchIds.has(activeMatchId.value)) {
     const id = activeMatchId.value;
     recordedMatchIds.add(id);
@@ -662,6 +665,7 @@ onBeforeUnmount(() => {
           <span v-if="playEngineError" class="error-text">{{ playEngineError }}</span>
           <button v-if="playEngineError" type="button" @click="retryPlayEngine()">重试引擎</button>
           <strong v-if="resultLabel" class="game-result">{{ resultLabel }}</strong>
+          <button v-if="game.isOver && !resultOverlayVisible" type="button" class="secondary-button" @click="resultOverlayVisible = true">查看结果</button>
         </div>
       </section>
 
@@ -672,16 +676,17 @@ onBeforeUnmount(() => {
       <span>开局</span>
     </div>
 
-    <div v-if="game.isOver" class="play-result-overlay" role="dialog" aria-modal="true" aria-label="对局结果">
+    <div v-if="game.isOver && resultOverlayVisible" class="play-result-overlay" role="dialog" aria-modal="true" aria-label="对局结果">
       <section class="play-result-card" :class="'result-' + resultTone">
         <span class="result-emblem" aria-hidden="true">{{ resultTone === 'win' ? '★' : resultTone === 'loss' ? '✦' : '◇' }}</span>
         <p class="eyebrow">九子棋 AI / RESULT</p>
         <h2>{{ resultLabel }}</h2>
         <p class="result-message">{{ resultMessage }}</p>
         <div class="result-actions">
+          <button type="button" class="secondary-button" @click="resultOverlayVisible = false">查看棋盘</button>
           <button type="button" class="primary-button" @click="startNewGame">再来一局</button>
           <button type="button" class="secondary-button" @click="gameStarted = false">返回设置</button>
-          <button type="button" class="secondary-button" @click="router.push('/analysis')">返回分析</button>
+          <button type="button" class="secondary-button" @click="router.push('/analysis')">返回主页</button>
         </div>
       </section>
     </div>
