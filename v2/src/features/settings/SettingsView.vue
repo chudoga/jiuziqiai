@@ -439,7 +439,7 @@ function previewMusic(): void {
   display: grid;
   gap: 4px;
   padding: 14px;
-  border: 1px solid var(--border-color, #d8c9ad);
+  border: 1px solid var(--border, #d8c9ad);
   border-radius: 12px;
 }
 .stats-grid strong {
@@ -466,14 +466,14 @@ function previewMusic(): void {
   padding: 24px;
   border: 1px solid var(--border-color, #d8c9ad);
   border-radius: 18px;
-  background: var(--panel-background, #fffaf0);
+  background: var(--surface, #fffaf0);
   box-shadow: 0 18px 56px rgb(0 0 0 / 28%);
 }
 .help-dialog h2 { margin: 8px 0 14px; }
 .help-dialog p { line-height: 1.75; }
 .help-progress { display: flex; gap: 8px; margin: 20px 0; }
-.help-progress span { flex: 1; height: 5px; border-radius: 99px; background: var(--border-color, #d8c9ad); }
-.help-progress span.active { background: var(--accent-color, #9b7137); }
+.help-progress span { flex: 1; height: 5px; border-radius: 99px; background: var(--border, #d8c9ad); }
+.help-progress span.active { background: var(--accent, #9b7137); }
 .rules-dialog { width: min(100%, 720px); }
 .rules-dialog .branch-list { padding-left: 20px; }
 #game, #statistics, #achievements {
