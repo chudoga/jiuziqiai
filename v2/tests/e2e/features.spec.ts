@@ -6,9 +6,12 @@ test('puzzle workspace exposes the migrated 30-puzzle catalog and progress filte
   await expect(page.locator('.puzzle-list button[data-puzzle-id]')).toHaveCount(30);
   await expect(page.locator('.puzzle-preview canvas[role="img"]')).toHaveCount(30);
   await page.getByLabel('筛选').selectOption('favorites');
-  await expect(page.getByText('当前筛选没有题目。')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '当前筛选没有题目' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '查看全部题目' })).toBeVisible();
+  await page.getByRole('button', { name: '查看全部题目' }).click();
+  await expect(page.locator('.puzzle-list button[data-puzzle-id]')).toHaveCount(30);
   await page.getByLabel('筛选').selectOption('wrong');
-  await expect(page.getByText('当前筛选没有题目。')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '当前筛选没有题目' })).toBeVisible();
   await page.getByLabel('筛选').selectOption('all');
   await page.locator('.puzzle-list button[data-puzzle-id]').first().click();
   await expect(page.getByRole('heading', { name: /挑战中/ })).toBeVisible();
