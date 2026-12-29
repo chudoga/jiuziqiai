@@ -251,8 +251,17 @@ test('settings persist independent theme and audio preferences', async ({ page }
   await expect(page.locator('input[type="range"]').first()).toHaveValue('100');
   await expect(page.locator('input[type="range"]').nth(1)).toHaveValue('35');
   await expect(page.getByLabel('背景音乐')).toBeChecked();
-  await page.getByRole('button', { name: /选择主题/ }).click();
-  await page.getByRole('dialog', { name: '界面主题' }).getByRole('button', { name: '木纹' }).click();
+  const chooseTheme = async (name: '木纹' | '深色' | '护眼绿') => {
+    await page.getByRole('button', { name: /选择主题/ }).click();
+    await page.getByRole('dialog', { name: '界面主题' }).getByRole('button', { name }).click();
+  };
+  await chooseTheme('深色');
+  await expect.poll(() => page.locator('html').getAttribute('data-theme')).toBe('dark');
+  await expect.poll(() => page.locator('html').evaluate((element) => getComputedStyle(element).getPropertyValue('--border').trim())).toBe('#344455');
+  await chooseTheme('护眼绿');
+  await expect.poll(() => page.locator('html').getAttribute('data-theme')).toBe('green');
+  await expect.poll(() => page.locator('html').evaluate((element) => getComputedStyle(element).getPropertyValue('--border').trim())).toBe('#3a6653');
+  await chooseTheme('木纹');
   await expect.poll(() => page.locator('html').getAttribute('data-theme')).toBe('light');
   await page.getByLabel('背景音乐').uncheck();
   await expect.poll(async () => page.evaluate(() => {
