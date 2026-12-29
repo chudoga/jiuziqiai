@@ -285,8 +285,8 @@ test('J-01 analysis shortcuts toggle mode, undo, move through history and respec
 });
 
 test('A-10 shows the first-load status until the application bundle mounts', async ({ page }) => {
-  await page.route('**/src/main.ts', async (route) => {
-    await new Promise((resolve) => globalThis.setTimeout(resolve, 700));
+  await page.route('**/assets/*.js', async (route) => {
+    await new Promise((resolve) => globalThis.setTimeout(resolve, 900));
     await route.continue();
   });
   await page.goto('/', { waitUntil: 'commit' });
