@@ -221,7 +221,7 @@ async function startNewGame(): Promise<void> {
   gameStarted.value = true;
   showOpening.value = true;
   if (openingTimer !== null) globalThis.clearTimeout(openingTimer);
-  openingTimer = globalThis.setTimeout(() => { showOpening.value = false; openingTimer = null; }, 850);
+  openingTimer = globalThis.setTimeout(() => { showOpening.value = false; openingTimer = null; }, 1450);
   actionMessage.value = '新局已开始。';
   showToast('新局已开始。');
 }
