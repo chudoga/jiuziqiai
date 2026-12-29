@@ -365,6 +365,7 @@ watch(
     <canvas
       ref="canvas"
       class="board-canvas"
+      :data-flipped="flipped"
       :role="interactive ? 'grid' : 'img'"
       :tabindex="interactive ? 0 : -1"
       :aria-label="ariaLabel"
