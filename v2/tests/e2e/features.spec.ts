@@ -443,3 +443,26 @@ test('play view handles shared more-menu undo and board flip actions', async ({ 
   await page.getByRole('menuitem', { name: '翻转棋盘' }).click();
   await expect(canvas).toHaveAttribute('data-flipped', 'true');
 });
+
+
+test('completed local matches are recorded once and shown in settings statistics', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
+  await page.getByRole('button', { name: '认输' }).click();
+  const resignDialog = page.getByRole('dialog', { name: '确认认输' });
+  await expect(resignDialog).toBeVisible();
+  await resignDialog.getByRole('button', { name: '认输' }).click();
+  await expect(page.getByRole('dialog', { name: '对局结果' })).toBeVisible();
+
+  await page.goto('/#/settings');
+  await expect(page.locator('.stats-grid > div').nth(0).locator('strong')).toHaveText('1');
+  await expect(page.locator('.stats-grid > div').nth(5).locator('strong')).toHaveText('1');
+  await page.reload();
+  await expect(page.locator('.stats-grid > div').nth(0).locator('strong')).toHaveText('1');
+});
