@@ -17,6 +17,8 @@ import { useUiPreferences } from '../../services/uiPreferences';
 import { useGamePersistence } from '../../services/useGamePersistence';
 import { confirmDialog, showToast } from '../../services/feedback';
 import { shouldIgnoreWorkspaceShortcut } from '../../services/keyboardShortcuts';
+import { MatchRepository } from '../../storage/repositories';
+import { useStorageDatabase } from '../../storage/injection';
 
 const route = useRoute();
 const router = useRouter();
@@ -45,6 +47,10 @@ const colorOptions: { value: PlayColorChoice; label: string }[] = [
 const { boardFlipped } = storeToRefs(workspace);
 const { revision } = storeToRefs(game);
 const { preferences } = useUiPreferences();
+const matchRepository = new MatchRepository(useStorageDatabase());
+const activeMatchId = ref('');
+const activeMatchStartedAt = ref(0);
+const recordedMatchIds = new Set<string>();
 const { saveName, saveMessage, savedGameId, saving, saveCurrentGame, openSavedReplay, saveRecovery, saveRecoverySettings, loadRecovery, clearRecovery } = useGamePersistence('对弈棋局');
 const hasRecovery = ref(false);
 const recoveryChecked = ref(false);
@@ -124,6 +130,8 @@ function currentRecoverySettings() {
     humanColorChoice: humanColorChoice.value,
     humanColor: humanColor.value,
     clockRemaining: [...clockRemaining.value] as [number, number],
+    matchId: activeMatchId.value,
+    matchStartedAt: activeMatchStartedAt.value,
   };
 }
 function resetClock(remaining?: [number, number]): void {
@@ -199,6 +207,8 @@ async function startNewGame(): Promise<void> {
   hintMove.value = null;
   hintMessage.value = '';
   play.resolveRandomHumanColor();
+  activeMatchId.value = 'match-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  activeMatchStartedAt.value = Date.now();
   game.newGame();
   resetClock();
   gameStarted.value = true;
@@ -221,6 +231,8 @@ async function continueGame(): Promise<void> {
     game.loadSerialized(recovery.serialized);
     if (recovery.settings) play.restoreSessionSettings(recovery.settings);
     else play.resolveRandomHumanColor();
+    activeMatchId.value = recovery.settings?.matchId || ('match-' + Date.now().toString(36));
+    activeMatchStartedAt.value = recovery.settings?.matchStartedAt ?? Date.now();
     resetClock(recovery.settings?.clockRemaining);
     gameStarted.value = true;
     hasRecovery.value = false;
@@ -456,6 +468,34 @@ onMounted(() => {
 });
 
 watch(revision, () => {
+  if (game.isOver && activeMatchId.value && !recordedMatchIds.has(activeMatchId.value)) {
+    const id = activeMatchId.value;
+    recordedMatchIds.add(id);
+    const result = game.result;
+    const moves = moveRecords.value.map((move) => ({ ...move }));
+    const winner = result?.type === 'win' ? result.winner : null;
+    const winnerPiecesRemaining = winner === null
+      ? null
+      : snapshot.value.board.filter((piece) => piece === winner).length;
+    const winnerPiecesLost = winner === null
+      ? null
+      : moves.filter((move) => move.player !== winner && move.remove !== null).length;
+    void matchRepository.save({
+      id,
+      startedAt: activeMatchStartedAt.value || Date.now(),
+      finishedAt: Date.now(),
+      result,
+      moves,
+      mode: mode.value,
+      difficulty: difficulty.value,
+      humanColor: humanColor.value,
+      winnerPiecesRemaining,
+      winnerPiecesLost,
+    }).catch((error: unknown) => {
+      recordedMatchIds.delete(id);
+      actionMessage.value = error instanceof Error ? error.message : '对局统计保存失败。';
+    });
+  }
   hintTask.value?.cancel();
   hintTask.value = null;
   hintMove.value = null;
