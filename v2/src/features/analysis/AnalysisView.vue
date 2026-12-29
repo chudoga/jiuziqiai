@@ -152,6 +152,10 @@ const moveRecords = computed(() => {
     ? Game.deserialize(historyArchive.value ?? game.serialize()).records
     : [];
 });
+const lastMovePoint = computed(() => {
+  const index = historyCursor.value ?? moveRecords.value.length - 1;
+  return index >= 0 ? moveRecords.value[index]?.to ?? null : null;
+});
 const moveRows = computed(() => {
   const records = moveRecords.value;
   return Array.from({ length: Math.ceil(records.length / 2) }, (_, index) => ({
@@ -856,6 +860,7 @@ function formatScore(score: number): string {
           :snapshot="snapshot"
           :flipped="boardFlipped"
           :selected-point="selectedPoint"
+          :last-move-point="lastMovePoint"
           :legal-moves="legalMoves"
           :legal-removals="legalRemovals"
           :threat-points="visibleThreatPoints"
