@@ -308,6 +308,17 @@ test('face-to-face mode shows turn reminders only in portrait local play', async
   await expect(faceToFace).not.toBeChecked();
   await faceToFace.check();
 
+  await page.goto('/#/analysis');
+  const homeReminder = page.locator('.analysis-layout .face-to-face-turn');
+  await expect(homeReminder).toContainText('请对面的玩家观看棋盘，轮到红方了！');
+  const homeCanvas = page.locator('.analysis-layout canvas[role="grid"]');
+  const homeBounds = await homeCanvas.boundingBox();
+  if (!homeBounds) throw new Error('Analysis board is not laid out');
+  await homeCanvas.click({ position: { x: homeBounds.width * 0.09, y: homeBounds.height * 0.09 } });
+  await expect(homeReminder).toContainText('轮到黑方了！');
+  await page.getByRole('button', { name: '引擎执黑' }).click();
+  await expect(homeReminder).toBeHidden();
+
   await page.goto('/#/play');
   await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
   await page.getByRole('button', { name: '下棋' }).click();
