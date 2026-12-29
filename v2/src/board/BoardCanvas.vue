@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { gridOf } from '../domain/notation';
 import type { Cell, GameSnapshot, MoveOption } from '../domain/types';
 import { MILLS } from '../domain/rules';
@@ -50,6 +50,14 @@ const emit = defineEmits<{
 const canvas = ref<HTMLCanvasElement | null>(null);
 const focusedPoint = ref(0);
 const hoveredPoint = ref(-1);
+const activeMills = computed(() =>
+  props.snapshot.removing
+    ? MILLS.filter((mill) =>
+        mill.includes(props.lastMovePoint ?? -1) &&
+        mill.every((point) => props.snapshot.board[point] === props.snapshot.turn),
+      )
+    : [],
+);
 const isFocused = ref(false);
 let resizeObserver: ResizeObserver | null = null;
 let fallbackResize: (() => void) | null = null;
@@ -220,13 +228,7 @@ function draw(): void {
 
   for (const arrow of props.arrows) drawArrow(context, arrow.from, arrow.to, size);
 
-  const activeMills = props.snapshot.removing
-    ? MILLS.filter((mill) =>
-        mill.includes(props.lastMovePoint ?? -1) &&
-        mill.every((point) => props.snapshot.board[point] === props.snapshot.turn),
-      )
-    : [];
-  for (const mill of activeMills) {
+  for (const mill of activeMills.value) {
     const start = boardPointPosition(mill[0], size, 0.09, props.flipped);
     const end = boardPointPosition(mill[2], size, 0.09, props.flipped);
     context.save();
