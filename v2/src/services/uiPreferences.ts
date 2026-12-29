@@ -38,9 +38,16 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
 };
 
 export function readUiPreferences(): UiPreferences {
+  const repository = new LocalPreferencesRepository();
   try {
-    const stored = new LocalPreferencesRepository().get<Partial<UiPreferences>>('ui', {});
-    return { ...DEFAULT_UI_PREFERENCES, ...stored };
+    const stored = repository.get<Partial<UiPreferences>>('ui', {});
+    const preferences = { ...DEFAULT_UI_PREFERENCES, ...stored };
+    repository.set('ui', preferences);
+    const schemaVersion = repository.get<number>('schemaVersion', 0);
+    if (!Number.isInteger(schemaVersion) || schemaVersion < 2) {
+      repository.set('schemaVersion', 2);
+    }
+    return preferences;
   } catch {
     return { ...DEFAULT_UI_PREFERENCES };
   }
