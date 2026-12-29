@@ -30,9 +30,11 @@ onBeforeUnmount(() => {
   position: fixed;
   z-index: 40;
   top: max(12px, env(safe-area-inset-top));
-  left: 50%;
-  width: min(520px, calc(100vw - 24px));
-  transform: translateX(-50%);
+  right: max(12px, env(safe-area-inset-right));
+  bottom: auto;
+  left: auto;
+  width: min(440px, calc(100vw - 24px));
+  transform: none;
 }
 
 .pwa-update-banner button {
