@@ -531,7 +531,7 @@ test('analysis board exposes last-move, legal-target and hover-preview states', 
       const rect = element.getBoundingClientRect();
       element.dispatchEvent(new MouseEvent('mousemove', {
         bubbles: true,
-        clientX: rect.left + rect.width * 0.2267,
+        clientX: rect.left + rect.width * 0.5,
         clientY: rect.top + rect.height * 0.09,
       }));
     });
