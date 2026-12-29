@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useHomeEngineStore } from '../../src/stores/homeEngineStore';
 import { usePlayStore } from '../../src/stores/playStore';
+import { useWorkspaceStore } from '../../src/stores/workspaceStore';
 
 describe('separate engine preference domains', () => {
   beforeEach(() => {
@@ -43,6 +44,16 @@ describe('separate engine preference domains', () => {
   it('starts with analysis mode disabled and no home AI side selected', () => {
     const home = useHomeEngineStore();
     expect(home.aiMask).toBe(0);
+  });
+
+  it('flips the workspace board orientation in both directions', () => {
+    const workspace = useWorkspaceStore();
+
+    expect(workspace.boardFlipped).toBe(false);
+    workspace.flipBoard();
+    expect(workspace.boardFlipped).toBe(true);
+    workspace.flipBoard();
+    expect(workspace.boardFlipped).toBe(false);
   });
 
   it('rejects invalid AI masks', () => {
