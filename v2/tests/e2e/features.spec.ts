@@ -297,6 +297,7 @@ test('face-to-face mode shows turn reminders only in portrait local play', async
   await page.goto('/#/play');
   await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
   await page.getByRole('button', { name: '下棋' }).click();
+  await expect(page.locator('.play-opening-overlay')).toBeHidden();
   const reminder = page.locator('.face-to-face-turn');
   await expect(reminder).toContainText('请对面的玩家观看棋盘，轮到红方了！');
 
