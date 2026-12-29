@@ -118,7 +118,7 @@ const actionMessage = ref('');
 const redPieces = computed(() => snapshot.value.board.filter((cell) => cell === 1).length);
 const blackPieces = computed(() => snapshot.value.board.filter((cell) => cell === 2).length);
 const faceToFaceMessage = computed(() =>
-  preferences.value.faceToFace && mode.value === 'local-two-player' && !game.isOver
+  preferences.value.faceToFace && gameStarted.value && mode.value === 'local-two-player' && !game.isOver
     ? '请对面的玩家观看棋盘，轮到' + (snapshot.value.turn === 1 ? '红方' : '黑方') + '了！'
     : '',
 );
