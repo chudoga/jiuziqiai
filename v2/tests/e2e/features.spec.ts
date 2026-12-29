@@ -273,6 +273,28 @@ test('settings persist independent theme and audio preferences', async ({ page }
     const raw = localStorage.getItem('jiuziqi.v2.ui');
     return raw ? JSON.parse(raw).music : false;
   })).toBe(true);
+
+  const mirroredPreferences = await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('jiuziqi-v2');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const value = await new Promise<unknown>((resolve, reject) => {
+      const request = database.transaction('settings', 'readonly')
+        .objectStore('settings').get('ui-preferences');
+      request.onsuccess = () => resolve(request.result?.value ?? null);
+      request.onerror = () => reject(request.error);
+    });
+    database.close();
+    return value;
+  });
+  expect(mirroredPreferences).toMatchObject({ theme: 'light', music: true });
+  await page.evaluate(() => localStorage.removeItem('jiuziqi.v2.ui'));
+  await page.goto('/#/analysis');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('jiuziqi.v2.ui'))).not.toBeNull();
 });
 
 test('more menu timer and achievement shortcuts open their settings sections', async ({ page }) => {
