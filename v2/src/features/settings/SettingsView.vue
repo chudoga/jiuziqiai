@@ -253,6 +253,32 @@ watch(() => route.query.section, (section) => {
   });
 }, { immediate: true });
 
+const tutorialOpen = ref(false);
+const tutorialStep = ref(0);
+const rulesOpen = ref(false);
+const tutorialSteps = [
+  { title: '游戏目标', body: '双方各有 9 枚棋子。通过沿线连成三枚棋子形成“成三”，吃掉对方棋子，最终让对方少于 3 枚棋子或无合法走法。' },
+  { title: '游戏流程', body: '先轮流把棋子放到空点；双方 9 枚棋子全部放完后进入移动阶段；只剩 3 枚棋子且允许飞子时，可以移动到任意空点。' },
+  { title: '棋盘操作', body: '放置阶段点击空点落子；移动阶段先点选自己的棋子，再点目标空点；成三后选择一枚对方棋子吃掉。对局中可使用悔棋。' },
+  { title: '开始游戏', body: '可以选择本地双人或人机对战。人机模式可选择菜鸟、学徒、高手、专家、大师五档难度；进入对弈后轮流行棋。' },
+] as const;
+const ruleItems = [
+  { title: '棋盘与棋子', body: '棋盘有 24 个交叉点，每方 9 枚棋子，红方先行。' },
+  { title: '成三与吃子', body: '己方三枚棋子沿棋盘连线相连即成三，可吃掉对方一枚棋子。优先吃不在成三中的棋子；若对方所有棋子都在成三中，则可任选一枚。' },
+  { title: '放置阶段', body: '双方轮流将手中棋子放到空点，直到所有棋子放置完毕。' },
+  { title: '移动与飞行', body: '放置结束后，棋子沿棋盘连线移动到相邻空点；若一方只剩 3 枚棋子且启用飞子规则，该方可以飞到任意空点。' },
+  { title: '胜负条件', body: '对方棋子少于 3 枚，或轮到对方行棋时没有合法着法，即判胜。' },
+  { title: '和棋与分析', body: '重复局面或达到无吃子限步条件可判和；分析页可查看引擎评估、候选着法、棋谱和局势曲线。' },
+] as const;
+function openTutorial(): void {
+  tutorialStep.value = 0;
+  tutorialOpen.value = true;
+}
+function advanceTutorial(): void {
+  if (tutorialStep.value >= tutorialSteps.length - 1) tutorialOpen.value = false;
+  else tutorialStep.value += 1;
+}
+
 const themeLabel = computed(() => ({
   light: '浅色',
   dark: '深色',
@@ -306,6 +332,40 @@ function previewMusic(): void {
           <option :value="600">每方 10 分钟</option>
         </select>
       </label>
+    </div>
+
+    <section id="help" class="settings-card">
+      <div class="page-heading"><div><h2>帮助与规则</h2><p class="muted">快速了解九子棋的目标、阶段和操作方式。</p></div></div>
+      <div class="card-actions">
+        <button type="button" @click="openTutorial">新手教程</button>
+        <button type="button" @click="rulesOpen = true">规则说明</button>
+      </div>
+    </section>
+
+    <div v-if="tutorialOpen" class="help-overlay" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+      <section class="help-dialog">
+        <p class="eyebrow">新手教程 · {{ tutorialStep + 1 }} / {{ tutorialSteps.length }}</p>
+        <h2 id="tutorial-title">{{ tutorialSteps[tutorialStep]?.title }}</h2>
+        <p>{{ tutorialSteps[tutorialStep]?.body }}</p>
+        <div class="help-progress" aria-label="教程进度">
+          <span v-for="(_, index) in tutorialSteps" :key="index" :class="{ active: index === tutorialStep }"></span>
+        </div>
+        <div class="card-actions">
+          <button type="button" :disabled="tutorialStep === 0" @click="tutorialStep -= 1">上一步</button>
+          <button type="button" @click="tutorialOpen = false">关闭</button>
+          <button type="button" class="primary-button" @click="advanceTutorial">{{ tutorialStep === tutorialSteps.length - 1 ? '完成' : '下一步' }}</button>
+        </div>
+      </section>
+    </div>
+
+    <div v-if="rulesOpen" class="help-overlay" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+      <section class="help-dialog rules-dialog">
+        <h2 id="rules-title">九子棋规则说明</h2>
+        <ul class="branch-list">
+          <li v-for="rule in ruleItems" :key="rule.title"><span><strong>{{ rule.title }}</strong> · {{ rule.body }}</span></li>
+        </ul>
+        <div class="card-actions"><button type="button" class="primary-button" @click="rulesOpen = false">知道了</button></div>
+      </section>
     </div>
 
     <section id="statistics" class="settings-card">
@@ -388,6 +448,32 @@ function previewMusic(): void {
   color: var(--muted-text, #766b5d);
   font-size: .88rem;
 }
+.help-overlay {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(18 24 29 / 62%);
+}
+.help-dialog {
+  width: min(100%, 560px);
+  max-height: min(82vh, 720px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--border-color, #d8c9ad);
+  border-radius: 18px;
+  background: var(--panel-background, #fffaf0);
+  box-shadow: 0 18px 56px rgb(0 0 0 / 28%);
+}
+.help-dialog h2 { margin: 8px 0 14px; }
+.help-dialog p { line-height: 1.75; }
+.help-progress { display: flex; gap: 8px; margin: 20px 0; }
+.help-progress span { flex: 1; height: 5px; border-radius: 99px; background: var(--border-color, #d8c9ad); }
+.help-progress span.active { background: var(--accent-color, #9b7137); }
+.rules-dialog { width: min(100%, 720px); }
+.rules-dialog .branch-list { padding-left: 20px; }
 #game, #statistics, #achievements {
   scroll-margin-top: 24px;
 }
