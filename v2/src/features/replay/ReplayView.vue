@@ -159,6 +159,19 @@ onMounted(async () => {
     selectedGameId.value = savedGames.value.some((item) => item.id === routeId)
       ? routeId : savedGames.value[0]?.id ?? '';
     await loadSelected();
+    if (selectedGameId.value && frames.value.length > 1) {
+      try {
+        const key = 'jiuziqi.v2.replayed-game-ids';
+        const raw = globalThis.localStorage.getItem(key);
+        const parsed: unknown = raw ? JSON.parse(raw) : [];
+        const ids = Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string') : [];
+        if (!ids.includes(selectedGameId.value)) {
+          globalThis.localStorage.setItem(key, JSON.stringify([...ids, selectedGameId.value]));
+        }
+      } catch {
+        // Replay remains available if browser storage is disabled.
+      }
+    }
     if (route.query.filter === 'favorites') {
       message.value = savedGames.value.length ? '已显示收藏的棋谱。' : '收藏夹暂时为空。';
     }
