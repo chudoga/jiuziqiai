@@ -26,6 +26,20 @@ describe('separate engine preference domains', () => {
     expect(play.aiMask).toBe(3);
   });
 
+  it('transitions through all four independent home AI color states', () => {
+    const home = useHomeEngineStore();
+
+    expect(home.aiMask).toBe(0);
+    home.setColorEnabled('red', true);
+    expect(home.aiMask).toBe(1);
+    home.setColorEnabled('black', true);
+    expect(home.aiMask).toBe(3);
+    home.setColorEnabled('red', false);
+    expect(home.aiMask).toBe(2);
+    home.setColorEnabled('black', false);
+    expect(home.aiMask).toBe(0);
+  });
+
   it('starts with analysis mode disabled and no home AI side selected', () => {
     const home = useHomeEngineStore();
     expect(home.aiMask).toBe(0);
