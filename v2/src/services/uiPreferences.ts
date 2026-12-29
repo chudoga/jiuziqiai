@@ -1,5 +1,7 @@
 import { onMounted, ref } from 'vue';
 import { LocalPreferencesRepository } from '../storage/preferences';
+import { useStorageDatabase } from '../storage/injection';
+import { SettingsRepository } from '../storage/repositories';
 
 export interface UiPreferences {
   theme: 'dark' | 'light' | 'green';
@@ -46,8 +48,29 @@ export function readUiPreferences(): UiPreferences {
 
 export function useUiPreferences() {
   const preferences = ref<UiPreferences>(readUiPreferences());
-  onMounted(() => {
-    preferences.value = readUiPreferences();
+  const localRepository = new LocalPreferencesRepository();
+  const settingsRepository = new SettingsRepository(useStorageDatabase());
+  onMounted(async () => {
+    try {
+      const local = localRepository.get<Partial<UiPreferences> | null>('ui', null);
+      if (!local) {
+        const mirrored = await settingsRepository.get<Partial<UiPreferences> | null>('ui-preferences', null);
+        if (mirrored && typeof mirrored === 'object') {
+          preferences.value = { ...DEFAULT_UI_PREFERENCES, ...mirrored };
+          try {
+            localRepository.set('ui', preferences.value);
+          } catch {
+            // IndexedDB remains the recovery source when localStorage is unavailable.
+          }
+        } else {
+          preferences.value = readUiPreferences();
+        }
+      } else {
+        preferences.value = { ...DEFAULT_UI_PREFERENCES, ...local };
+      }
+    } catch {
+      preferences.value = readUiPreferences();
+    }
     globalThis.document.documentElement.dataset.theme = preferences.value.theme;
   });
   return { preferences };
