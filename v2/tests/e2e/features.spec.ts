@@ -252,7 +252,7 @@ test('settings persist independent theme and audio preferences', async ({ page }
   await expect(page.locator('input[type="range"]').nth(1)).toHaveValue('35');
   await expect(page.getByLabel('背景音乐')).toBeChecked();
   await page.getByRole('button', { name: /选择主题/ }).click();
-  await page.getByRole('dialog', { name: '界面主题' }).getByRole('button', { name: '浅色' }).click();
+  await page.getByRole('dialog', { name: '界面主题' }).getByRole('button', { name: '木纹' }).click();
   await expect.poll(() => page.locator('html').getAttribute('data-theme')).toBe('light');
   await page.getByLabel('背景音乐').uncheck();
   await expect.poll(async () => page.evaluate(() => {
