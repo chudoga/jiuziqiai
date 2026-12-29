@@ -317,7 +317,7 @@ function draw(): void {
 
 }
 
-function onPointerMove(event: PointerEvent): void {
+function onPointerMove(event: MouseEvent): void {
   if (!props.interactive || props.disabled) {
     if (hoveredPoint.value !== -1) {
       hoveredPoint.value = -1;
@@ -431,6 +431,7 @@ watch(
     props.snapshot,
     props.flipped,
     props.selectedPoint,
+    props.lastMovePoint,
     props.legalMoves,
     props.legalRemovals,
     props.threatPoints,
