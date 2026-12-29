@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { LocalPreferencesRepository } from '../../storage/preferences';
 import { AudioService } from '../../services/audio';
 import { BackupService } from '../../storage/backup';
@@ -7,7 +7,6 @@ import { useStorageDatabase } from '../../storage/injection';
 import { MatchRepository, SettingsRepository } from '../../storage/repositories';
 import type { MatchRecord } from '../../storage/types';
 import { useRoute } from 'vue-router';
-import { nextTick } from 'vue';
 import type { ArchiveRecord } from '../../storage/types';
 import { chooseFromDialog, confirmDialog, showToast } from '../../services/feedback';
 
@@ -66,10 +65,13 @@ async function refreshMatchStats(): Promise<void> {
   }
 }
 const totalMatches = computed(() => matches.value.length);
-const wins = computed(() => matches.value.filter((match) => match.result?.type === 'win').length);
-const losses = computed(() => matches.value.filter((match) => match.result?.type === 'win').length === 0
-  ? 0
-  : matches.value.filter((match) => match.result?.type === 'win' && match.result.winner !== (match.humanColor === 'red' ? 1 : 2)).length);
+const wins = computed(() => matches.value.filter((match) =>
+  match.mode === 'ai' && match.result?.type === 'win' && match.result.winner === (match.humanColor === 'red' ? 1 : 2),
+).length);
+const losses = computed(() => matches.value.filter((match) =>
+  match.mode === 'ai' && match.result?.type === 'win' && match.result.winner !== (match.humanColor === 'red' ? 1 : 2),
+).length);
+const localMatches = computed(() => matches.value.filter((match) => match.mode === 'local-two-player').length);
 const draws = computed(() => matches.value.filter((match) => match.result?.type === 'draw').length);
 const aiMatches = computed(() => matches.value.filter((match) => match.mode === 'ai'));
 const aiWins = computed(() => aiMatches.value.filter((match) =>
@@ -283,6 +285,7 @@ function previewMusic(): void {
         <div><strong>{{ losses }}</strong><span>负局</span></div>
         <div><strong>{{ draws }}</strong><span>和棋</span></div>
         <div><strong>{{ aiMatches.length }}</strong><span>人机对局</span></div>
+        <div><strong>{{ localMatches.length }}</strong><span>本地双人局</span></div>
         <div><strong>{{ aiWinRate }}%</strong><span>人机胜率</span></div>
       </div>
       <p v-if="statsMessage" role="status">{{ statsMessage }}</p>
@@ -327,3 +330,31 @@ function previewMusic(): void {
     <p class="muted">音效与背景音乐由 Web Audio 合成，无需下载音频文件。坐标、威胁预警、飞子和限步选项已应用到棋盘与新局配置。</p>
   </section>
 </template>
+
+
+<style scoped>
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.stats-grid > div {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--border-color, #d8c9ad);
+  border-radius: 12px;
+}
+.stats-grid strong {
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+}
+.stats-grid span {
+  color: var(--muted-text, #766b5d);
+  font-size: .88rem;
+}
+#game, #statistics, #achievements {
+  scroll-margin-top: 24px;
+}
+</style>
