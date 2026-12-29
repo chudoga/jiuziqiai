@@ -473,6 +473,14 @@ test('completed local matches are recorded once and shown in settings statistics
 });
 
 
+test('more menu game library opens the saved replay library', async ({ page }) => {
+  await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '待完善' }).click();
+  await page.getByRole('menuitem', { name: '棋谱库' }).click();
+  await expect(page).toHaveURL(/replay\/demo$/);
+  await expect(page.getByRole('heading', { name: '棋谱回放' })).toBeVisible();
+});
+
 test('more-menu actions unavailable on feature pages explain where they can be used', async ({ page }) => {
   await page.goto('/#/puzzles');
   await page.getByRole('button', { name: '待完善' }).click();
