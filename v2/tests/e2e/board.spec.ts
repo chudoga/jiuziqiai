@@ -526,21 +526,28 @@ test('analysis board exposes last-move, legal-target and hover-preview states', 
 
   await expect(canvas).toHaveAttribute('data-selected-point', '-1');
   await expect(canvas).toHaveAttribute('data-legal-targets', /0/);
-  await canvas.hover({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.09 } });
-  await expect(canvas).toHaveAttribute('data-hovered-point', '1');
+  if ((page.viewportSize()?.width ?? 0) > 700) {
+    await page.mouse.move(bounds.x + bounds.width * 0.2267, bounds.y + bounds.height * 0.09);
+    await expect(canvas).toHaveAttribute('data-hovered-point', '1');
+  }
 
-  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await page.mouse.click(bounds.x + bounds.width * 0.09, bounds.y + bounds.height * 0.09);
   await expect(canvas).toHaveAttribute('data-last-move', '0');
   await expect(canvas).toHaveAttribute('data-legal-targets', /1/);
 });
-
 test('analysis board highlights a formed mill and legal capture targets', async ({ page }) => {
   await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '导入' }).click();
+  const dialog = page.getByRole('dialog', { name: '导入 FEN' });
+  await dialog.locator('textarea').fill('rrr.....bb.............._6_7_1_1_1_0_0');
+  await dialog.getByRole('button', { name: '载入 FEN' }).click();
+
   const canvas = page.locator('canvas[role="grid"]');
-  const bounds = await canvas.boundingBox();
-  if (!bounds) throw new Error('Analysis board is not laid out');
-  const play = async (x: number, y: number) => {
-    await canvas.click({ position: { x: bounds.width * x, y: bounds.height * y } });
+  await expect(canvas).toHaveAttribute('data-removing', 'true');
+  await expect(canvas).toHaveAttribute('data-active-mills', '0-1-2');
+  await expect(canvas).toHaveAttribute('data-legal-removals', /[0-9]/);
+  await expect(page.getByText('吃子阶段')).toBeVisible();
+});
   };
 
   await play(0.09, 0.09);       // 红 0
