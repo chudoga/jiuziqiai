@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
           <span class="nav-label">设置</span>
         </RouterLink>
       </nav>
-      <span class="rail-version">2.x</span>
+      <span class="rail-version">2.2.0</span>
     </aside>
 
     <section class="app-main">
