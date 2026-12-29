@@ -159,7 +159,7 @@ export class ResearchRepository {
     if (!existingWorkspace) {
       const workspaces = await this.listWorkspaces();
       if (workspaces.length >= 20) {
-        const oldest = workspaces[workspaces.length - 1];
+        const oldest = [...workspaces].sort((a, b) => a.createdAt - b.createdAt)[0];
         if (oldest) await this.deleteWorkspace(oldest.id);
       }
     }
