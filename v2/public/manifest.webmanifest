@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "九子棋 AI 2.1",
-  "short_name": "九子棋 AI 2.1",
+  "name": "九子棋 AI 2.2",
+  "short_name": "九子棋 AI 2.2",
   "description": "九子棋分析、AI 对弈、残局题库与局面研究工作区",
   "start_url": "./#/analysis",
   "scope": "./",
