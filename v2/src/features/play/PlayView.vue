@@ -81,6 +81,9 @@ const moveRecords = computed(() => {
   const turn = snapshot.value.turn;
   return turn === 1 || turn === 2 ? Game.deserialize(game.serialize()).records : [];
 });
+const lastMovePoint = computed(() => moveRecords.value.length > 0
+  ? moveRecords.value[moveRecords.value.length - 1]?.to ?? null
+  : null);
 const moveRows = computed(() => Array.from({ length: Math.ceil(moveRecords.value.length / 2) }, (_, index) => ({
   number: index + 1,
   red: moveRecords.value[index * 2],
@@ -539,6 +542,7 @@ onBeforeUnmount(() => {
           :show-coordinates="preferences.coordinates"
           :piece-patterns="preferences.piecePatterns"
           :selected-point="selectedPoint"
+          :last-move-point="lastMovePoint"
           :legal-moves="legalMoves"
           :legal-removals="legalRemovals"
           :threat-points="visibleThreatPoints"
