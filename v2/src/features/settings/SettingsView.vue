@@ -6,7 +6,7 @@ import { BackupService } from '../../storage/backup';
 import { useStorageDatabase } from '../../storage/injection';
 import { MatchRepository, SettingsRepository } from '../../storage/repositories';
 import type { MatchRecord } from '../../storage/types';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import type { ArchiveRecord } from '../../storage/types';
 import { chooseFromDialog, confirmDialog, showToast } from '../../services/feedback';
 
@@ -32,6 +32,7 @@ const backupService = new BackupService(database);
 const matchRepository = new MatchRepository(database);
 const settingsRepository = new SettingsRepository(database);
 const route = useRoute();
+const router = useRouter();
 const matches = ref<MatchRecord[]>([]);
 const solvedPuzzleCount = ref(0);
 const replayCount = ref(0);
@@ -421,7 +422,14 @@ function previewMusic(): void {
           <span>{{ match.mode === 'ai' ? '人机' : '本地双人' }} · {{ match.result?.type === 'draw' ? '和棋' : match.result?.type === 'win' ? (match.result.winner === 1 ? '红方胜' : '黑方胜') : '未完成' }} · {{ new Date(match.finishedAt ?? match.startedAt).toLocaleString() }}</span>
         </li>
       </ul>
-      <p v-if="matches.length === 0" class="muted">暂无已完成的对局记录。</p>
+      <div v-if="matches.length === 0" class="workspace-empty-state stats-empty-state">
+        <h3>暂无已完成的对局记录</h3>
+        <p>完成一局人机或本地双人对弈后，胜负、胜率和最近对局会显示在这里。</p>
+        <div class="card-actions">
+          <button type="button" class="primary-button" @click="router.push('/play')">开始对弈</button>
+          <button type="button" @click="router.push('/analysis')">分析新局</button>
+        </div>
+      </div>
     </section>
 
     <section id="achievements" class="settings-card">
