@@ -527,7 +527,14 @@ test('analysis board exposes last-move, legal-target and hover-preview states', 
   await expect(canvas).toHaveAttribute('data-selected-point', '-1');
   await expect(canvas).toHaveAttribute('data-legal-targets', /0/);
   if ((page.viewportSize()?.width ?? 0) > 700) {
-    await page.mouse.move(bounds.x + bounds.width * 0.2267, bounds.y + bounds.height * 0.09);
+    await canvas.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      element.dispatchEvent(new MouseEvent('mousemove', {
+        bubbles: true,
+        clientX: rect.left + rect.width * 0.2267,
+        clientY: rect.top + rect.height * 0.09,
+      }));
+    });
     await expect(canvas).toHaveAttribute('data-hovered-point', '1');
   }
 
