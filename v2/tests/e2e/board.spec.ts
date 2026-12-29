@@ -25,6 +25,22 @@ test('analysis board supports placement, turn switching and new-game reset', asy
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
 });
 
+test('analysis workspace restores the current position after a reload', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  await expect(canvas).toHaveAttribute('data-piece-count', '2');
+
+  await page.reload();
+  const restoredCanvas = page.locator('canvas[role="grid"]');
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  await expect(restoredCanvas).toHaveAttribute('data-piece-count', '2');
+});
+
 test('analysis move history jumps to a past position and restores the latest position', async ({ page }) => {
   await page.goto('/#/analysis');
   const canvas = page.locator('canvas[role="grid"]');
