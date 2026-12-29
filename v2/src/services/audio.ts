@@ -54,6 +54,17 @@ function playTone(frequency: number, duration: number, volume: number, waveform:
 }
 
 export const AudioService = {
+  unlock(): void {
+    const audio = audioContext();
+    if (!audio) return;
+    void audio.resume().then(() => {
+      const prefs = settings();
+      if (prefs.music !== false) AudioService.setMusic(true, prefs.musicVolume ?? 35);
+    }).catch(() => {
+      // Audio remains unavailable until a later user gesture.
+    });
+  },
+
   playEffect(name: EffectName): void {
     const prefs = settings();
     if (prefs.sound === false) return;
