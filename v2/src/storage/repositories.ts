@@ -305,8 +305,38 @@ export class ResearchRepository {
   }
 }
 
+export interface SettingsWriteDiagnostics {
+  pending: number;
+  completed: number;
+  failed: number;
+  lastError: string | null;
+}
+
+interface SettingsWriteQueue {
+  tail: Promise<void>;
+  pending: number;
+  completed: number;
+  failed: number;
+  lastError: string | null;
+}
+
+const settingsWriteQueues = new WeakMap<JiuziqiDatabase, SettingsWriteQueue>();
+
+function settingsWriteQueue(database: JiuziqiDatabase): SettingsWriteQueue {
+  let queue = settingsWriteQueues.get(database);
+  if (!queue) {
+    queue = { tail: Promise.resolve(), pending: 0, completed: 0, failed: 0, lastError: null };
+    settingsWriteQueues.set(database, queue);
+  }
+  return queue;
+}
+
 export class SettingsRepository {
-  constructor(private readonly database: JiuziqiDatabase) {}
+  private readonly queue: SettingsWriteQueue;
+
+  constructor(private readonly database: JiuziqiDatabase) {
+    this.queue = settingsWriteQueue(database);
+  }
 
   async get<T>(key: string, fallback: T): Promise<T> {
     const record = await this.database.get('settings', key);
@@ -316,10 +346,39 @@ export class SettingsRepository {
   async set<T>(key: string, value: T): Promise<void> {
     if (!key.trim()) throw new Error('Setting key is required');
     const record: SettingRecord = { key, value, updatedAt: Date.now() };
-    await this.database.put('settings', record);
+    this.queue.pending += 1;
+    const write = this.queue.tail.then(() => this.database.put('settings', record));
+    this.queue.tail = write.then(
+      () => { this.queue.completed += 1; },
+      (error: unknown) => {
+        this.queue.failed += 1;
+        this.queue.lastError = error instanceof Error ? error.message : String(error);
+      },
+    );
+    try {
+      await write;
+    } finally {
+      this.queue.pending -= 1;
+    }
+  }
+
+  /** Wait until all writes queued before this call have settled. */
+  async flush(): Promise<SettingsWriteDiagnostics> {
+    await this.queue.tail;
+    return this.diagnostics();
+  }
+
+  diagnostics(): SettingsWriteDiagnostics {
+    return {
+      pending: this.queue.pending,
+      completed: this.queue.completed,
+      failed: this.queue.failed,
+      lastError: this.queue.lastError,
+    };
   }
 
   async delete(key: string): Promise<void> {
+    await this.flush();
     await this.database.delete('settings', key);
   }
 }
