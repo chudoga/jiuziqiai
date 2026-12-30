@@ -107,7 +107,7 @@ test('P0 J-02: editor tray accepts touch pointer drag placement', async ({ page 
   await page.evaluate(() => {
     const tray = document.querySelector('.editor-piece-trays button');
     const canvas = document.querySelector('.editor-board-panel canvas');
-    if (!(tray instanceof HTMLElement) || !(canvas instanceof HTMLCanvasElement)) {
+    if (!(tray instanceof globalThis.HTMLElement) || !(canvas instanceof globalThis.HTMLCanvasElement)) {
       throw new Error('Editor tray or canvas is missing');
     }
     const trayRect = tray.getBoundingClientRect();
@@ -120,15 +120,15 @@ test('P0 J-02: editor tray accepts touch pointer drag placement', async ({ page 
     const startY = trayRect.top + trayRect.height / 2;
     const targetX = boardRect.left + offsetX + size * 0.09;
     const targetY = boardRect.top + offsetY + size * 0.09;
-    tray.dispatchEvent(new PointerEvent('pointerdown', {
+    tray.dispatchEvent(new globalThis.PointerEvent('pointerdown', {
       bubbles: true, cancelable: true, pointerId, pointerType: 'touch', button: 0,
       clientX: startX, clientY: startY,
     }));
-    window.dispatchEvent(new PointerEvent('pointermove', {
+    window.dispatchEvent(new globalThis.PointerEvent('pointermove', {
       bubbles: true, cancelable: true, pointerId, pointerType: 'touch', button: 0,
       clientX: targetX, clientY: targetY,
     }));
-    window.dispatchEvent(new PointerEvent('pointerup', {
+    window.dispatchEvent(new globalThis.PointerEvent('pointerup', {
       bubbles: true, cancelable: true, pointerId, pointerType: 'touch', button: 0,
       clientX: targetX, clientY: targetY,
     }));

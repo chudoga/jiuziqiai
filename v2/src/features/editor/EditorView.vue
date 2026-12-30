@@ -21,7 +21,7 @@ const { game, snapshot, selectedPoint, legalMoves, legalRemovals, threatPoints }
   useGameBoardInteraction('editor');
 const { preferences } = useUiPreferences();
 
-const boardPanel = ref<HTMLElement | null>(null);
+const boardPanel = ref<globalThis.HTMLElement | null>(null);
 interface TrayDragState {
   pointerId: number;
   color: Color;
@@ -38,7 +38,7 @@ function removeTrayDragListeners(): void {
   globalThis.removeEventListener('pointercancel', onTrayPointerCancel);
 }
 
-function startTrayDrag(color: Color, event: PointerEvent): void {
+function startTrayDrag(color: Color, event: globalThis.PointerEvent): void {
   if (event.button !== 0 || tool.value !== 'place' || snapshot.value.inHand[color] <= 0 || activeTrayDrag) return;
   activeTrayDrag = {
     pointerId: event.pointerId,
@@ -52,7 +52,7 @@ function startTrayDrag(color: Color, event: PointerEvent): void {
   globalThis.addEventListener('pointercancel', onTrayPointerCancel);
 }
 
-function onTrayPointerMove(event: PointerEvent): void {
+function onTrayPointerMove(event: globalThis.PointerEvent): void {
   const drag = activeTrayDrag;
   if (!drag || drag.pointerId !== event.pointerId) return;
   if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= 8) {
@@ -61,7 +61,7 @@ function onTrayPointerMove(event: PointerEvent): void {
   }
 }
 
-function onTrayPointerUp(event: PointerEvent): void {
+function onTrayPointerUp(event: globalThis.PointerEvent): void {
   const drag = activeTrayDrag;
   if (!drag || drag.pointerId !== event.pointerId) return;
   activeTrayDrag = null;
@@ -99,7 +99,7 @@ function onTrayPointerUp(event: PointerEvent): void {
   if (turn.value === drag.color && tool.value === 'place') editPoint(point);
 }
 
-function onTrayPointerCancel(event: PointerEvent): void {
+function onTrayPointerCancel(event: globalThis.PointerEvent): void {
   if (!activeTrayDrag || activeTrayDrag.pointerId !== event.pointerId) return;
   activeTrayDrag = null;
   removeTrayDragListeners();
