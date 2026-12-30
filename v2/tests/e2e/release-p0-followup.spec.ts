@@ -45,7 +45,7 @@ test('P0 J-02: dragging a selected piece to an adjacent point performs a move', 
   await page.goto('/#/analysis');
   await page.getByRole('button', { name: '导入' }).click();
   const dialog = page.getByRole('dialog', { name: '导入 FEN' });
-  await dialog.locator('textarea').fill('r.......b..............._0_0_1_0_1');
+  await dialog.locator('textarea').fill('r.r.r...b.b.b..........._0_0_1_0_1');
   await dialog.getByRole('button', { name: '载入 FEN' }).click();
   await expect(page.locator('.analysis-feedback')).toContainText('FEN 局面已载入。');
 
