@@ -55,7 +55,7 @@ export function readUiPreferences(): UiPreferences {
 function readLegacyUiPreferences(repository: LocalPreferencesRepository): Partial<UiPreferences> | null {
   if (!repository.hasLegacy('theme')) return null;
   const get = <T>(key: string, fallback: T): T => repository.getLegacy<T>(key, fallback);
-  const theme = ['light', 'dark', 'green'][get('theme', 0)] ?? 'light';
+  const theme = (['light', 'dark', 'green'] as const)[get('theme', 0)] ?? 'light';
   const quietHalf = get('quietHalf', 50);
   const volume = (key: string, fallback: number): number =>
     Math.max(0, Math.min(100, get(key, fallback)));
