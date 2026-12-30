@@ -40,3 +40,24 @@ test('P0 D-04: puzzle previews render distinct positions and favorites persist',
   const restoredFavorite = page.locator(`.puzzle-list article[data-puzzle-id="${puzzleId}"]`).getByRole('button', { name: /^取消收藏 / });
   await expect(restoredFavorite).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('P0 J-02: dragging a selected piece to an adjacent point performs a move', async ({ page }) => {
+  await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '导入' }).click();
+  const dialog = page.getByRole('dialog', { name: '导入 FEN' });
+  await dialog.locator('textarea').fill('r.......b..............._0_0_1_0_1');
+  await dialog.getByRole('button', { name: '载入 FEN' }).click();
+  await expect(page.locator('.analysis-feedback')).toContainText('FEN 局面已载入。');
+
+  const canvas = page.locator('canvas[role="grid"]');
+  await expect(canvas).toHaveAttribute('data-piece-count', '2');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  await page.mouse.move(bounds.x + bounds.width * 0.09, bounds.y + bounds.height * 0.09);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width * 0.2267, bounds.y + bounds.height * 0.09, { steps: 8 });
+  await page.mouse.up();
+  await expect(canvas).toHaveAttribute('data-piece-count', '2');
+  await expect(canvas).toHaveAttribute('data-last-move', '1');
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+});
