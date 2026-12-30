@@ -126,5 +126,5 @@ export function readLegacyUiPreferences<T extends object>(
     flyAllowed: get('fly', (fallback.flyAllowed as boolean | undefined) ?? true),
     quietLimit: quietHalf === 30 ? 60 : 100,
     timeLimit: Math.max(0, get<number>('timeLimit', (fallback.timeLimit as number | undefined) ?? 0)),
-  } as Partial<T>;
+  } as unknown as Partial<T>;
 }
