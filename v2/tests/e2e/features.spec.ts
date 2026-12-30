@@ -5,6 +5,13 @@ test('puzzle workspace exposes the migrated 30-puzzle catalog and progress filte
   await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
   await expect(page.locator('.puzzle-list button[data-puzzle-id]')).toHaveCount(30);
   await expect(page.locator('.puzzle-preview canvas[role="img"]')).toHaveCount(30);
+  const groups = page.locator('.puzzle-group');
+  await expect(groups).toHaveCount(3);
+  for (const group of await groups.all()) {
+    await expect(group.locator('.puzzle-group-heading span')).toHaveText('10');
+  }
+  await expect(page.locator('.puzzle-header-actions .state-chip')).toHaveText('0 / 30 已完成');
+  await expect(page.getByRole('button', { name: '继续练习' })).toHaveCount(0);
   await page.getByLabel('筛选').selectOption('favorites');
   await expect(page.getByRole('heading', { name: '当前筛选没有题目' })).toBeVisible();
   await expect(page.getByRole('button', { name: '查看全部题目' })).toBeVisible();

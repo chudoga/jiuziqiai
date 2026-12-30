@@ -1,5 +1,30 @@
 import { expect, test } from '@playwright/test';
 
+test('P0 B-01: analysis new game confirms overwrite, supports cancel and skips confirmation on an empty board', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.getByRole('button', { name: '新局' }).click();
+  const firstDialog = page.getByRole('dialog', { name: '开始新局' });
+  await expect(firstDialog).toBeVisible();
+  await firstDialog.getByRole('button', { name: '取消' }).click();
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.getByRole('button', { name: '新局' }).click();
+  const confirmDialog = page.getByRole('dialog', { name: '开始新局' });
+  await expect(confirmDialog).toBeVisible();
+  await confirmDialog.getByRole('button', { name: '开始新局' }).click();
+  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: '开始新局' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: '新局' }).click();
+  await expect(page.getByRole('dialog', { name: '开始新局' })).toHaveCount(0);
+});
+
 test('analysis board supports placement, turn switching and new-game reset', async ({ page }) => {
   await page.goto('/#/analysis');
   const canvas = page.locator('canvas[role="grid"]');
@@ -365,6 +390,28 @@ test('canceling overwrite keeps the unfinished game available to continue', asyn
   await page.getByRole('button', { name: '继续上一局' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
   await expect(page.locator('.play-session-meta')).toContainText('本地双人');
+});
+
+test('P0 C-03: confirming overwrite replaces the unfinished play recovery with a clean game', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.reload();
+  const setup = page.getByRole('dialog', { name: '对弈设置' });
+  await expect(setup).toBeVisible();
+  await setup.getByRole('button', { name: '下棋' }).click();
+  const overwrite = page.getByRole('dialog', { name: '覆盖未完成对局' });
+  await expect(overwrite).toBeVisible();
+  await overwrite.getByRole('button', { name: '确定开始新局' }).click();
+  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await expect(page.locator('canvas[role="grid"]')).toHaveAttribute('data-piece-count', '0');
+  await expect(page.getByRole('dialog', { name: '对弈设置' })).toHaveCount(0);
 });
 
 test('play automatically saves and restores an unfinished game', async ({ page }) => {
