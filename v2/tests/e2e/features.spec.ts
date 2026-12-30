@@ -39,6 +39,25 @@ test('puzzle practice saves and restores the active challenge', async ({ page })
   await expect(page.locator('.puzzle-board-panel canvas[role="grid"]')).toBeVisible();
 });
 
+test('opening Settings directly migrates legacy 1.17 preferences before writing 2.2 defaults', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('jiuziqi.theme', JSON.stringify(2));
+    localStorage.setItem('jiuziqi.sound', JSON.stringify(false));
+    localStorage.setItem('jiuziqi.quietHalf', JSON.stringify(30));
+    localStorage.setItem('jiuziqi.timeLimit', JSON.stringify(300));
+    localStorage.setItem('jiuziqi.game', JSON.stringify('legacy-save-untouched'));
+  });
+  await page.goto('/#/settings');
+  await expect.poll(() => page.evaluate(() => {
+    const value = JSON.parse(localStorage.getItem('jiuziqi.v2.ui') ?? '{}') as {
+      theme?: string; sound?: boolean; quietLimit?: number; timeLimit?: number;
+    };
+    return [value.theme, value.sound, value.quietLimit, value.timeLimit];
+  })).toEqual(['green', false, 60, 300]);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'green');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('jiuziqi.game'))).toBe('"legacy-save-untouched"');
+});
+
 test('settings persist the 1.17 draw-limit and timed-game choices', async ({ page }) => {
   await page.goto('/#/settings');
   await page.getByLabel('无吃子和棋限步').selectOption('60');
