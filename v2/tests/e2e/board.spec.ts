@@ -21,8 +21,17 @@ test('analysis board supports placement, turn switching and new-game reset', asy
   await page.getByRole('button', { name: '新局' }).click();
   const restartDialog = page.getByRole('dialog', { name: '开始新局' });
   await expect(restartDialog).toBeVisible();
-  await restartDialog.getByRole('button', { name: '开始新局' }).click();
+  await restartDialog.getByRole('button', { name: '取消' }).click();
+  await expect(restartDialog).toHaveCount(0);
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  await expect(canvas).toHaveAttribute('data-piece-count', '2');
+
+  await page.getByRole('button', { name: '新局' }).click();
+  const confirmedRestart = page.getByRole('dialog', { name: '开始新局' });
+  await expect(confirmedRestart).toBeVisible();
+  await confirmedRestart.getByRole('button', { name: '开始新局' }).click();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await expect(canvas).toHaveAttribute('data-piece-count', '0');
 });
 
 test('analysis workspace restores the current position after a reload', async ({ page }) => {
