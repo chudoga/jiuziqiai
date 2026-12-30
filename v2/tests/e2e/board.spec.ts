@@ -145,6 +145,7 @@ test('analysis mode renders candidate arrows without automatically changing the 
   await expect(page.getByText('红 3 / 黑 3')).toBeVisible();
   await expect(page.getByText('分析模式：开启')).toBeVisible();
 
+  await page.waitForTimeout(180);
   await page.getByRole('button', { name: '分析模式' }).click();
   await expect(canvas).toHaveAttribute('data-arrow-count', '0');
   await expect(page.getByText('红 3 / 黑 3')).toBeVisible();
