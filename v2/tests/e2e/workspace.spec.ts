@@ -213,7 +213,7 @@ test('A-09 decorates toolbar and dynamically mounted buttons with icons and acce
   await dialog.getByRole('button', { name: '取消' }).click();
 });
 
-test('J-03 treats rapid clicks as separate user actions without coupling toolbar controls', async ({ page }) => {
+test('J-03 suppresses duplicate clicks on the same toolbar control', async ({ page }) => {
   await page.goto('/#/analysis');
   const toggle = page.getByRole('button', { name: '布局' });
   await toggle.evaluate((button) => {
