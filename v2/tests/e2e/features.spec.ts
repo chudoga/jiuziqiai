@@ -195,8 +195,8 @@ test('research menu deep links open archive panels and save a branch', async ({ 
 
   await page.goto('/#/analysis');
   await page.goto('/#/research/e2e-menu-save?action=save-branch');
-  await expect(page.locator('.branch-list li')).toHaveCount(1);
-  await expect(page.locator('p[role="status"]')).toContainText('研究分支已保存');
+  await expect(page.locator('p[role="status"]')).toContainText('研究分支已保存', { timeout: 15_000 });
+  await expect(page.locator('.branch-list li')).toHaveCount(1, { timeout: 15_000 });
 });
 
 test('research branch trial can exit to its anchor and return to the mainline', async ({ page }) => {
