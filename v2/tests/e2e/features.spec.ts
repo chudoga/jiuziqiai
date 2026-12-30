@@ -676,3 +676,20 @@ test('play more-menu save-branch transfers the current position into research', 
   await expect(page.locator('.state-chip')).toContainText('1 个分支');
   await expect(page.locator('.challenge-message')).toContainText('研究分支已保存');
 });
+
+test('P0 E-03: cancelling setup editing restores the original analysis position', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+
+  await page.goto('/#/editor');
+  await expect(page.getByRole('heading', { name: '摆棋' })).toBeVisible();
+  await page.getByRole('button', { name: '取消' }).click();
+  await expect(page).toHaveURL(/#\/analysis$/);
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  await expect(page.locator('canvas[role="grid"]')).toHaveAttribute('data-piece-count', '2');
+});

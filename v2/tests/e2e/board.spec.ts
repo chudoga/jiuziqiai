@@ -763,3 +763,11 @@ test('timed play applies the selected five-minute limit and ends on timeout', as
   await expect(result).toContainText('黑方获胜');
   await expect(result).toContainText('超时');
 });
+
+test('P0 C-11: undo is disabled before the first move of a new match', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  await expect(page.getByRole('button', { name: '悔棋' })).toBeDisabled();
+  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+});

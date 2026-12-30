@@ -115,4 +115,22 @@ describe('Game aggregate', () => {
     expect(resigned.resign(1)).toBe(true);
     expect(resigned.result).toEqual({ type: 'win', winner: 2, reason: 'resignation' });
   });
+  it('declares a draw exactly when the 100-ply quiet limit is reached', () => {
+    const state = createInitialSnapshot();
+    state.board = Array(24).fill(0);
+    for (const point of [0, 2, 4, 6]) state.board[point] = 1;
+    for (const point of [8, 10, 12, 14]) state.board[point] = 2;
+    state.inHand = [0, 0, 0];
+    state.captured = [0, 5, 5];
+    state.quietPlies = 99;
+    state.flyAllowed = false;
+    const game = Game.fromSnapshot(state);
+
+    expect(game.drawLimit()).toBe(100);
+    expect(game.move(0, 1)).toBe(true);
+    expect(game.snapshot.quietPlies).toBe(100);
+    expect(game.result).toEqual({ type: 'draw', reason: 'quiet-limit' });
+    expect(game.phase).toBe('finished');
+  });
+
 });
