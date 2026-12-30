@@ -648,5 +648,5 @@ test('play more-menu save-branch transfers the current position into research', 
   await expect(page).toHaveURL(/research\/research-default/);
   await expect(page.getByRole('heading', { name: '研究工作区' })).toBeVisible();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
-  await expect(page.locator('.research-message')).toContainText(/分支/);
+  await expect(page.locator('.challenge-message')).toContainText(/分支/);
 });
