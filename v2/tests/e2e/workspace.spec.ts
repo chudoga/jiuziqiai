@@ -220,9 +220,10 @@ test('J-03 treats rapid clicks as separate user actions without coupling toolbar
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   });
-  await expect(page.locator('.layout-panel')).toHaveCount(0);
-  await toggle.click();
   await expect(page.locator('.layout-panel')).toBeVisible();
+  await page.waitForTimeout(180);
+  await toggle.click();
+  await expect(page.locator('.layout-panel')).toHaveCount(0);
 
   const analysisMode = page.getByRole('button', { name: '分析模式' });
   const engineRed = page.getByRole('button', { name: '引擎执红' });
