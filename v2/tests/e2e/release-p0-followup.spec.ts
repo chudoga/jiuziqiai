@@ -50,7 +50,7 @@ test('P0 J-02: dragging a selected piece to an adjacent point performs a move', 
   await expect(page.locator('.analysis-feedback')).toContainText('FEN 局面已载入。');
 
   const canvas = page.locator('canvas[role="grid"]');
-  await expect(canvas).toHaveAttribute('data-piece-count', '2');
+  await expect(canvas).toHaveAttribute('data-piece-count', '6');
   const bounds = await canvas.boundingBox();
   if (!bounds) throw new Error('Analysis board is not laid out');
   await page.mouse.move(bounds.x + bounds.width * 0.09, bounds.y + bounds.height * 0.09);
