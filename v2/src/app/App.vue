@@ -10,7 +10,6 @@ import { LocalPreferencesRepository } from '../storage/preferences';
 import { useStorageDatabase } from '../storage/injection';
 import { SettingsRepository } from '../storage/repositories';
 
-
 const uiPreferencesReady = restoreUiPreferences(
   new LocalPreferencesRepository(),
   new SettingsRepository(useStorageDatabase()),

@@ -236,7 +236,7 @@ onMounted(async () => {
   try { await refreshArchives(); } catch (error) {
     backupMessage.value = error instanceof Error ? error.message : '无法读取备份列表。';
   }
-});;
+});
 watch(preferences, (value) => {
   try {
     repository.set('ui', { ...value });
