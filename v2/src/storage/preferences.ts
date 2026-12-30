@@ -99,32 +99,3 @@ export class LocalPreferencesRepository {
   }
 }
 
-/** Read-only import of the 1.17 UI preference keys into the isolated 2.2 namespace. */
-export function readLegacyUiPreferences<T extends object>(
-  repository: LocalPreferencesRepository,
-  defaults: T,
-): Partial<T> | null {
-  if (!repository.hasLegacy('theme')) return null;
-  const get = <V>(key: string, fallback: V): V => repository.getLegacy<V>(key, fallback);
-  const theme = (['light', 'dark', 'green'] as const)[get<number>('theme', 0)] ?? 'light';
-  const quietHalf = get<number>('quietHalf', 50);
-  const volume = (key: string, fallback: number): number =>
-    Math.max(0, Math.min(100, get<number>(key, fallback)));
-  const fallback = defaults as Record<string, unknown>;
-  return {
-    theme,
-    sound: get('sound', (fallback.sound as boolean | undefined) ?? true),
-    soundVolume: volume('soundVol', (fallback.soundVolume as number | undefined) ?? 100),
-    music: get('music', (fallback.music as boolean | undefined) ?? true),
-    musicVolume: volume('musicVol', (fallback.musicVolume as number | undefined) ?? 35),
-    vibration: get('vibrate', (fallback.vibration as boolean | undefined) ?? true),
-    faceToFace: get('face', (fallback.faceToFace as boolean | undefined) ?? false),
-    piecePatterns: get('marks', (fallback.piecePatterns as boolean | undefined) ?? true),
-    coordinates: get('coords', (fallback.coordinates as boolean | undefined) ?? true),
-    threatWarning: get('threatWarn', (fallback.threatWarning as boolean | undefined) ?? false),
-    evaluationBar: get('bar', (fallback.evaluationBar as boolean | undefined) ?? true),
-    flyAllowed: get('fly', (fallback.flyAllowed as boolean | undefined) ?? true),
-    quietLimit: quietHalf === 30 ? 60 : 100,
-    timeLimit: Math.max(0, get<number>('timeLimit', (fallback.timeLimit as number | undefined) ?? 0)),
-  } as unknown as Partial<T>;
-}
