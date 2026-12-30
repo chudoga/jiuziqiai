@@ -55,28 +55,18 @@ export function readUiPreferences(): UiPreferences {
 function readLegacyUiPreferences(repository: LocalPreferencesRepository): Partial<UiPreferences> | null {
   if (!repository.hasLegacy('theme')) return null;
   const get = <T>(key: string, fallback: T): T => repository.getLegacy<T>(key, fallback);
-  const theme = get('theme', 0);
+  const theme = ['light', 'dark', 'green'][get('theme', 0)] ?? 'light';
   const quietHalf = get('quietHalf', 50);
-  const timeLimit = get('timeLimit', 0);
-  const volume = (key: string, fallback: number): number => {
-    const value = get(key, fallback);
-    return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : fallback;
-  };
+  const volume = (key: string, fallback: number): number =>
+    Math.max(0, Math.min(100, get(key, fallback)));
   return {
-    theme: theme === 1 ? 'dark' : theme === 2 ? 'green' : 'light',
-    sound: get<boolean>('sound', true),
-    soundVolume: volume('soundVol', 100),
-    music: get<boolean>('music', true),
-    musicVolume: volume('musicVol', 35),
-    vibration: get<boolean>('vibrate', true),
-    faceToFace: get<boolean>('face', false),
-    piecePatterns: get<boolean>('marks', true),
-    coordinates: get<boolean>('coords', true),
-    threatWarning: get<boolean>('threatWarn', false),
-    evaluationBar: get<boolean>('bar', true),
-    flyAllowed: get<boolean>('fly', true),
-    quietLimit: quietHalf === 30 ? 60 : quietHalf === 50 ? 100 : DEFAULT_UI_PREFERENCES.quietLimit,
-    timeLimit: Number.isFinite(timeLimit) ? Math.max(0, timeLimit) : DEFAULT_UI_PREFERENCES.timeLimit,
+    theme, sound: get('sound', true), soundVolume: volume('soundVol', 100),
+    music: get('music', true), musicVolume: volume('musicVol', 35),
+    vibration: get('vibrate', true), faceToFace: get('face', false),
+    piecePatterns: get('marks', true), coordinates: get('coords', true),
+    threatWarning: get('threatWarn', false), evaluationBar: get('bar', true),
+    flyAllowed: get('fly', true), quietLimit: quietHalf === 30 ? 60 : 100,
+    timeLimit: Math.max(0, get('timeLimit', 0)),
   };
 }
 
