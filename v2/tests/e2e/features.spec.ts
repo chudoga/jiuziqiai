@@ -611,3 +611,24 @@ test('more-menu actions unavailable on feature pages explain where they can be u
   await page.getByRole('menuitem', { name: '悔棋' }).click();
   await expect(page.locator('.app-toast')).toContainText('悔棋请在分析主页或对弈界面使用。');
 });
+
+test('play more-menu import opens the shared FEN dialog from the current position', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.getByRole('button', { name: '待完善' }).click();
+  await page.getByRole('menuitem', { name: '导入局面' }).click();
+  await expect(page).toHaveURL(/analysis\\?fen=/);
+  const dialog = page.getByRole('dialog', { name: '导入 FEN' });
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('.analysis-layout')).toBeVisible();
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await dialog.getByRole('button', { name: '取消' }).click();
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+});
