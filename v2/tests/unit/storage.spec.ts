@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/domain/game';
 import { LocalPreferencesRepository, type StorageLike } from '../../src/storage/preferences';
 import { validateBackupPayload } from '../../src/storage/validation';
-import { ResearchRepository } from '../../src/storage/repositories';
+import { ResearchRepository, SettingsRepository } from '../../src/storage/repositories';
+import { DEFAULT_UI_PREFERENCES, restoreUiPreferences } from '../../src/services/uiPreferences';
 import type { JiuziqiDatabase } from '../../src/storage/database';
 import type { ResearchWorkspaceRecord, ResearchBranchRecord } from '../../src/storage/types';
 import type { BackupPayload } from '../../src/storage/types';
@@ -104,6 +105,37 @@ function validBackup(): BackupPayload {
     },
   };
 }
+
+describe('UI preference recovery', () => {
+  it('restores the IndexedDB mirror before writing defaults into an empty local store', async () => {
+    const storage = new MemoryStorage();
+    const local = new LocalPreferencesRepository(storage);
+    const database = new MemoryDatabase() as unknown as JiuziqiDatabase;
+    const settings = new SettingsRepository(database);
+    await settings.set('ui-preferences', { theme: 'dark', sound: false, quietLimit: 42 });
+
+    const restored = await restoreUiPreferences(local, settings);
+
+    expect(restored).toEqual({ ...DEFAULT_UI_PREFERENCES, theme: 'dark', sound: false, quietLimit: 42 });
+    expect(local.get('ui', null)).toEqual(restored);
+    expect(local.get('schemaVersion', 0)).toBe(2);
+    expect(await settings.get('ui-preferences', null)).toEqual(restored);
+  });
+
+  it('keeps existing local preferences authoritative and refreshes the mirror', async () => {
+    const storage = new MemoryStorage();
+    const local = new LocalPreferencesRepository(storage);
+    local.set('ui', { theme: 'green', sound: false });
+    const database = new MemoryDatabase() as unknown as JiuziqiDatabase;
+    const settings = new SettingsRepository(database);
+    await settings.set('ui-preferences', { theme: 'dark', sound: true });
+
+    const restored = await restoreUiPreferences(local, settings);
+
+    expect(restored).toEqual({ ...DEFAULT_UI_PREFERENCES, theme: 'green', sound: false });
+    expect(await settings.get('ui-preferences', null)).toEqual(restored);
+  });
+});
 
 describe('2.0 storage boundaries', () => {
   it('namespaces local preferences so legacy 1.17 keys remain untouched', () => {
