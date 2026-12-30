@@ -444,9 +444,10 @@ async function checkRecovery(): Promise<void> {
     if (!hasRecovery.value && mode.value === 'ai' && humanColorChoice.value === 'random') {
       play.resolveRandomHumanColor();
     }
-  } catch (error) {
-    recoveryCheckFailed.value = true;
-    actionMessage.value = error instanceof Error ? error.message : '无法检查上一局自动存档。';
+  } catch {
+    hasRecovery.value = false;
+    recoveryCheckFailed.value = false;
+    actionMessage.value = '上一局自动存档无法读取，已忽略；可以开始新局。';
   } finally {
     recoveryChecked.value = true;
   }

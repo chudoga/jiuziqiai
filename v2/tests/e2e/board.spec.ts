@@ -414,6 +414,54 @@ test('P0 C-03: confirming overwrite replaces the unfinished play recovery with a
   await expect(page.getByRole('dialog', { name: '对弈设置' })).toHaveCount(0);
 });
 
+test('P0 I-03: corrupted unfinished-game recovery is ignored without blocking a new game', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('jiuziqi.v2.play-recovery-settings'))).not.toBeNull();
+
+  await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('jiuziqi-v2');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction('games', 'readwrite');
+      const store = transaction.objectStore('games');
+      const request = store.get('play-recovery');
+      request.onsuccess = () => {
+        const record = request.result as { serialized?: string } | undefined;
+        if (!record) {
+          reject(new Error('Unfinished recovery record is missing'));
+          return;
+        }
+        record.serialized = 'corrupted-session-data';
+        store.put(record);
+      };
+      request.onerror = () => reject(request.error);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    database.close();
+  });
+
+  await page.reload();
+  await expect(page.getByText('上一局自动存档无法读取，已忽略；可以开始新局。')).toBeVisible();
+  await expect(page.getByRole('button', { name: '继续上一局' })).toHaveCount(0);
+  const start = page.getByRole('button', { name: '下棋' });
+  await expect(start).toBeEnabled();
+  await start.click();
+  await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: '对弈设置' })).toHaveCount(0);
+});
+
 test('play automatically saves and restores an unfinished game', async ({ page }) => {
   await page.goto('/#/play');
   await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();

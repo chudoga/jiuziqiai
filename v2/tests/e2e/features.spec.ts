@@ -309,6 +309,20 @@ test('settings persist independent theme and audio preferences', async ({ page }
   await expect.poll(() => page.evaluate(() => localStorage.getItem('jiuziqi.v2.ui'))).not.toBeNull();
 });
 
+test('P0 F-06: more menu exposes all 18 contracted actions in the specified order', async ({ page }) => {
+  await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '待完善' }).click();
+  const menu = page.getByRole('menu', { name: '更多功能' });
+  const labels = [
+    '悔棋', '提示', '棋谱库', '摆棋', '研究存档', '保存研究分支',
+    '研究分支管理', '分享局面', '导入局面', '翻转棋盘', '限时对局',
+    '认输', '求和', '回放', '导出文本棋谱', '收藏本局', '收藏夹', '成就',
+  ];
+  await expect(menu.getByRole('menuitem')).toHaveCount(labels.length);
+  const actualLabels = await menu.getByRole('menuitem').locator('span:last-child').allTextContents();
+  expect(actualLabels).toEqual(labels);
+});
+
 test('more menu timer and achievement shortcuts open their settings sections', async ({ page }) => {
   await page.goto('/#/analysis');
   await page.getByRole('button', { name: '待完善' }).click();
