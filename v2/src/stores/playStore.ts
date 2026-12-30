@@ -5,6 +5,17 @@ export type PlayDifficulty = 'beginner' | 'novice' | 'intermediate' | 'advanced'
 export type PlayMode = 'ai' | 'local-two-player';
 export type PlayColorChoice = PieceColor | 'random';
 
+export function engineLevelForDifficulty(difficulty: PlayDifficulty): 0 | 1 | 2 | 3 | 4 {
+  switch (difficulty) {
+    case 'beginner': return 0;
+    case 'novice': return 1;
+    case 'intermediate': return 2;
+    case 'advanced': return 3;
+    case 'master': return 4;
+    default: return 4;
+  }
+}
+
 interface PlayState {
   aiMask: number;
   difficulty: PlayDifficulty;
