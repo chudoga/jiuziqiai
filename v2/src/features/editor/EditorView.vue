@@ -33,57 +33,33 @@ let activeTrayDrag: TrayDragState | null = null;
 let suppressNextTrayClick = false;
 
 function removeTrayDragListeners(): void {
-  globalThis.removeEventListener('pointermove', onTrayPointerMove);
-  globalThis.removeEventListener('pointerup', onTrayPointerUp);
-  globalThis.removeEventListener('pointercancel', onTrayPointerCancel);
-}
-
-function startTrayDrag(color: Color, event: globalThis.PointerEvent): void {
-  if (event.button !== 0 || tool.value !== 'place' || snapshot.value.inHand[color] <= 0 || activeTrayDrag) return;
-  activeTrayDrag = {
-    pointerId: event.pointerId,
-    color,
-    startX: event.clientX,
-    startY: event.clientY,
-    dragging: false,
-  };
-  globalThis.addEventListener('pointermove', onTrayPointerMove);
-  globalThis.addEventListener('pointerup', onTrayPointerUp);
-  globalThis.addEventListener('pointercancel', onTrayPointerCancel);
-}
-
-function onTrayPointerMove(event: globalThis.PointerEvent): void {
-  const drag = activeTrayDrag;
-  if (!drag || drag.pointerId !== event.pointerId) return;
-  if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= 8) {
-    drag.dragging = true;
-    event.preventDefault();
+  for (const type of ['pointermove', 'pointerup', 'pointercancel'] as const) {
+    globalThis.removeEventListener(type, handleTrayPointer);
   }
 }
 
-function onTrayPointerUp(event: globalThis.PointerEvent): void {
+function handleTrayPointer(event: globalThis.PointerEvent): void {
   const drag = activeTrayDrag;
   if (!drag || drag.pointerId !== event.pointerId) return;
+  if (event.type === 'pointermove') {
+    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= 8) drag.dragging = true;
+    if (drag.dragging) event.preventDefault();
+    return;
+  }
   activeTrayDrag = null;
   removeTrayDragListeners();
-  if (!drag.dragging) return;
+  if (event.type !== 'pointerup' || !drag.dragging) return;
 
   event.preventDefault();
   suppressNextTrayClick = true;
   globalThis.setTimeout(() => { suppressNextTrayClick = false; }, 0);
-
   const canvas = boardPanel.value?.querySelector('canvas');
-  if (!canvas) {
-    message.value = '棋盘尚未就绪，棋子未放置。';
-    return;
-  }
+  if (!canvas) return;
   const rect = canvas.getBoundingClientRect();
   const size = Math.min(rect.width, rect.height);
-  const offsetX = (rect.width - size) / 2;
-  const offsetY = (rect.height - size) / 2;
   const point = hitTestBoardPoint(
-    event.clientX - rect.left - offsetX,
-    event.clientY - rect.top - offsetY,
+    event.clientX - rect.left - (rect.width - size) / 2,
+    event.clientY - rect.top - (rect.height - size) / 2,
     size,
     Math.max(16, size * 0.065),
   );
@@ -91,20 +67,18 @@ function onTrayPointerUp(event: globalThis.PointerEvent): void {
     message.value = '未命中有效棋盘点，棋子未放置。';
     return;
   }
-  if (tool.value !== 'place') {
-    message.value = '请先切换到摆棋工具。';
-    return;
-  }
+  if (tool.value !== 'place') return;
   selectTray(drag.color);
-  if (turn.value === drag.color && tool.value === 'place') editPoint(point);
+  editPoint(point);
 }
 
-function onTrayPointerCancel(event: globalThis.PointerEvent): void {
-  if (!activeTrayDrag || activeTrayDrag.pointerId !== event.pointerId) return;
-  activeTrayDrag = null;
-  removeTrayDragListeners();
+function startTrayDrag(color: Color, event: globalThis.PointerEvent): void {
+  if (event.button !== 0 || tool.value !== 'place' || snapshot.value.inHand[color] <= 0 || activeTrayDrag) return;
+  activeTrayDrag = { pointerId: event.pointerId, color, startX: event.clientX, startY: event.clientY, dragging: false };
+  for (const type of ['pointermove', 'pointerup', 'pointercancel'] as const) {
+    globalThis.addEventListener(type, handleTrayPointer);
+  }
 }
-
 function handleTrayClick(color: Color): void {
   if (suppressNextTrayClick) {
     suppressNextTrayClick = false;

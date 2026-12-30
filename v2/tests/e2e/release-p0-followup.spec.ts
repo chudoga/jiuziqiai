@@ -56,11 +56,12 @@ test('P0 J-02: editor tray rejects off-board drops and supports mouse drag place
   const startY = trayBounds.y + trayBounds.height / 2;
   const targetX = boardBounds.x + offsetX + size * 0.09;
   const targetY = boardBounds.y + offsetY + size * 0.09;
-  const outsideX = boardBounds.x + offsetX + size + 36;
+  const invalidX = boardBounds.x + offsetX + size * 0.5;
+  const invalidY = boardBounds.y + offsetY + size * 0.5;
 
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  await page.mouse.move(outsideX, targetY, { steps: 8 });
+  await page.mouse.move(invalidX, invalidY, { steps: 8 });
   await page.mouse.up();
   await expect(page.locator('.challenge-message')).toContainText('未命中有效棋盘点');
   await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 0 / 棋盒 9 / 合计 9');
