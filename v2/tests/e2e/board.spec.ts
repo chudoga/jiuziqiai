@@ -132,7 +132,7 @@ test('analysis mode renders candidate arrows without automatically changing the 
     await mobilePanels.getByRole('tab', { name: '引擎' }).click();
   }
   await expect(page.getByText('PV 1', { exact: true })).toBeVisible({ timeout: 15000 });
-  await expect(canvas).toHaveAttribute('data-arrow-count', /[1-9]\\d*/);
+  await expect(canvas).toHaveAttribute('data-arrow-count', /^[1-9][0-9]*$/);
   await expect(page.getByText('红 3 / 黑 3')).toBeVisible();
   await expect(page.getByText('分析模式：开启')).toBeVisible();
 
