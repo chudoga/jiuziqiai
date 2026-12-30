@@ -20,8 +20,8 @@ test('puzzle workspace exposes the migrated 30-puzzle catalog and progress filte
   await page.getByLabel('筛选').selectOption('wrong');
   await expect(page.getByRole('heading', { name: '当前筛选没有题目' })).toBeVisible();
   await page.getByLabel('筛选').selectOption('all');
-  await page.locator('.puzzle-list button[data-puzzle-id]').first().click();
-  await expect(page.getByRole('heading', { name: /挑战中/ })).toBeVisible();
+  await page.locator('.puzzle-card button[data-puzzle-id]').first().click();
+  await expect(page.locator('.puzzle-detail-panel')).toBeVisible();
   await expect(page.locator('canvas[role="grid"]')).toBeVisible();
 });
 
@@ -773,7 +773,7 @@ test('P0 D-05: puzzle attempts, hints, completion and interrupted progress are r
   await expect(page.locator('.puzzle-detail-panel')).toContainText('错误 1 次');
   await page.getByRole('button', { name: '继续练习' }).click();
   await expect(page.getByRole('button', { name: '重新挑战' })).toBeVisible();
-  await page.getByRole('button', { name: '重新挑战' }).click();
+  await page.locator('.puzzle-detail-panel').getByRole('button', { name: '重新挑战' }).click();
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     await page.getByRole('button', { name: '查看提示' }).click();
