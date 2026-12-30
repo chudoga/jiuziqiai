@@ -808,8 +808,18 @@ test('P0 G-15: every UI preference applies immediately and survives reload', asy
   await page.getByLabel('成三威胁预警').check();
   await page.getByLabel('顶部引擎评估条').uncheck();
   await page.getByLabel('剩余 3 子时允许飞子').uncheck();
-  await page.locator('input[type="range"]').nth(0).fill('63');
-  await page.locator('input[type="range"]').nth(1).fill('22');
+  await page.locator('input[type="range"]').nth(0).evaluate((element) => {
+    const input = element as HTMLInputElement;
+    input.value = '63';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.locator('input[type="range"]').nth(1).evaluate((element) => {
+    const input = element as HTMLInputElement;
+    input.value = '22';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   await page.getByLabel('无吃子和棋限步').selectOption('60');
   await page.getByLabel('限时对局（超时判负）').selectOption('300');
 
