@@ -40,3 +40,27 @@ describe('migrated puzzle catalog', () => {
     }
   });
 });
+
+
+describe('deterministic mill and capture domain regression', () => {
+  it('allows only legal opponent captures in a mill-removal phase', () => {
+    const game = Game.fromFEN('rrr.....bb.............._6_7_1_1_1_0_0');
+
+    expect(game.phase).toBe('removing');
+    expect(game.getLegalRemovals()).toEqual(expect.arrayContaining([8, 9]));
+    expect(game.canRemove(0)).toBe(false);
+    expect(game.remove(0)).toBe(false);
+    expect(game.snapshot.removing).toBe(true);
+    expect(game.count(1)).toBe(3);
+    expect(game.count(2)).toBe(2);
+
+    expect(game.canRemove(8)).toBe(true);
+    expect(game.remove(8)).toBe(true);
+    expect(game.snapshot.removing).toBe(false);
+    expect(game.count(1)).toBe(3);
+    expect(game.count(2)).toBe(1);
+    expect(game.snapshot.captured[2]).toBe(1);
+    expect(game.snapshot.turn).toBe(2);
+    expect(game.phase).toBe('placing');
+  });
+});
