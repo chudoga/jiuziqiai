@@ -96,7 +96,7 @@ export async function restoreUiPreferences(
 
   // Import legacy 1.17 preferences only when neither 2.2 local nor IndexedDB
   // preferences exist. This is a read-only copy: legacy saves and keys survive.
-  if (!restored) restored = readLegacyUiPreferences(localRepository, DEFAULT_UI_PREFERENCES);
+  if (!restored) restored = readLegacyUiPreferences(localRepository);
 
   const preferences = { ...DEFAULT_UI_PREFERENCES, ...(restored ?? {}) };
   try {
