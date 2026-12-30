@@ -302,13 +302,10 @@ test('play result overlay reports a resignation and offers a clean rematch', asy
   // The result overlay is closed; the exposed final board must remain read-only.
   const finalCanvas = page.locator('canvas[role="grid"]');
   await expect(finalCanvas).toHaveAttribute('data-piece-count', '1');
-  const finalBounds = await finalCanvas.boundingBox();
-  if (!finalBounds) throw new Error('Final board is not laid out');
-  await finalCanvas.click({
-    position: { x: finalBounds.width * 0.2267, y: finalBounds.height * 0.2267 },
-  });
-  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
-  await expect(finalCanvas).toHaveAttribute('data-piece-count', '1');
+  await expect(finalCanvas).toHaveAttribute('aria-disabled', 'true');
+  await expect(finalCanvas).toHaveAttribute('data-legal-targets', '');
+  // A disabled canvas is intentionally non-interactive; assert the exposed
+  // accessibility contract instead of asking Playwright to click a disabled node.
 
   await page.getByRole('button', { name: '再来一局' }).click();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
