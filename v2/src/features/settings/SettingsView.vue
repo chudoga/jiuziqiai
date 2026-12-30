@@ -9,7 +9,6 @@ import type { MatchRecord } from '../../storage/types';
 import { useRoute, useRouter } from 'vue-router';
 import type { ArchiveRecord } from '../../storage/types';
 import { chooseFromDialog, confirmDialog, showToast } from '../../services/feedback';
-import { readLegacyUiPreferences } from '../../storage/preferences';
 
 interface Preferences {
   theme: 'dark' | 'light' | 'green';
