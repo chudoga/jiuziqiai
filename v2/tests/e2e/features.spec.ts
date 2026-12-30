@@ -796,3 +796,45 @@ test('P0 D-05: puzzle attempts, hints, completion and interrupted progress are r
   await expect(page.locator('.puzzle-header-actions .state-chip')).toContainText('1 / 30');
   await expect(page.getByRole('button', { name: '继续练习' })).toHaveCount(0);
 });
+
+test('P0 G-15: every UI preference applies immediately and survives reload', async ({ page }) => {
+  await page.goto('/#/settings');
+  await page.getByLabel('对局音效').uncheck();
+  await page.getByLabel('背景音乐').uncheck();
+  await page.getByLabel('震动反馈（设备支持时）').uncheck();
+  await page.getByLabel('面对面模式（竖屏轮流提示）').check();
+  await page.getByLabel('棋子图案（红三角、黑方块）').uncheck();
+  await page.getByLabel('棋盘坐标').uncheck();
+  await page.getByLabel('成三威胁预警').check();
+  await page.getByLabel('顶部引擎评估条').uncheck();
+  await page.getByLabel('剩余 3 子时允许飞子').uncheck();
+  await page.locator('input[type="range"]').nth(0).fill('63');
+  await page.locator('input[type="range"]').nth(1).fill('22');
+  await page.getByLabel('无吃子和棋限步').selectOption('60');
+  await page.getByLabel('限时对局（超时判负）').selectOption('300');
+
+  await expect.poll(() => page.evaluate(() => {
+    const value = JSON.parse(localStorage.getItem('jiuziqi.v2.ui') ?? '{}');
+    return [
+      value.sound, value.music, value.vibration, value.faceToFace,
+      value.piecePatterns, value.coordinates, value.threatWarning,
+      value.evaluationBar, value.flyAllowed, value.soundVolume,
+      value.musicVolume, value.quietLimit, value.timeLimit,
+    ];
+  })).toEqual([false, false, false, true, false, false, true, false, false, 63, 22, 60, 300]);
+
+  await page.reload();
+  await expect(page.getByLabel('对局音效')).not.toBeChecked();
+  await expect(page.getByLabel('背景音乐')).not.toBeChecked();
+  await expect(page.getByLabel('震动反馈（设备支持时）')).not.toBeChecked();
+  await expect(page.getByLabel('面对面模式（竖屏轮流提示）')).toBeChecked();
+  await expect(page.getByLabel('棋子图案（红三角、黑方块）')).not.toBeChecked();
+  await expect(page.getByLabel('棋盘坐标')).not.toBeChecked();
+  await expect(page.getByLabel('成三威胁预警')).toBeChecked();
+  await expect(page.getByLabel('顶部引擎评估条')).not.toBeChecked();
+  await expect(page.getByLabel('剩余 3 子时允许飞子')).not.toBeChecked();
+  await expect(page.locator('input[type="range"]').nth(0)).toHaveValue('63');
+  await expect(page.locator('input[type="range"]').nth(1)).toHaveValue('22');
+  await expect(page.getByLabel('无吃子和棋限步')).toHaveValue('60');
+  await expect(page.getByLabel('限时对局（超时判负）')).toHaveValue('300');
+});
