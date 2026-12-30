@@ -407,6 +407,10 @@ onMounted(async () => {
   } else {
     await restoreAnalysisRecovery();
   }
+  if (route.query.action === 'import') {
+    await router.replace({ path: '/analysis', query: { fen: route.query.fen } });
+    await importFen();
+  }
   // Start only after the board and workspace have mounted; EngineClient queues
   // the request until its Worker reports ready.
   runAnalysis();
