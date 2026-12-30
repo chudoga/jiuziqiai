@@ -712,3 +712,83 @@ test('P0 E-03: cancelling setup editing restores the original analysis position'
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
   await expect(page.locator('canvas[role="grid"]')).toHaveAttribute('data-piece-count', '2');
 });
+
+test('P0 D-05: puzzle attempts, hints, completion and interrupted progress are recorded correctly', async ({ page }) => {
+  await page.goto('/#/puzzles');
+  await page.locator('.puzzle-list button[data-puzzle-id]').first().click();
+  await expect(page.getByRole('heading', { name: /挑战中/ })).toBeVisible();
+  const canvas = page.locator('.puzzle-board-panel canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Puzzle board is not laid out');
+  const pointPosition = (point: number) => {
+    const ringPoints: Array<[number, number]> = [
+      [0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1],
+    ];
+    const ring = point >> 3;
+    const [x, y] = ringPoints[point % 8]!;
+    const column = ring + x * (3 - ring);
+    const row = ring + y * (3 - ring);
+    return {
+      x: bounds.width * (0.09 + column * 0.82 / 6),
+      y: bounds.height * (0.09 + row * 0.82 / 6),
+    };
+  };
+
+  await page.getByRole('button', { name: '查看提示' }).click();
+  const message = page.locator('.challenge-message');
+  const hint = (await message.textContent()) ?? '';
+  const hintMatch = hint.match(/从点位 (\d+) 移动到点位 (\d+)/);
+  if (!hintMatch) throw new Error('The first puzzle did not provide a move hint');
+  const hintedFrom = Number(hintMatch[1]) - 1;
+  const hintedTo = Number(hintMatch[2]) - 1;
+
+  let wrongMove: { from: number; to: number } | null = null;
+  for (let point = 0; point < 24 && !wrongMove; point += 1) {
+    await canvas.click({ position: pointPosition(point) });
+    if (Number(await canvas.getAttribute('data-selected-point')) !== point) continue;
+    const targets = (await canvas.getAttribute('data-legal-targets') ?? '')
+      .split(',').filter(Boolean).map(Number);
+    const alternative = targets.find((target) => point !== hintedFrom || target !== hintedTo);
+    if (alternative !== undefined) {
+      wrongMove = { from: point, to: alternative };
+      break;
+    }
+    await canvas.click({ position: pointPosition(point) });
+  }
+  if (!wrongMove) throw new Error('No alternative legal move was available for the wrong-move test');
+  await canvas.click({ position: pointPosition(wrongMove.to) });
+  if (await canvas.getAttribute('data-removing') === 'true') {
+    const removals = (await canvas.getAttribute('data-legal-removals') ?? '').split(',').filter(Boolean);
+    if (removals[0]) await canvas.click({ position: pointPosition(Number(removals[0])) });
+  }
+  await expect(message).toContainText('这一步不是本题的解法');
+  await expect(page.locator('.puzzle-detail-panel')).toContainText('错误 1 次');
+  await expect(page.locator('.puzzle-detail-panel')).toContainText('提示 1 次');
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: '继续练习' })).toBeVisible();
+  await expect(page.locator('.puzzle-detail-panel')).toContainText('错误 1 次');
+  await page.getByRole('button', { name: '继续练习' }).click();
+  await expect(page.getByRole('button', { name: '重新挑战' })).toBeVisible();
+  await page.getByRole('button', { name: '重新挑战' }).click();
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await page.getByRole('button', { name: '查看提示' }).click();
+    const solutionHint = (await message.textContent()) ?? '';
+    const match = solutionHint.match(/从点位 (\d+) 移动到点位 (\d+)(?:，并吃掉点位 (\d+))?/);
+    if (!match) throw new Error('A forced winning move hint could not be parsed');
+    await canvas.click({ position: pointPosition(Number(match[1]) - 1) });
+    await canvas.click({ position: pointPosition(Number(match[2]) - 1) });
+    if (match[3]) await canvas.click({ position: pointPosition(Number(match[3]) - 1) });
+    await expect(message).toContainText('正确');
+    if ((await message.textContent())?.includes('已完成本题')) break;
+  }
+
+  await expect(message).toContainText('已完成本题');
+  await expect(page.locator('.puzzle-header-actions .state-chip')).toContainText('1 / 30');
+  await expect(page.locator('.puzzle-detail-panel')).toContainText('错误 1 次');
+  await expect(page.locator('.puzzle-detail-panel')).toContainText(/提示 [2-9] 次/);
+  await page.reload();
+  await expect(page.locator('.puzzle-header-actions .state-chip')).toContainText('1 / 30');
+  await expect(page.getByRole('button', { name: '继续练习' })).toHaveCount(0);
+});
