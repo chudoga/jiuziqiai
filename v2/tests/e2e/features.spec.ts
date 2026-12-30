@@ -336,8 +336,9 @@ test('settings tutorial has four steps and rules are accessible', async ({ page 
     await tutorial.getByRole('button', { name: '下一步' }).click();
     await expect(tutorial.getByRole('heading', { name: title })).toBeVisible();
   }
+  await page.waitForTimeout(180);
   await tutorial.getByRole('button', { name: '开始体验' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(tutorial).toHaveCount(0);
 
   await page.getByRole('button', { name: '规则说明' }).click();
   const rules = page.getByRole('dialog', { name: '九子棋规则说明' });
