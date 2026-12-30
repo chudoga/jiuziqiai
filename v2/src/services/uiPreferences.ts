@@ -55,10 +55,10 @@ export function readUiPreferences(): UiPreferences {
 function readLegacyUiPreferences(repository: LocalPreferencesRepository): Partial<UiPreferences> | null {
   if (!repository.hasLegacy('theme')) return null;
   const get = <T>(key: string, fallback: T): T => repository.getLegacy<T>(key, fallback);
-  const theme = (['light', 'dark', 'green'] as const)[get('theme', 0)] ?? 'light';
-  const quietHalf = get('quietHalf', 50);
+  const theme = (['light', 'dark', 'green'] as const)[get<number>('theme', 0)] ?? 'light';
+  const quietHalf = get<number>('quietHalf', 50);
   const volume = (key: string, fallback: number): number =>
-    Math.max(0, Math.min(100, get(key, fallback)));
+    Math.max(0, Math.min(100, get<number>(key, fallback)));
   return {
     theme, sound: get('sound', true), soundVolume: volume('soundVol', 100),
     music: get('music', true), musicVolume: volume('musicVol', 35),
@@ -66,7 +66,7 @@ function readLegacyUiPreferences(repository: LocalPreferencesRepository): Partia
     piecePatterns: get('marks', true), coordinates: get('coords', true),
     threatWarning: get('threatWarn', false), evaluationBar: get('bar', true),
     flyAllowed: get('fly', true), quietLimit: quietHalf === 30 ? 60 : 100,
-    timeLimit: Math.max(0, get('timeLimit', 0)),
+    timeLimit: Math.max(0, get<number>('timeLimit', 0)),
   };
 }
 

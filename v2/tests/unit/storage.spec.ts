@@ -253,13 +253,12 @@ describe('settings write queue', () => {
   });
 
   it('flush waits for queued writes and reports pending work', async () => {
-    let release: (() => void) | null = null;
-    let markStarted: (() => void) | null = null;
-    const started = new Promise<void>((resolve) => { markStarted = resolve; });
+    const controls: { release?: () => void; started?: () => void } = {};
+    const started = new Promise<void>((resolve) => { controls.started = resolve; });
     const database = {
       put: async () => {
-        markStarted?.();
-        await new Promise<void>((resolve) => { release = resolve; });
+        controls.started?.();
+        await new Promise<void>((resolve) => { controls.release = resolve; });
       },
     } as unknown as JiuziqiDatabase;
     const repository = new SettingsRepository(database);
@@ -275,7 +274,8 @@ describe('settings write queue', () => {
     await Promise.resolve();
     expect(flushed).toBe(false);
     expect(repository.diagnostics().pending).toBe(1);
-    release?.();
+    if (!controls.release) throw new Error('Queued write did not expose its release control');
+    controls.release();
     await write;
     await expect(flush).resolves.toEqual({
       pending: 0,
