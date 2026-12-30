@@ -473,12 +473,15 @@ test('homepage AI color controls expose all four independent preference states',
   await red.click();
   await expect(red).toHaveAttribute('aria-pressed', 'true');
   await expect(black).toHaveAttribute('aria-pressed', 'false');
+  await page.waitForTimeout(180);
   await black.click();
   await expect(red).toHaveAttribute('aria-pressed', 'true');
   await expect(black).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(180);
   await red.click();
   await expect(red).toHaveAttribute('aria-pressed', 'false');
   await expect(black).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(180);
   await black.click();
   await expect(red).toHaveAttribute('aria-pressed', 'false');
   await expect(black).toHaveAttribute('aria-pressed', 'false');
