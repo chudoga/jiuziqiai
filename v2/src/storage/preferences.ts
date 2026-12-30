@@ -46,6 +46,28 @@ export class LocalPreferencesRepository {
     }
   }
 
+  /** Read-only access to the legacy 1.17 namespace; never mutates or removes its keys. */
+  getLegacy<T>(key: string, fallback: T): T {
+    if (!key.trim()) throw new Error('Preference key is required');
+    if (!this.storage) return fallback;
+    try {
+      const raw = this.storage.getItem('jiuziqi.' + key);
+      if (raw === null) return fallback;
+      return JSON.parse(raw) as T;
+    } catch {
+      return fallback;
+    }
+  }
+
+  hasLegacy(key: string): boolean {
+    if (!key.trim() || !this.storage) return false;
+    try {
+      return this.storage.getItem('jiuziqi.' + key) !== null;
+    } catch {
+      return false;
+    }
+  }
+
   set<T>(key: string, value: T): void {
     const raw = JSON.stringify(value);
     if (raw === undefined) throw new Error('Preference value is not JSON serializable');

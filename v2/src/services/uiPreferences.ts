@@ -52,6 +52,42 @@ export function readUiPreferences(): UiPreferences {
  * Restore from the durable IndexedDB mirror before writing defaults back to
  * localStorage. A missing local key must never be mistaken for fresh defaults.
  */
+function readLegacyUiPreferences(repository: LocalPreferencesRepository): Partial<UiPreferences> | null {
+  const keys = [
+    'theme', 'sound', 'soundVol', 'music', 'musicVol', 'vibrate', 'face',
+    'marks', 'coords', 'threatWarn', 'bar', 'fly', 'quietHalf', 'timeLimit',
+  ];
+  if (!keys.some((key) => repository.hasLegacy(key))) return null;
+
+  const legacyTheme = repository.getLegacy<unknown>('theme', 0);
+  const legacyQuietHalf = repository.getLegacy<unknown>('quietHalf', 50);
+  const legacySoundVolume = repository.getLegacy<unknown>('soundVol', 100);
+  const legacyMusicVolume = repository.getLegacy<unknown>('musicVol', 35);
+  const legacyTimeLimit = repository.getLegacy<unknown>('timeLimit', 0);
+  const volume = (value: unknown, fallback: number): number =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : fallback;
+  const seconds = typeof legacyTimeLimit === 'number' && Number.isFinite(legacyTimeLimit)
+    ? Math.max(0, legacyTimeLimit)
+    : DEFAULT_UI_PREFERENCES.timeLimit;
+
+  return {
+    theme: legacyTheme === 1 ? 'dark' : legacyTheme === 2 ? 'green' : 'light',
+    sound: repository.getLegacy('sound', true) === false ? false : true,
+    soundVolume: volume(legacySoundVolume, DEFAULT_UI_PREFERENCES.soundVolume),
+    music: repository.getLegacy('music', true) === false ? false : true,
+    musicVolume: volume(legacyMusicVolume, DEFAULT_UI_PREFERENCES.musicVolume),
+    vibration: repository.getLegacy('vibrate', true) !== false,
+    faceToFace: repository.getLegacy('face', false) === true,
+    piecePatterns: repository.getLegacy('marks', true) !== false,
+    coordinates: repository.getLegacy('coords', true) !== false,
+    threatWarning: repository.getLegacy('threatWarn', false) === true,
+    evaluationBar: repository.getLegacy('bar', true) !== false,
+    flyAllowed: repository.getLegacy('fly', true) !== false,
+    quietLimit: legacyQuietHalf === 30 ? 60 : legacyQuietHalf === 50 ? 100 : DEFAULT_UI_PREFERENCES.quietLimit,
+    timeLimit: seconds,
+  };
+}
+
 export async function restoreUiPreferences(
   localRepository: LocalPreferencesRepository,
   settingsRepository: SettingsRepository,
@@ -74,6 +110,10 @@ export async function restoreUiPreferences(
       // Use defaults if the mirror is unavailable.
     }
   }
+
+  // Import legacy 1.17 preferences only when neither 2.2 local nor IndexedDB
+  // preferences exist. This is a read-only copy: legacy saves and keys survive.
+  if (!restored) restored = readLegacyUiPreferences(localRepository);
 
   const preferences = { ...DEFAULT_UI_PREFERENCES, ...(restored ?? {}) };
   try {

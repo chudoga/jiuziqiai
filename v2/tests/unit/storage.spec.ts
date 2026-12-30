@@ -137,6 +137,54 @@ describe('UI preference recovery', () => {
   });
 });
 
+
+  it('copies legacy 1.17 preferences into 2.2 without changing legacy keys or saves', async () => {
+    const storage = new MemoryStorage();
+    storage.setItem('jiuziqi.theme', '2');
+    storage.setItem('jiuziqi.sound', 'false');
+    storage.setItem('jiuziqi.soundVol', '72');
+    storage.setItem('jiuziqi.music', 'true');
+    storage.setItem('jiuziqi.musicVol', '28');
+    storage.setItem('jiuziqi.vibrate', 'false');
+    storage.setItem('jiuziqi.face', 'true');
+    storage.setItem('jiuziqi.marks', 'false');
+    storage.setItem('jiuziqi.coords', 'true');
+    storage.setItem('jiuziqi.threatWarn', 'true');
+    storage.setItem('jiuziqi.bar', 'false');
+    storage.setItem('jiuziqi.fly', 'false');
+    storage.setItem('jiuziqi.quietHalf', '30');
+    storage.setItem('jiuziqi.timeLimit', '300');
+    storage.setItem('jiuziqi.schemaVersion', '2');
+    storage.setItem('jiuziqi.game', '"legacy-save-untouched"');
+    const local = new LocalPreferencesRepository(storage);
+    const settings = new SettingsRepository(new MemoryDatabase() as unknown as JiuziqiDatabase);
+
+    const restored = await restoreUiPreferences(local, settings);
+
+    expect(restored).toEqual({
+      ...DEFAULT_UI_PREFERENCES,
+      theme: 'green',
+      sound: false,
+      soundVolume: 72,
+      music: true,
+      musicVolume: 28,
+      vibration: false,
+      faceToFace: true,
+      piecePatterns: false,
+      coordinates: true,
+      threatWarning: true,
+      evaluationBar: false,
+      flyAllowed: false,
+      quietLimit: 60,
+      timeLimit: 300,
+    });
+    expect(local.get('ui', null)).toEqual(restored);
+    expect(storage.getItem('jiuziqi.theme')).toBe('2');
+    expect(storage.getItem('jiuziqi.quietHalf')).toBe('30');
+    expect(storage.getItem('jiuziqi.game')).toBe('"legacy-save-untouched"');
+    expect(storage.getItem('jiuziqi.v2.ui')).not.toBeNull();
+  });
+
 describe('2.0 storage boundaries', () => {
   it('namespaces local preferences so legacy 1.17 keys remain untouched', () => {
     const storage = new MemoryStorage();
