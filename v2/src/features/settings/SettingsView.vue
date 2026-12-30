@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
-import { LocalPreferencesRepository } from '../../storage/preferences';
+import { LocalPreferencesRepository, readLegacyUiPreferences } from '../../storage/preferences';
 import { AudioService } from '../../services/audio';
 import { BackupService } from '../../storage/backup';
 import { useStorageDatabase } from '../../storage/injection';
