@@ -37,20 +37,57 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   timeLimit: 0,
 };
 
+/** Synchronous, read-only preferences for stores created before IndexedDB is ready. */
 export function readUiPreferences(): UiPreferences {
   const repository = new LocalPreferencesRepository();
   try {
-    const stored = repository.get<Partial<UiPreferences>>('ui', {});
-    const preferences = { ...DEFAULT_UI_PREFERENCES, ...stored };
-    repository.set('ui', preferences);
-    const schemaVersion = repository.get<number>('schemaVersion', 0);
-    if (!Number.isInteger(schemaVersion) || schemaVersion < 2) {
-      repository.set('schemaVersion', 2);
-    }
-    return preferences;
+    const stored = repository.get<Partial<UiPreferences> | null>('ui', null);
+    return { ...DEFAULT_UI_PREFERENCES, ...(stored ?? {}) };
   } catch {
     return { ...DEFAULT_UI_PREFERENCES };
   }
+}
+
+/**
+ * Restore from the durable IndexedDB mirror before writing defaults back to
+ * localStorage. A missing local key must never be mistaken for fresh defaults.
+ */
+export async function restoreUiPreferences(
+  localRepository: LocalPreferencesRepository,
+  settingsRepository: SettingsRepository,
+): Promise<UiPreferences> {
+  let local: Partial<UiPreferences> | null = null;
+  try {
+    local = localRepository.get<Partial<UiPreferences> | null>('ui', null);
+  } catch {
+    // Continue to the IndexedDB mirror if localStorage is blocked.
+  }
+
+  let restored: Partial<UiPreferences> | null = null;
+  if (local && typeof local === 'object' && Object.keys(local).length > 0) {
+    restored = local;
+  } else {
+    try {
+      const mirrored = await settingsRepository.get<Partial<UiPreferences> | null>('ui-preferences', null);
+      if (mirrored && typeof mirrored === 'object') restored = mirrored;
+    } catch {
+      // Use defaults if the mirror is unavailable.
+    }
+  }
+
+  const preferences = { ...DEFAULT_UI_PREFERENCES, ...(restored ?? {}) };
+  try {
+    localRepository.set('ui', preferences);
+    localRepository.set('schemaVersion', 2);
+  } catch {
+    // IndexedDB remains the recovery source when localStorage is unavailable.
+  }
+  try {
+    await settingsRepository.set('ui-preferences', { ...preferences });
+  } catch {
+    // Local preferences remain available if IndexedDB cannot be opened.
+  }
+  return preferences;
 }
 
 export function useUiPreferences() {
@@ -58,36 +95,7 @@ export function useUiPreferences() {
   const localRepository = new LocalPreferencesRepository();
   const settingsRepository = new SettingsRepository(useStorageDatabase());
   onMounted(async () => {
-    let local: Partial<UiPreferences> | null = null;
-    try {
-      local = localRepository.get<Partial<UiPreferences> | null>('ui', null);
-    } catch {
-      // Continue to the IndexedDB mirror if localStorage is blocked.
-    }
-    if (!local || Object.keys(local).length === 0) {
-      try {
-        const mirrored = await settingsRepository.get<Partial<UiPreferences> | null>('ui-preferences', null);
-        if (mirrored && typeof mirrored === 'object') {
-          preferences.value = { ...DEFAULT_UI_PREFERENCES, ...mirrored };
-          try {
-            localRepository.set('ui', preferences.value);
-          } catch {
-            // IndexedDB remains the recovery source when localStorage is unavailable.
-          }
-        } else {
-          preferences.value = readUiPreferences();
-        }
-      } catch {
-        preferences.value = readUiPreferences();
-      }
-    } else {
-      preferences.value = { ...DEFAULT_UI_PREFERENCES, ...local };
-    }
-    try {
-      await settingsRepository.set('ui-preferences', { ...preferences.value });
-    } catch {
-      // Local preferences remain available if IndexedDB cannot be opened.
-    }
+    preferences.value = await restoreUiPreferences(localRepository, settingsRepository);
     globalThis.document.documentElement.dataset.theme = preferences.value.theme;
   });
   return { preferences };
