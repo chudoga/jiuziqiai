@@ -252,6 +252,39 @@ describe('settings write queue', () => {
     expect(diagnostics).toEqual({ pending: 0, completed: 3, failed: 0, lastError: null });
   });
 
+  it('flush waits for queued writes and reports pending work', async () => {
+    let release: (() => void) | null = null;
+    let markStarted: (() => void) | null = null;
+    const started = new Promise<void>((resolve) => { markStarted = resolve; });
+    const database = {
+      put: async () => {
+        markStarted?.();
+        await new Promise<void>((resolve) => { release = resolve; });
+      },
+    } as unknown as JiuziqiDatabase;
+    const repository = new SettingsRepository(database);
+
+    const write = repository.set('pending', true);
+    await started;
+    let flushed = false;
+    const flush = repository.flush().then((diagnostics) => {
+      flushed = true;
+      return diagnostics;
+    });
+
+    await Promise.resolve();
+    expect(flushed).toBe(false);
+    expect(repository.diagnostics().pending).toBe(1);
+    release?.();
+    await write;
+    await expect(flush).resolves.toEqual({
+      pending: 0,
+      completed: 1,
+      failed: 0,
+      lastError: null,
+    });
+  });
+
   it('records a failed write and continues processing later writes', async () => {
     let attempts = 0;
     const writes: string[] = [];
