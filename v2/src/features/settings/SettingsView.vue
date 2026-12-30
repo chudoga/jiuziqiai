@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
-import { LocalPreferencesRepository, readLegacyUiPreferences } from '../../storage/preferences';
+import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue';
+import { LocalPreferencesRepository } from '../../storage/preferences';
 import { AudioService } from '../../services/audio';
 import { BackupService } from '../../storage/backup';
 import { useStorageDatabase } from '../../storage/injection';
@@ -31,6 +31,7 @@ const database = useStorageDatabase();
 const backupService = new BackupService(database);
 const matchRepository = new MatchRepository(database);
 const settingsRepository = new SettingsRepository(database);
+const preferencesReady = inject<Promise<Partial<Preferences>>>('uiPreferencesReady', Promise.resolve({}));
 const route = useRoute();
 const router = useRouter();
 const matches = ref<MatchRecord[]>([]);
@@ -221,18 +222,7 @@ async function persistPreferences(value: Preferences): Promise<void> {
   }
 }
 onMounted(async () => {
-  let saved: Partial<Preferences> | null = null;
-  try {
-    saved = repository.get<Partial<Preferences> | null>('ui', null);
-  } catch {
-    // Recover from the IndexedDB mirror below when localStorage is unavailable.
-  }
-  if (!saved) {
-    try { saved = await settingsRepository.get<Partial<Preferences> | null>('ui-preferences', null); }
-    catch { saved = null; }
-  }
-  if (!saved) saved = readLegacyUiPreferences(repository, preferences);
-  if (saved && typeof saved === 'object') Object.assign(preferences, saved);
+  Object.assign(preferences, await preferencesReady);
   try {
     repository.set('ui', { ...preferences });
     repository.set('schemaVersion', 2);
@@ -246,7 +236,7 @@ onMounted(async () => {
   try { await refreshArchives(); } catch (error) {
     backupMessage.value = error instanceof Error ? error.message : '无法读取备份列表。';
   }
-});
+});;
 watch(preferences, (value) => {
   try {
     repository.set('ui', { ...value });

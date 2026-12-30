@@ -1,10 +1,21 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onErrorCaptured, onMounted, provide, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
 import PwaUpdatePrompt from '../pwa/PwaUpdatePrompt.vue';
 import FeedbackHost from './FeedbackHost.vue';
 import { showToast } from '../services/feedback';
 import { AudioService } from '../services/audio';
+import { restoreUiPreferences } from '../services/uiPreferences';
+import { LocalPreferencesRepository } from '../storage/preferences';
+import { useStorageDatabase } from '../storage/injection';
+import { SettingsRepository } from '../storage/repositories';
+
+
+const uiPreferencesReady = restoreUiPreferences(
+  new LocalPreferencesRepository(),
+  new SettingsRepository(useStorageDatabase()),
+);
+provide('uiPreferencesReady', uiPreferencesReady);
 
 const appError = ref('');
 const moreOpen = ref(false);
