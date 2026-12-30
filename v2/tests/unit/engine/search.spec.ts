@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../../src/domain';
-import { analyzeMulti, chooseMove } from '../../../src/engine';
+import { analyzeMulti, chooseMove, normalizeEngineLevel } from '../../../src/engine';
 
 describe('search engine', () => {
+
+  it('maps valid engine levels distinctly and falls back to master for invalid values', () => {
+    expect([0, 1, 2, 3, 4].map(normalizeEngineLevel)).toEqual([0, 1, 2, 3, 4]);
+    expect(normalizeEngineLevel(-1)).toBe(4);
+    expect(normalizeEngineLevel(5)).toBe(4);
+    expect(normalizeEngineLevel(2.5)).toBe(4);
+    expect(normalizeEngineLevel(Number.NaN)).toBe(4);
+  });
+
   it('returns a legal opening move for a low difficulty setting', () => {
     const game = new Game();
     const move = chooseMove(game, 1);
