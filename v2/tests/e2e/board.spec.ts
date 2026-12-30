@@ -668,6 +668,33 @@ test('invalid FEN import reports an error and preserves the active analysis posi
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
 });
 
+test('P0 B-05: invalid and empty FEN imports preserve the current position', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.getByRole('button', { name: '导入' }).click();
+  let dialog = page.getByRole('dialog', { name: '导入 FEN' });
+  await dialog.locator('textarea').fill('not-a-valid-fen');
+  await dialog.getByRole('button', { name: '载入 FEN' }).click();
+  await expect(page.locator('.analysis-feedback')).toContainText(/FEN|格式/);
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await expect(canvas).toHaveAttribute('data-piece-count', '1');
+
+  if (!(await dialog.isVisible())) {
+    await page.getByRole('button', { name: '导入' }).click();
+    dialog = page.getByRole('dialog', { name: '导入 FEN' });
+  }
+  await dialog.locator('textarea').fill('');
+  await dialog.getByRole('button', { name: '载入 FEN' }).click();
+  await expect(page.locator('.analysis-feedback')).toContainText(/FEN|格式|空/);
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await expect(canvas).toHaveAttribute('data-piece-count', '1');
+});
+
 test('analysis canvas resizes with the workspace without losing the current position', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto('/#/analysis');
