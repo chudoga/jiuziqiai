@@ -322,11 +322,18 @@ function chooseSimple(game: Game, level: number): (EngineMove & { depth: number 
   return { ...best, depth: reachedDepth };
 }
 
+export function normalizeEngineLevel(level: number): 0 | 1 | 2 | 3 | 4 {
+  return Number.isInteger(level) && level >= 0 && level <= 4
+    ? level as 0 | 1 | 2 | 3 | 4
+    : 4;
+}
+
 export function chooseMove(
   game: Game,
   level: number,
   timeScale = 1,
 ): (EngineMove & { depth: number }) | null {
+  level = normalizeEngineLevel(level);
   if (level >= 3) {
     return searchMove(
       game,
