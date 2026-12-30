@@ -351,9 +351,9 @@ function handleMoreAction(event: Event): void {
       .then(() => showToast('当前对局分享链接已复制。'))
       .catch(() => showToast('无法访问剪贴板，请使用浏览器地址栏分享。'));
   } else if (action === 'import') {
-    showToast('导入局面请先返回分析主页。');
+    void router.push({ path: '/analysis', query: { fen: game.toFEN(), action: 'import' } });
   } else if (action === 'save-branch') {
-    showToast('研究分支请先返回分析主页。');
+    void router.push({ path: '/research/research-default', query: { action: 'save-branch', fen: game.toFEN() } });
   } else {
     showToast('此功能当前仅在分析主页或设置页提供。');
   }
