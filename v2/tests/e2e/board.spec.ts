@@ -304,10 +304,9 @@ test('play result overlay reports a resignation and offers a clean rematch', asy
   await expect(finalCanvas).toHaveAttribute('data-piece-count', '1');
   await expect(finalCanvas).toHaveAttribute('aria-disabled', 'true');
   await expect(finalCanvas).toHaveAttribute('data-legal-targets', '');
-  // A disabled canvas is intentionally non-interactive; assert the exposed
-  // accessibility contract instead of asking Playwright to click a disabled node.
-
-  await page.getByRole('button', { name: '再来一局' }).click();
+  // Reopen the result actions after checking the read-only board contract.
+  await page.getByRole('button', { name: '查看结果' }).click();
+  await page.getByRole('dialog', { name: '对局结果' }).getByRole('button', { name: '再来一局' }).click();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await expect(page.getByRole('dialog', { name: '对局结果' })).toHaveCount(0);
 });
