@@ -5,7 +5,7 @@ import { storeToRefs } from 'pinia';
 import BoardCanvas from '../../board/BoardCanvas.vue';
 import { Game } from '../../domain/game';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
-import { usePlayStore } from '../../stores/playStore';
+import { engineLevelForDifficulty, usePlayStore } from '../../stores/playStore';
 import type { PlayColorChoice, PlayDifficulty, PlayMode } from '../../stores/playStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { useAutoEngineTurn } from '../../engine/useAutoEngineTurn';
@@ -78,9 +78,7 @@ const shouldPlayAiMove = computed(
     !game.isOver &&
     Boolean(aiMask.value & (snapshot.value.turn === 1 ? 1 : 2)),
 );
-const aiLevel = computed(() =>
-  difficulty.value === 'beginner' ? 0 : difficulty.value === 'novice' ? 1 : difficulty.value === 'intermediate' ? 2 : difficulty.value === 'advanced' ? 3 : 4,
-);
+const aiLevel = computed(() => engineLevelForDifficulty(difficulty.value));
 const { isThinking: playIsThinking, error: playEngineError, retry: retryPlayEngine } =
   useAutoEngineTurn(shouldPlayAiMove, aiLevel, 'play');
 const turnLabel = computed(() => (snapshot.value.turn === 1 ? '红方行棋' : '黑方行棋'));
