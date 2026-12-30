@@ -647,6 +647,7 @@ test('play more-menu save-branch transfers the current position into research', 
   await page.getByRole('menuitem', { name: '保存研究分支' }).click();
   await expect(page).toHaveURL(/research\/research-default/);
   await expect(page.getByRole('heading', { name: '研究工作区' })).toBeVisible();
-  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
-  await expect(page.locator('.challenge-message')).toContainText(/分支/);
+  await expect(page.locator('.research-board-panel canvas[data-piece-count="1"]')).toBeVisible();
+  await expect(page.locator('.state-chip')).toContainText('1 个分支');
+  await expect(page.locator('.challenge-message')).toContainText('研究分支已保存');
 });
