@@ -1,5 +1,5 @@
 import { onMounted, ref } from 'vue';
-import { LocalPreferencesRepository } from '../storage/preferences';
+import { LocalPreferencesRepository, readLegacyUiPreferences } from '../storage/preferences';
 import { useStorageDatabase } from '../storage/injection';
 import { SettingsRepository } from '../storage/repositories';
 
@@ -52,23 +52,6 @@ export function readUiPreferences(): UiPreferences {
  * Restore from the durable IndexedDB mirror before writing defaults back to
  * localStorage. A missing local key must never be mistaken for fresh defaults.
  */
-function readLegacyUiPreferences(repository: LocalPreferencesRepository): Partial<UiPreferences> | null {
-  if (!repository.hasLegacy('theme')) return null;
-  const get = <T>(key: string, fallback: T): T => repository.getLegacy<T>(key, fallback);
-  const theme = (['light', 'dark', 'green'] as const)[get<number>('theme', 0)] ?? 'light';
-  const quietHalf = get<number>('quietHalf', 50);
-  const volume = (key: string, fallback: number): number =>
-    Math.max(0, Math.min(100, get<number>(key, fallback)));
-  return {
-    theme, sound: get('sound', true), soundVolume: volume('soundVol', 100),
-    music: get('music', true), musicVolume: volume('musicVol', 35),
-    vibration: get('vibrate', true), faceToFace: get('face', false),
-    piecePatterns: get('marks', true), coordinates: get('coords', true),
-    threatWarning: get('threatWarn', false), evaluationBar: get('bar', true),
-    flyAllowed: get('fly', true), quietLimit: quietHalf === 30 ? 60 : 100,
-    timeLimit: Math.max(0, get<number>('timeLimit', 0)),
-  };
-}
 
 export async function restoreUiPreferences(
   localRepository: LocalPreferencesRepository,
@@ -95,7 +78,7 @@ export async function restoreUiPreferences(
 
   // Import legacy 1.17 preferences only when neither 2.2 local nor IndexedDB
   // preferences exist. This is a read-only copy: legacy saves and keys survive.
-  if (!restored) restored = readLegacyUiPreferences(localRepository);
+  if (!restored) restored = readLegacyUiPreferences(localRepository, DEFAULT_UI_PREFERENCES);
 
   const preferences = { ...DEFAULT_UI_PREFERENCES, ...(restored ?? {}) };
   try {

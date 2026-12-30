@@ -9,7 +9,7 @@ import type { MatchRecord } from '../../storage/types';
 import { useRoute, useRouter } from 'vue-router';
 import type { ArchiveRecord } from '../../storage/types';
 import { chooseFromDialog, confirmDialog, showToast } from '../../services/feedback';
-import { restoreUiPreferences } from '../../services/uiPreferences';
+import { readLegacyUiPreferences } from '../../storage/preferences';
 
 interface Preferences {
   theme: 'dark' | 'light' | 'green';
@@ -222,10 +222,26 @@ async function persistPreferences(value: Preferences): Promise<void> {
   }
 }
 onMounted(async () => {
-  // Use the same recovery/migration path as the application shell so opening
-  // Settings directly on first launch cannot overwrite legacy 1.17 values.
-  Object.assign(preferences, await restoreUiPreferences(repository, settingsRepository));
+  let saved: Partial<Preferences> | null = null;
+  try {
+    saved = repository.get<Partial<Preferences> | null>('ui', null);
+  } catch {
+    // Recover from the IndexedDB mirror below when localStorage is unavailable.
+  }
+  if (!saved) {
+    try { saved = await settingsRepository.get<Partial<Preferences> | null>('ui-preferences', null); }
+    catch { saved = null; }
+  }
+  if (!saved) saved = readLegacyUiPreferences(repository, preferences);
+  if (saved && typeof saved === 'object') Object.assign(preferences, saved);
+  try {
+    repository.set('ui', { ...preferences });
+    repository.set('schemaVersion', 2);
+  } catch {
+    // The IndexedDB mirror remains the durable preference copy.
+  }
   applyTheme();
+  void persistPreferences(preferences);
   if (preferences.music) AudioService.setMusic(true, preferences.musicVolume);
   void refreshMatchStats();
   try { await refreshArchives(); } catch (error) {
