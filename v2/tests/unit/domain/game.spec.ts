@@ -115,6 +115,31 @@ describe('Game aggregate', () => {
     expect(resigned.resign(1)).toBe(true);
     expect(resigned.result).toEqual({ type: 'win', winner: 2, reason: 'resignation' });
   });
+  it('wins when the opponent has fewer than three pieces or no legal moves', () => {
+    const shortHand = createInitialSnapshot();
+    shortHand.board = Array(24).fill(0);
+    for (const point of [0, 2, 4]) shortHand.board[point] = 1;
+    for (const point of [8, 10]) shortHand.board[point] = 2;
+    shortHand.inHand = [0, 0, 0];
+    shortHand.captured = [0, 6, 7];
+    shortHand.flyAllowed = false;
+    const shortGame = Game.fromSnapshot(shortHand);
+    expect(shortGame.move(0, 1)).toBe(true);
+    expect(shortGame.result).toEqual({ type: 'win', winner: 1, reason: 'no-legal-moves' });
+
+    const blocked = createInitialSnapshot();
+    blocked.board = Array(24).fill(0);
+    for (const point of [1, 3, 5, 7]) blocked.board[point] = 1;
+    for (const point of [0, 2, 4]) blocked.board[point] = 2;
+    blocked.inHand = [0, 0, 0];
+    blocked.captured = [0, 5, 6];
+    blocked.flyAllowed = false;
+    const blockedGame = Game.fromSnapshot(blocked);
+    expect(blockedGame.hasMove(2)).toBe(false);
+    expect(blockedGame.move(1, 9)).toBe(true);
+    expect(blockedGame.result).toEqual({ type: 'win', winner: 1, reason: 'no-legal-moves' });
+  });
+
   it('declares a draw exactly when the 100-ply quiet limit is reached', () => {
     const state = createInitialSnapshot();
     state.board = Array(24).fill(0);
