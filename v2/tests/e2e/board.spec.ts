@@ -177,6 +177,19 @@ test('play-session AI settings do not overwrite homepage AI preferences', async 
 });
 
 
+test('play exposes five selectable difficulty levels with one active choice', async ({ page }) => {
+  await page.goto('/#/play');
+  const difficulty = page.getByRole('group', { name: '难度等级' });
+  const labels = ['菜鸟', '学徒', '高手', '专家', '大师'];
+  await expect(difficulty.getByRole('button')).toHaveCount(labels.length);
+  for (const label of labels) {
+    const option = difficulty.getByRole('button', { name: label, exact: true });
+    await option.click();
+    await expect(option).toHaveAttribute('aria-pressed', 'true');
+    await expect(difficulty.locator('button[aria-pressed="true"]')).toHaveCount(1);
+  }
+});
+
 test('play defaults to random player color and maps red/black choices to the opposite AI side', async ({ page }) => {
   await page.goto('/#/play');
   await expect(page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '人机对弈' })).toHaveAttribute('aria-pressed', 'true');

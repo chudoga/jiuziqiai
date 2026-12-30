@@ -23,10 +23,12 @@ test('P0 D-04: puzzle previews render distinct positions and favorites persist',
   const cards = page.locator('.puzzle-list article.puzzle-card');
   await expect(cards).toHaveCount(30);
 
-  const previewSignatures = await page.locator('.puzzle-preview canvas').evaluateAll((canvases) =>
-    canvases.slice(0, 6).map((canvas) => (canvas as HTMLCanvasElement).toDataURL()),
+  const previews = page.locator('.puzzle-preview canvas');
+  await expect(previews).toHaveCount(30);
+  const previewSignatures = await previews.evaluateAll((canvases) =>
+    canvases.map((canvas) => (canvas as HTMLCanvasElement).toDataURL()),
   );
-  expect(new Set(previewSignatures).size).toBeGreaterThan(1);
+  expect(new Set(previewSignatures).size).toBe(30);
 
   const firstCard = cards.first();
   const favorite = firstCard.locator('.puzzle-card-actions button').nth(1);
