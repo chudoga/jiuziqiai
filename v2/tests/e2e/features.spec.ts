@@ -146,7 +146,7 @@ test('editor completes a valid setup and transfers it into analysis', async ({ p
   await page.getByLabel('当前局面 FEN').fill('r.......b..............._8_8_1_0_1_0_0');
   await page.getByRole('button', { name: '载入 FEN' }).click();
   await page.getByRole('button', { name: '完成并进入分析' }).click();
-  await expect(page).toHaveURL(/analysis$/);
+  await expect(page).toHaveURL(/analysis\?fen=/);
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
 });
 
@@ -442,7 +442,7 @@ test('normal play can save a match and open its replay', async ({ page }) => {
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.txt$/);
   await page.getByRole('button', { name: '从当前局面继续分析' }).click();
-  await expect(page).toHaveURL(/analysis$/);
+  await expect(page).toHaveURL(/analysis\?fen=/);
 });
 
 test('analysis positions can be saved to and opened from the favorites library', async ({ page }) => {
@@ -624,7 +624,7 @@ test('play more-menu import opens the shared FEN dialog from the current positio
 
   await page.getByRole('button', { name: '待完善' }).click();
   await page.getByRole('menuitem', { name: '导入局面' }).click();
-  await expect(page).toHaveURL(/analysis\\?fen=/);
+  await expect(page).toHaveURL(/analysis\?fen=/);
   const dialog = page.getByRole('dialog', { name: '导入 FEN' });
   await expect(dialog).toBeVisible();
   await expect(page.locator('.analysis-layout')).toBeVisible();
@@ -645,7 +645,7 @@ test('play more-menu save-branch transfers the current position into research', 
 
   await page.getByRole('button', { name: '待完善' }).click();
   await page.getByRole('menuitem', { name: '保存研究分支' }).click();
-  await expect(page).toHaveURL(/research\\/research-default/);
+  await expect(page).toHaveURL(/research\/research-default/);
   await expect(page.getByRole('heading', { name: '研究工作区' })).toBeVisible();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
   await expect(page.locator('.research-message')).toContainText(/分支/);
