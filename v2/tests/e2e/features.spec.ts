@@ -764,6 +764,9 @@ test('P0 D-05: puzzle attempts, hints, completion and interrupted progress are r
   await expect(message).toContainText('这一步不是本题的解法');
   await expect(page.locator('.puzzle-detail-panel')).toContainText('错误 1 次');
   await expect(page.locator('.puzzle-detail-panel')).toContainText('提示 1 次');
+  await page.getByRole('button', { name: '返回题库' }).click();
+  await expect(page.getByRole('button', { name: '继续练习' })).toBeEnabled();
+  await expect(page.locator('.puzzle-workspace')).toHaveAttribute('data-saving-session', 'false');
 
   await page.reload();
   await expect(page.getByRole('button', { name: '继续练习' })).toBeVisible();
@@ -785,6 +788,7 @@ test('P0 D-05: puzzle attempts, hints, completion and interrupted progress are r
   }
 
   await expect(message).toContainText('已完成本题');
+  await expect(page.locator('.puzzle-workspace')).toHaveAttribute('data-saving-session', 'false');
   await expect(page.locator('.puzzle-header-actions .state-chip')).toContainText('1 / 30');
   await expect(page.locator('.puzzle-detail-panel')).toContainText('错误 1 次');
   await expect(page.locator('.puzzle-detail-panel')).toContainText(/提示 [2-9] 次/);

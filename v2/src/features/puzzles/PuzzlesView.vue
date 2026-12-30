@@ -389,7 +389,7 @@ void loadProgress();
         <span class="state-chip">{{ solvedCount }} / {{ PUZZLE_CATALOG.length }} 已完成</span>
       </div>
     </div>
-    <div class="puzzle-workspace">
+    <div class="puzzle-workspace" :data-saving-session="savingSession">
       <aside class="feature-card puzzle-list-panel">
         <div class="card-heading"><h2>题目列表</h2><span>{{ visiblePuzzles.length }} 题</span></div>
         <label class="puzzle-filter">筛选题目
