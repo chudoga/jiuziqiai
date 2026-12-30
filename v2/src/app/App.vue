@@ -137,7 +137,6 @@ function handleGlobalKeydown(event: KeyboardEvent): void {
 }
 function unlockAudioOnce(): void {
   AudioService.unlock();
-  globalThis.document.removeEventListener('click', handleGlobalClickGuard, true);
   globalThis.document.removeEventListener('pointerdown', unlockAudioOnce, true);
   globalThis.document.removeEventListener('click', unlockAudioOnce, true);
   globalThis.document.removeEventListener('keydown', unlockAudioOnce, true);
