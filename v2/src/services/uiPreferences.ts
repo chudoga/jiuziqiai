@@ -53,38 +53,31 @@ export function readUiPreferences(): UiPreferences {
  * localStorage. A missing local key must never be mistaken for fresh defaults.
  */
 function readLegacyUiPreferences(repository: LocalPreferencesRepository): Partial<UiPreferences> | null {
-  const keys = [
-    'theme', 'sound', 'soundVol', 'music', 'musicVol', 'vibrate', 'face',
-    'marks', 'coords', 'threatWarn', 'bar', 'fly', 'quietHalf', 'timeLimit',
-  ];
+  const keys = ['theme', 'sound', 'soundVol', 'music', 'musicVol', 'vibrate', 'face', 'marks', 'coords', 'threatWarn', 'bar', 'fly', 'quietHalf', 'timeLimit'];
   if (!keys.some((key) => repository.hasLegacy(key))) return null;
-
-  const legacyTheme = repository.getLegacy<unknown>('theme', 0);
-  const legacyQuietHalf = repository.getLegacy<unknown>('quietHalf', 50);
-  const legacySoundVolume = repository.getLegacy<unknown>('soundVol', 100);
-  const legacyMusicVolume = repository.getLegacy<unknown>('musicVol', 35);
-  const legacyTimeLimit = repository.getLegacy<unknown>('timeLimit', 0);
-  const volume = (value: unknown, fallback: number): number =>
-    typeof value === 'number' && Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : fallback;
-  const seconds = typeof legacyTimeLimit === 'number' && Number.isFinite(legacyTimeLimit)
-    ? Math.max(0, legacyTimeLimit)
-    : DEFAULT_UI_PREFERENCES.timeLimit;
-
+  const get = <T>(key: string, fallback: T): T => repository.getLegacy<T>(key, fallback);
+  const theme = get('theme', 0);
+  const quietHalf = get('quietHalf', 50);
+  const timeLimit = get('timeLimit', 0);
+  const volume = (key: string, fallback: number): number => {
+    const value = get(key, fallback);
+    return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : fallback;
+  };
   return {
-    theme: legacyTheme === 1 ? 'dark' : legacyTheme === 2 ? 'green' : 'light',
-    sound: repository.getLegacy<boolean>('sound', true) === false ? false : true,
-    soundVolume: volume(legacySoundVolume, DEFAULT_UI_PREFERENCES.soundVolume),
-    music: repository.getLegacy<boolean>('music', true) === false ? false : true,
-    musicVolume: volume(legacyMusicVolume, DEFAULT_UI_PREFERENCES.musicVolume),
-    vibration: repository.getLegacy<boolean>('vibrate', true) !== false,
-    faceToFace: repository.getLegacy<boolean>('face', false) === true,
-    piecePatterns: repository.getLegacy<boolean>('marks', true) !== false,
-    coordinates: repository.getLegacy<boolean>('coords', true) !== false,
-    threatWarning: repository.getLegacy<boolean>('threatWarn', false) === true,
-    evaluationBar: repository.getLegacy<boolean>('bar', true) !== false,
-    flyAllowed: repository.getLegacy<boolean>('fly', true) !== false,
-    quietLimit: legacyQuietHalf === 30 ? 60 : legacyQuietHalf === 50 ? 100 : DEFAULT_UI_PREFERENCES.quietLimit,
-    timeLimit: seconds,
+    theme: theme === 1 ? 'dark' : theme === 2 ? 'green' : 'light',
+    sound: get<boolean>('sound', true),
+    soundVolume: volume('soundVol', 100),
+    music: get<boolean>('music', true),
+    musicVolume: volume('musicVol', 35),
+    vibration: get<boolean>('vibrate', true),
+    faceToFace: get<boolean>('face', false),
+    piecePatterns: get<boolean>('marks', true),
+    coordinates: get<boolean>('coords', true),
+    threatWarning: get<boolean>('threatWarn', false),
+    evaluationBar: get<boolean>('bar', true),
+    flyAllowed: get<boolean>('fly', true),
+    quietLimit: quietHalf === 30 ? 60 : quietHalf === 50 ? 100 : DEFAULT_UI_PREFERENCES.quietLimit,
+    timeLimit: Number.isFinite(timeLimit) ? Math.max(0, timeLimit) : DEFAULT_UI_PREFERENCES.timeLimit,
   };
 }
 
