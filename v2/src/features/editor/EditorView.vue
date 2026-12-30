@@ -5,6 +5,7 @@ import BoardCanvas from '../../board/BoardCanvas.vue';
 import { useGameBoardInteraction } from '../../board/useGameBoardInteraction';
 import { Game } from '../../domain/game';
 import { gridOf } from '../../domain/notation';
+import { hitTestBoardPoint } from '../../board/geometry';
 import type { Cell, Color, GameSnapshot } from '../../domain/types';
 import { GameRepository } from '../../storage/repositories';
 import { useStorageDatabase } from '../../storage/injection';
@@ -19,6 +20,98 @@ const analysisGame = useGameDomainStore('analysis');
 const { game, snapshot, selectedPoint, legalMoves, legalRemovals, threatPoints } =
   useGameBoardInteraction('editor');
 const { preferences } = useUiPreferences();
+
+const boardPanel = ref<HTMLElement | null>(null);
+interface TrayDragState {
+  pointerId: number;
+  color: Color;
+  startX: number;
+  startY: number;
+  dragging: boolean;
+}
+let activeTrayDrag: TrayDragState | null = null;
+let suppressNextTrayClick = false;
+
+function removeTrayDragListeners(): void {
+  globalThis.removeEventListener('pointermove', onTrayPointerMove);
+  globalThis.removeEventListener('pointerup', onTrayPointerUp);
+  globalThis.removeEventListener('pointercancel', onTrayPointerCancel);
+}
+
+function startTrayDrag(color: Color, event: PointerEvent): void {
+  if (event.button !== 0 || tool.value !== 'place' || snapshot.value.inHand[color] <= 0 || activeTrayDrag) return;
+  activeTrayDrag = {
+    pointerId: event.pointerId,
+    color,
+    startX: event.clientX,
+    startY: event.clientY,
+    dragging: false,
+  };
+  globalThis.addEventListener('pointermove', onTrayPointerMove);
+  globalThis.addEventListener('pointerup', onTrayPointerUp);
+  globalThis.addEventListener('pointercancel', onTrayPointerCancel);
+}
+
+function onTrayPointerMove(event: PointerEvent): void {
+  const drag = activeTrayDrag;
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= 8) {
+    drag.dragging = true;
+    event.preventDefault();
+  }
+}
+
+function onTrayPointerUp(event: PointerEvent): void {
+  const drag = activeTrayDrag;
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  activeTrayDrag = null;
+  removeTrayDragListeners();
+  if (!drag.dragging) return;
+
+  event.preventDefault();
+  suppressNextTrayClick = true;
+  globalThis.setTimeout(() => { suppressNextTrayClick = false; }, 0);
+
+  const canvas = boardPanel.value?.querySelector('canvas');
+  if (!canvas) {
+    message.value = '棋盘尚未就绪，棋子未放置。';
+    return;
+  }
+  const rect = canvas.getBoundingClientRect();
+  const size = Math.min(rect.width, rect.height);
+  const offsetX = (rect.width - size) / 2;
+  const offsetY = (rect.height - size) / 2;
+  const point = hitTestBoardPoint(
+    event.clientX - rect.left - offsetX,
+    event.clientY - rect.top - offsetY,
+    size,
+    Math.max(16, size * 0.065),
+  );
+  if (point === null) {
+    message.value = '未命中有效棋盘点，棋子未放置。';
+    return;
+  }
+  if (tool.value !== 'place') {
+    message.value = '请先切换到摆棋工具。';
+    return;
+  }
+  selectTray(drag.color);
+  if (turn.value === drag.color && tool.value === 'place') editPoint(point);
+}
+
+function onTrayPointerCancel(event: PointerEvent): void {
+  if (!activeTrayDrag || activeTrayDrag.pointerId !== event.pointerId) return;
+  activeTrayDrag = null;
+  removeTrayDragListeners();
+}
+
+function handleTrayClick(color: Color): void {
+  if (suppressNextTrayClick) {
+    suppressNextTrayClick = false;
+    return;
+  }
+  selectTray(color);
+}
 
 const tool = ref<'place' | 'erase'>('place');
 const turn = ref<Color>(1);
@@ -231,6 +324,8 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   globalThis.document.removeEventListener('keydown', handleEditorShortcut);
+  activeTrayDrag = null;
+  removeTrayDragListeners();
 });
 
 function cancelEditor(): void {
@@ -279,7 +374,7 @@ async function copyText(value: string, label: string): Promise<void> {
       </header>
 
       <div class="editor-dialog-layout">
-        <section class="board-region editor-board-panel">
+        <section ref="boardPanel" class="board-region editor-board-panel">
           <BoardCanvas
             :snapshot="snapshot"
             :selected-point="selectedPoint"
@@ -296,11 +391,11 @@ async function copyText(value: string, label: string): Promise<void> {
         <aside class="settings-card editor-tools">
           <h2>棋子棋盒</h2>
           <div class="editor-piece-trays">
-            <button type="button" :aria-pressed="turn === 1 && tool === 'place'" @click="selectTray(1)">
+            <button type="button" style="touch-action: none; cursor: grab" :aria-pressed="turn === 1 && tool === 'place'" @pointerdown="startTrayDrag(1, $event)" @click="handleTrayClick(1)">
               <span class="editor-piece-dot red-piece"></span>
               <span>红棋</span><strong>{{ snapshot.inHand[1] }}</strong>
             </button>
-            <button type="button" :aria-pressed="turn === 2 && tool === 'place'" @click="selectTray(2)">
+            <button type="button" style="touch-action: none; cursor: grab" :aria-pressed="turn === 2 && tool === 'place'" @pointerdown="startTrayDrag(2, $event)" @click="handleTrayClick(2)">
               <span class="editor-piece-dot black-piece"></span>
               <span>黑棋</span><strong>{{ snapshot.inHand[2] }}</strong>
             </button>
