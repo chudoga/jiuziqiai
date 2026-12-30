@@ -108,7 +108,7 @@ function observeInteractiveElements(): void {
   });
 }
 const recentButtonClicks = new WeakMap<globalThis.HTMLButtonElement, number>();
-function handleGlobalClickGuard(event: MouseEvent): void {
+function handleGlobalClickGuard(event: globalThis.MouseEvent): void {
   if (!(event.target instanceof globalThis.Element)) return;
   const button = event.target.closest('button');
   if (!(button instanceof globalThis.HTMLButtonElement) || button.disabled) return;
