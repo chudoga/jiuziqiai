@@ -107,6 +107,20 @@ function observeInteractiveElements(): void {
     subtree: true,
   });
 }
+const recentButtonClicks = new WeakMap<globalThis.HTMLButtonElement, number>();
+function handleGlobalClickGuard(event: MouseEvent): void {
+  if (!(event.target instanceof globalThis.Element)) return;
+  const button = event.target.closest('button');
+  if (!(button instanceof globalThis.HTMLButtonElement) || button.disabled) return;
+  const now = globalThis.performance.now();
+  const previous = recentButtonClicks.get(button);
+  if (previous !== undefined && now - previous < 160) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+  }
+  recentButtonClicks.set(button, now);
+}
 function closeMoreMenu(restoreFocus = false): void {
   if (!moreOpen.value) return;
   moreOpen.value = false;
@@ -123,11 +137,13 @@ function handleGlobalKeydown(event: KeyboardEvent): void {
 }
 function unlockAudioOnce(): void {
   AudioService.unlock();
+  globalThis.document.removeEventListener('click', handleGlobalClickGuard, true);
   globalThis.document.removeEventListener('pointerdown', unlockAudioOnce, true);
   globalThis.document.removeEventListener('click', unlockAudioOnce, true);
   globalThis.document.removeEventListener('keydown', unlockAudioOnce, true);
 }
 onMounted(() => {
+  globalThis.document.addEventListener('click', handleGlobalClickGuard, true);
   globalThis.document.addEventListener('pointerdown', unlockAudioOnce, true);
   globalThis.document.addEventListener('click', unlockAudioOnce, true);
   globalThis.document.addEventListener('keydown', unlockAudioOnce, true);
