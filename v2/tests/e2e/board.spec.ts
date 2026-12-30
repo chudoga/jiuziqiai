@@ -301,6 +301,18 @@ test('play result overlay reports a resignation and offers a clean rematch', asy
   await expect(page.locator('canvas[role="grid"]')).toBeVisible();
   await page.getByRole('button', { name: '查看结果' }).click();
   await expect(page.getByRole('dialog', { name: '对局结果' })).toBeVisible();
+
+  // Closing the result overlay exposes a read-only final board, not a live board.
+  const finalCanvas = page.locator('canvas[role="grid"]');
+  await expect(finalCanvas).toHaveAttribute('data-piece-count', '1');
+  const finalBounds = await finalCanvas.boundingBox();
+  if (!finalBounds) throw new Error('Final board is not laid out');
+  await finalCanvas.click({
+    position: { x: finalBounds.width * 0.2267, y: finalBounds.height * 0.2267 },
+  });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await expect(finalCanvas).toHaveAttribute('data-piece-count', '1');
+
   await page.getByRole('button', { name: '再来一局' }).click();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await expect(page.getByRole('dialog', { name: '对局结果' })).toHaveCount(0);
