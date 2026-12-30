@@ -41,34 +41,6 @@ test('P0 D-04: puzzle previews render distinct positions and favorites persist',
   await expect(restoredFavorite).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('P0 J-02: dragging a selected piece to an adjacent point performs a move', async ({ page }) => {
-  await page.goto('/#/analysis');
-  await page.getByRole('button', { name: '导入' }).click();
-  const dialog = page.getByRole('dialog', { name: '导入 FEN' });
-  await dialog.locator('textarea').fill('r.r.r...b.b.b..........._0_0_1_0_0');
-  await dialog.getByRole('button', { name: '载入 FEN' }).click();
-  await expect(page.locator('.analysis-feedback')).toContainText('FEN 局面已载入。');
-
-  const canvas = page.locator('canvas[role="grid"]');
-  await expect(canvas).toHaveAttribute('data-piece-count', '6');
-  const bounds = await canvas.boundingBox();
-  if (!bounds) throw new Error('Analysis board is not laid out');
-  const size = Math.min(bounds.width, bounds.height);
-  const offsetX = (bounds.width - size) / 2;
-  const offsetY = (bounds.height - size) / 2;
-  const sourceX = bounds.x + offsetX + size * 0.09;
-  const sourceY = bounds.y + offsetY + size * 0.09;
-  const targetX = bounds.x + offsetX + size * (0.09 + 0.82 / 6);
-  const targetY = sourceY;
-  await page.mouse.move(sourceX, sourceY);
-  await page.mouse.down();
-  await page.mouse.move(targetX, targetY, { steps: 8 });
-  await page.mouse.up();
-  await expect(canvas).toHaveAttribute('data-piece-count', '6');
-  await expect(canvas).toHaveAttribute('data-last-move', '1');
-});
-
-
 test('P0 J-02: editor tray rejects off-board drops and supports mouse drag placement', async ({ page }) => {
   await page.goto('/#/editor');
   const canvas = page.locator('.editor-board-panel canvas[role="grid"]');

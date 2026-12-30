@@ -318,14 +318,6 @@ function draw(): void {
 }
 
 function onPointerMove(event: globalThis.MouseEvent): void {
-  if (activePointer && 'pointerId' in event && event.pointerId === activePointer.id) {
-    const distance = Math.hypot(event.clientX - activePointer.startX, event.clientY - activePointer.startY);
-    if (distance >= 8) activePointer.dragging = true;
-    if (activePointer.dragging) {
-      event.preventDefault();
-      if (canvas.value) canvas.value.style.cursor = 'grabbing';
-    }
-  }
   if (!props.interactive || props.disabled) {
     if (hoveredPoint.value !== -1) {
       hoveredPoint.value = -1;
@@ -353,7 +345,6 @@ function onPointerMove(event: globalThis.MouseEvent): void {
     draw();
   }
 }
-
 function onPointerLeave(): void {
   if (hoveredPoint.value === -1) return;
   hoveredPoint.value = -1;
@@ -361,81 +352,27 @@ function onPointerLeave(): void {
   draw();
 }
 
-interface ActivePointer {
-  id: number;
-  source: number;
-  startX: number;
-  startY: number;
-  dragging: boolean;
-}
-let activePointer: ActivePointer | null = null;
-
-function pointerPoint(event: PointerEvent): number | null {
+function onPointerDown(event: PointerEvent): void {
+  if (props.disabled || event.button !== 0) return;
   const element = canvas.value;
-  if (!element) return null;
+  if (!element) return;
   const rect = element.getBoundingClientRect();
   const size = Math.min(rect.width, rect.height);
   const offsetX = (rect.width - size) / 2;
   const offsetY = (rect.height - size) / 2;
-  return hitTestBoardPoint(
+  const point = hitTestBoardPoint(
     event.clientX - rect.left - offsetX,
     event.clientY - rect.top - offsetY,
     size,
     Math.max(16, size * 0.065),
     props.flipped,
   );
-}
-
-function onPointerDown(event: PointerEvent): void {
-  if (!props.interactive || props.disabled || event.button !== 0 || activePointer) return;
-  const element = canvas.value;
-  if (!element) return;
-  const point = pointerPoint(event);
   if (point === null) return;
   focusedPoint.value = point;
   element.focus();
   emit('pointClick', point);
-
-  // In the moving phase, selecting one of the current player's pieces also
-  // arms drag-to-move. Placement and removal remain ordinary point taps.
-  if (!props.snapshot.removing &&
-      props.snapshot.inHand[props.snapshot.turn] === 0 &&
-      props.snapshot.board[point] === props.snapshot.turn) {
-    activePointer = {
-      id: event.pointerId,
-      source: point,
-      startX: event.clientX,
-      startY: event.clientY,
-      dragging: false,
-    };
-    element.setPointerCapture(event.pointerId);
-  }
   draw();
 }
-
-function onPointerUp(event: PointerEvent): void {
-  const active = activePointer;
-  const element = canvas.value;
-  if (!active || active.id !== event.pointerId) return;
-  activePointer = null;
-  if (active.dragging) {
-    const target = pointerPoint(event);
-    if (target !== null && target !== active.source) {
-      emit('pointClick', target);
-    }
-  }
-  if (element?.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
-  draw();
-}
-
-function onPointerCancel(event: PointerEvent): void {
-  if (!activePointer || activePointer.id !== event.pointerId) return;
-  const element = canvas.value;
-  activePointer = null;
-  if (element?.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
-  draw();
-}
-
 function moveFocus(dx: number, dy: number): void {
   const current = boardPointPosition(focusedPoint.value, 100, 0.09, props.flipped);
   let bestPoint = focusedPoint.value;
@@ -537,8 +474,6 @@ watch(
       :aria-label="ariaLabel"
       :aria-disabled="interactive ? disabled : undefined"
       @pointerdown="onPointerDown"
-      @pointerup="onPointerUp"
-      @pointercancel="onPointerCancel"
       @keydown="onKeyDown"
       @focus="isFocused = true"
       @blur="isFocused = false"
@@ -556,7 +491,7 @@ watch(
   border-radius: 14px;
   background: #e7d3ad;
   box-shadow: 0 10px 28px rgb(0 0 0 / 18%);
-  touch-action: none;
+  touch-action: manipulation;
 }
 
 .board-canvas {
@@ -564,7 +499,7 @@ watch(
   width: 100%;
   height: 100%;
   outline: none;
-  touch-action: none;
+  touch-action: manipulation;
 }
 
 .board-canvas:focus-visible {
