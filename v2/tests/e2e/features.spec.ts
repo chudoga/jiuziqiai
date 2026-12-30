@@ -146,7 +146,7 @@ test('editor completes a valid setup and transfers it into analysis', async ({ p
   await page.getByLabel('当前局面 FEN').fill('r.......b..............._8_8_1_0_1_0_0');
   await page.getByRole('button', { name: '载入 FEN' }).click();
   await page.getByRole('button', { name: '完成并进入分析' }).click();
-  await expect(page).toHaveURL(/analysis\?fen=/);
+  await expect(page).toHaveURL(/#\/analysis$/);
   await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
 });
 
@@ -442,7 +442,7 @@ test('normal play can save a match and open its replay', async ({ page }) => {
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.txt$/);
   await page.getByRole('button', { name: '从当前局面继续分析' }).click();
-  await expect(page).toHaveURL(/analysis\?fen=/);
+  await expect(page).toHaveURL(/#\/analysis$/);
 });
 
 test('analysis positions can be saved to and opened from the favorites library', async ({ page }) => {
