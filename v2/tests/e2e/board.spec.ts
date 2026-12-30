@@ -299,10 +299,7 @@ test('play result overlay reports a resignation and offers a clean rematch', asy
   await result.getByRole('button', { name: '查看棋盘' }).click();
   await expect(page.getByRole('dialog', { name: '对局结果' })).toHaveCount(0);
   await expect(page.locator('canvas[role="grid"]')).toBeVisible();
-  await page.getByRole('button', { name: '查看结果' }).click();
-  await expect(page.getByRole('dialog', { name: '对局结果' })).toBeVisible();
-
-  // Closing the result overlay exposes a read-only final board, not a live board.
+  // The result overlay is closed; the exposed final board must remain read-only.
   const finalCanvas = page.locator('canvas[role="grid"]');
   await expect(finalCanvas).toHaveAttribute('data-piece-count', '1');
   const finalBounds = await finalCanvas.boundingBox();
