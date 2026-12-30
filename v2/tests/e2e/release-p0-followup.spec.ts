@@ -29,7 +29,8 @@ test('P0 D-04: puzzle previews render distinct positions and favorites persist',
   expect(new Set(previewSignatures).size).toBeGreaterThan(1);
 
   const firstCard = cards.first();
-  const favorite = firstCard.getByRole('button', { name: /^收藏 / });
+  const favorite = firstCard.locator('.puzzle-card-actions button').nth(1);
+  await expect(favorite).toHaveAttribute('aria-pressed', 'false');
   await favorite.click();
   await expect(favorite).toHaveAttribute('aria-pressed', 'true');
   const puzzleId = await firstCard.getAttribute('data-puzzle-id');
