@@ -256,6 +256,7 @@ test('settings persist independent theme and audio preferences', async ({ page }
   await expect(page.locator('input[type="range"]').nth(1)).toHaveValue('35');
   await expect(page.getByLabel('背景音乐')).toBeChecked();
   const chooseTheme = async (name: '木纹' | '深色' | '护眼绿') => {
+    await page.waitForTimeout(180);
     await page.getByRole('button', { name: /选择主题/ }).click();
     await page.getByRole('dialog', { name: '界面主题' }).getByRole('button', { name }).click();
   };
@@ -331,6 +332,7 @@ test('settings tutorial has four steps and rules are accessible', async ({ page 
   await expect(tutorial.getByRole('heading', { name: '落子' })).toBeVisible();
   await expect(tutorial).toContainText('双方各 9 枚棋子');
   for (const title of ['成三吃子', '走子', '飞子与专业分析']) {
+    await page.waitForTimeout(180);
     await tutorial.getByRole('button', { name: '下一步' }).click();
     await expect(tutorial.getByRole('heading', { name: title })).toBeVisible();
   }
@@ -564,6 +566,7 @@ test('play view handles shared more-menu undo and board flip actions', async ({ 
   await page.getByRole('menuitem', { name: '悔棋' }).click();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
 
+  await page.waitForTimeout(180);
   await page.getByRole('button', { name: '待完善' }).click();
   await page.getByRole('menuitem', { name: '翻转棋盘' }).click();
   await expect(canvas).toHaveAttribute('data-flipped', 'true');
