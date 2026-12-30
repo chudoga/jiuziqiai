@@ -632,3 +632,21 @@ test('play more-menu import opens the shared FEN dialog from the current positio
   await dialog.getByRole('button', { name: '取消' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
 });
+
+test('play more-menu save-branch transfers the current position into research', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.getByRole('button', { name: '待完善' }).click();
+  await page.getByRole('menuitem', { name: '保存研究分支' }).click();
+  await expect(page).toHaveURL(/research\\/research-default/);
+  await expect(page.getByRole('heading', { name: '研究工作区' })).toBeVisible();
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await expect(page.locator('.research-message')).toContainText(/分支/);
+});
