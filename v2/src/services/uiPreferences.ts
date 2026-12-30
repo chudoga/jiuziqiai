@@ -53,8 +53,7 @@ export function readUiPreferences(): UiPreferences {
  * localStorage. A missing local key must never be mistaken for fresh defaults.
  */
 function readLegacyUiPreferences(repository: LocalPreferencesRepository): Partial<UiPreferences> | null {
-  const keys = ['theme', 'sound', 'soundVol', 'music', 'musicVol', 'vibrate', 'face', 'marks', 'coords', 'threatWarn', 'bar', 'fly', 'quietHalf', 'timeLimit'];
-  if (!keys.some((key) => repository.hasLegacy(key))) return null;
+  if (!repository.hasLegacy('theme')) return null;
   const get = <T>(key: string, fallback: T): T => repository.getLegacy<T>(key, fallback);
   const theme = get('theme', 0);
   const quietHalf = get('quietHalf', 50);
