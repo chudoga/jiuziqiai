@@ -322,6 +322,13 @@ let analysisTask: TaskHandle<AnalysisLine[]> | null = null;
 const moveTask = ref<TaskHandle<EngineMove | null> | null>(null);
 const isMovePending = computed(() => moveTask.value !== null);
 
+function toggleAnalysisMode(): void {
+  const nextEnabled = !enabled.value;
+  analysis.setEnabled(nextEnabled);
+  // Keep the visible PV arrows in lockstep with the explicit analysis-mode toggle.
+  analysis.setShowArrows(nextEnabled);
+}
+
 function cancelAnalysis(): void {
   const task = analysisTask;
   analysisTask = null;
@@ -782,7 +789,7 @@ function formatScore(score: number): string {
       <button type="button" @click="startNewGame">新局</button>
       <button type="button" :aria-pressed="Boolean(aiMask & 1)" @click="homeEngine.setColorEnabled('red', !(aiMask & 1))">引擎执红</button>
       <button type="button" :aria-pressed="Boolean(aiMask & 2)" @click="homeEngine.setColorEnabled('black', !(aiMask & 2))">引擎执黑</button>
-      <button type="button" :aria-pressed="enabled" @click="analysis.setEnabled(!enabled)">分析模式</button>
+      <button type="button" :aria-pressed="enabled" @click="toggleAnalysisMode">分析模式</button>
       <button type="button" @click="workspace.flipBoard()">翻转</button>
       <button type="button" @click="importFen">导入</button>
       <button type="button" @click="shareFen">分享</button>
