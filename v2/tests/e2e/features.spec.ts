@@ -892,11 +892,15 @@ test('P0 F-06: more-menu routes open the contracted editor, research, replay and
 
   for (const route of routes) {
     await page.goto('/#/analysis');
+    await page.waitForTimeout(180); // Respect the app's intentional 160 ms duplicate-click guard.
     await page.getByRole('button', { name: '待完善' }).click();
     await page.getByRole('menuitem', { name: route.label, exact: true }).click();
-    await expect(page).toHaveURL(route.url);
     if (route.label === '认输' || route.label === '求和') {
+      // The Play workspace consumes the intent and clears it after showing feedback.
+      await expect(page).toHaveURL(/#\\/play$/);
       await expect(page.getByText('请先开始对局，再使用该操作。')).toBeVisible();
+    } else {
+      await expect(page).toHaveURL(route.url);
     }
   }
 });
