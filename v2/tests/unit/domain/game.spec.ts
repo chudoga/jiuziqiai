@@ -139,6 +139,7 @@ describe('Game aggregate', () => {
     expect(blockedGame.hasMove(2)).toBe(false);
     expect(blockedGame.move(8, 9)).toBe(true);
     expect(blockedGame.result).toEqual({ type: 'win', winner: 1, reason: 'no-legal-moves' });
+    expect(Game.deserialize(blockedGame.serialize()).result).toEqual(blockedGame.result);
   });
 
   it('declares a draw exactly when the 100-ply quiet limit is reached', () => {
