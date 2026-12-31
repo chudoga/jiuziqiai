@@ -789,6 +789,7 @@ test('analysis board highlights a formed mill and legal capture targets', async 
 test('timed play applies the selected five-minute limit and ends on timeout', async ({ page }) => {
   await page.clock.install();
   await page.goto('/#/settings?section=game');
+  await expect(page.locator('.preferences-grid')).toHaveAttribute('aria-busy', 'false');
   const timeLimit = page.getByLabel('限时对局（超时判负）');
   await timeLimit.selectOption('300');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('jiuziqi.v2.ui'))).toContain('"timeLimit":300');
