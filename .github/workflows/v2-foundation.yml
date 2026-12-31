@@ -8,7 +8,6 @@ on:
   push:
     branches:
       - 'feat/2.0-phase1-foundation'
-      - 'feat/2.2-completion'
     paths:
       - 'v2/**'
       - '.github/workflows/v2-foundation.yml'
@@ -35,7 +34,9 @@ jobs:
       - name: Lint, typecheck and unit tests
         run: npm run check
       - name: Build production assets
-        run: VITE_ENABLE_E2E=true npm run build
+        run: npm run build
+      - name: Build E2E-instrumented test assets
+        run: npm run build:e2e
       - name: Build and validate GitHub Pages subpath
         run: npm run build:pages
       - name: Install Playwright browsers
