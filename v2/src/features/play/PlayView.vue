@@ -598,6 +598,7 @@ onBeforeUnmount(() => {
       <p v-else class="muted">本地双人模式：红方先手，双方轮流操作。</p>
       <p v-if="!recoveryChecked" class="muted" role="status">正在检查上一局自动存档…</p>
       <p v-else-if="recoveryCheckFailed" class="error-text" role="alert">{{ actionMessage }} 请重试检查，避免误覆盖上一局。</p>
+      <p v-else-if="actionMessage" class="error-text" role="status">{{ actionMessage }}</p>
       <button v-if="recoveryCheckFailed" type="button" class="secondary-button" @click="checkRecovery">重试检查</button>
       <p v-if="hasRecovery" class="recovery-note" role="status">检测到上一局未完成的对局，可以继续，也可以开始新局。</p>
       <div class="play-setup-actions">

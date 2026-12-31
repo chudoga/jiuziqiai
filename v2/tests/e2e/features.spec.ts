@@ -887,6 +887,7 @@ test('P0 F-06: more-menu routes open the contracted editor, research, replay and
     { label: '回放', url: /#\/replay\/demo$/ },
     { label: '收藏夹', url: /#\/replay\/demo\?filter=favorites$/ },
     { label: '认输', url: /#\/play\?intent=resign$/ },
+    { label: '求和', url: /#\/play\?intent=draw$/ },
   ];
 
   for (const route of routes) {
@@ -894,8 +895,8 @@ test('P0 F-06: more-menu routes open the contracted editor, research, replay and
     await page.getByRole('button', { name: '待完善' }).click();
     await page.getByRole('menuitem', { name: route.label, exact: true }).click();
     await expect(page).toHaveURL(route.url);
-    if (route.label === '认输') {
-      await expect(page.getByRole('dialog', { name: '确认认输' })).toBeVisible();
+    if (route.label === '认输' || route.label === '求和') {
+      await expect(page.getByText('请先开始对局，再使用该操作。')).toBeVisible();
     }
   }
 });
