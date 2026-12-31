@@ -38,6 +38,7 @@ const matches = ref<MatchRecord[]>([]);
 const solvedPuzzleCount = ref(0);
 const replayCount = ref(0);
 const statsMessage = ref('');
+const preferencesLoaded = ref(false);
 const preferences = reactive<Preferences>({
   theme: 'light', sound: true, soundVolume: 100, music: true, musicVolume: 35,
   vibration: true, faceToFace: false, piecePatterns: true, coordinates: true, threatWarning: false, evaluationBar: true, flyAllowed: true, quietLimit: 100, timeLimit: 0,
@@ -223,6 +224,7 @@ async function persistPreferences(value: Preferences): Promise<void> {
 }
 onMounted(async () => {
   Object.assign(preferences, await preferencesReady);
+  preferencesLoaded.value = true;
   try {
     repository.set('ui', { ...preferences });
     repository.set('schemaVersion', 2);
@@ -319,7 +321,7 @@ function previewMusic(): void {
   <section class="workspace-page feature-page">
     <div class="page-heading"><div><p class="eyebrow">WORKSPACE / SETTINGS</p><h1>设置</h1>
       <p class="muted">偏好与棋局数据保存在独立的 2.2 数据空间中，不读取或覆盖 1.17 设置。</p></div></div>
-    <div class="settings-card preferences-grid">
+    <div v-if="preferencesLoaded" class="settings-card preferences-grid">
       <div class="theme-choice-setting">
         <span>界面主题</span>
         <button type="button" @click="chooseTheme">选择主题：{{ themeLabel }}</button>
