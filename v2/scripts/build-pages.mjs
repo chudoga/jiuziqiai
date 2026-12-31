@@ -7,7 +7,7 @@ const root = fileURLToPath(new globalThis.URL('../', import.meta.url));
 const viteCli = resolve(root, 'node_modules/vite/bin/vite.js');
 const result = spawnSync(execPath, [viteCli, 'build', '--outDir', 'dist-pages'], {
   cwd: root,
-  env: { ...env, GITHUB_PAGES: 'true', VITE_ENABLE_E2E: 'true' },
+  env: { ...env, GITHUB_PAGES: 'true', VITE_ENABLE_E2E: 'false' },
   stdio: 'inherit',
 });
 
