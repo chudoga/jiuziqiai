@@ -107,6 +107,52 @@ function validBackup(): BackupPayload {
 }
 
 describe('UI preference recovery', () => {
+
+  it('migrates legacy 1.17 preferences without changing any legacy key', async () => {
+    const storage = new MemoryStorage();
+    const legacy = {
+      theme: 2, sound: false, soundVol: 63, music: true, musicVol: 22,
+      vibrate: false, face: true, marks: false, coords: false,
+      threatWarn: true, bar: false, fly: false, quietHalf: 30, timeLimit: 300,
+    };
+    for (const [key, value] of Object.entries(legacy)) {
+      storage.setItem('jiuziqi.' + key, JSON.stringify(value));
+    }
+    const before = Object.fromEntries(
+      Object.keys(legacy).map((key) => [key, storage.getItem('jiuziqi.' + key)]),
+    );
+    const local = new LocalPreferencesRepository(storage);
+    const database = new MemoryDatabase() as unknown as JiuziqiDatabase;
+    const settings = new SettingsRepository(database);
+
+    const restored = await restoreUiPreferences(local, settings);
+
+    expect(restored).toEqual({
+      ...DEFAULT_UI_PREFERENCES,
+      theme: 'green', sound: false, soundVolume: 63, music: true, musicVolume: 22,
+      vibration: false, faceToFace: true, piecePatterns: false, coordinates: false,
+      threatWarning: true, evaluationBar: false, flyAllowed: false,
+      quietLimit: 60, timeLimit: 300,
+    });
+    expect(Object.fromEntries(
+      Object.keys(legacy).map((key) => [key, storage.getItem('jiuziqi.' + key)]),
+    )).toEqual(before);
+    expect(local.get('ui', null)).toEqual(restored);
+    expect(await settings.get('ui-preferences', null)).toEqual(restored);
+  });
+
+  it('detects legacy preferences even when the legacy theme key is absent', async () => {
+    const storage = new MemoryStorage();
+    storage.setItem('jiuziqi.sound', JSON.stringify(false));
+    const local = new LocalPreferencesRepository(storage);
+    const settings = new SettingsRepository(new MemoryDatabase() as unknown as JiuziqiDatabase);
+
+    const restored = await restoreUiPreferences(local, settings);
+
+    expect(restored.sound).toBe(false);
+    expect(restored.theme).toBe('light');
+    expect(storage.getItem('jiuziqi.sound')).toBe('false');
+  });
   it('restores the IndexedDB mirror before writing defaults into an empty local store', async () => {
     const storage = new MemoryStorage();
     const local = new LocalPreferencesRepository(storage);
