@@ -408,10 +408,25 @@ test('P0 C-03: confirming overwrite replaces the unfinished play recovery with a
   await setup.getByRole('button', { name: '下棋' }).click();
   const overwrite = page.getByRole('dialog', { name: '覆盖未完成对局' });
   await expect(overwrite).toBeVisible();
-  await overwrite.getByRole('button', { name: '确定开始新局' }).click();
+  await overwrite.getByRole('button', { name: '取消' }).click();
+  await expect(setup).toContainText('检测到上一局未完成的对局');
+  await expect(setup.getByRole('button', { name: '继续上一局' })).toBeVisible();
+
+  await setup.getByRole('button', { name: '继续上一局' }).click();
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await page.getByRole('button', { name: '新局' }).click();
+  const toolbarOverwrite = page.getByRole('dialog', { name: '覆盖未完成对局' });
+  await expect(toolbarOverwrite).toBeVisible();
+  await toolbarOverwrite.getByRole('button', { name: '取消' }).click();
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+
+  await page.getByRole('button', { name: '新局' }).click();
+  const confirmedOverwrite = page.getByRole('dialog', { name: '覆盖未完成对局' });
+  await expect(confirmedOverwrite).toBeVisible();
+  await confirmedOverwrite.getByRole('button', { name: '确定开始新局' }).click();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
   await expect(page.locator('canvas[role="grid"]')).toHaveAttribute('data-piece-count', '0');
-  await expect(page.getByRole('dialog', { name: '对弈设置' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: '覆盖未完成对局' })).toHaveCount(0);
 });
 
 test('P0 I-03: corrupted unfinished-game recovery is ignored without blocking a new game', async ({ page }) => {
