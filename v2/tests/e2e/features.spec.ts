@@ -897,7 +897,7 @@ test('P0 F-06: more-menu routes open the contracted editor, research, replay and
     { label: '研究存档', url: /#\/research\/demo\?panel=archives$/ },
     { label: '研究分支管理', url: /#\/research\/demo\?panel=branches$/ },
     { label: '回放', url: /#\/replay\/demo$/ },
-    { label: '收藏夹', url: new RegExp('#/replay/demo\\?filter=favorites },
+    { label: '收藏夹', url: new RegExp('#/replay/demo\\?filter=favorites$') },
     { label: '认输', url: /#\/play$/ },
     { label: '求和', url: /#\/play$/ },
   ];
