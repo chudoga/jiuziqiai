@@ -877,6 +877,9 @@ test('P0 F-06: more-menu hint and share actions invoke analysis handlers', async
   await expect.poll(async () => Number(await canvas.getAttribute('data-arrow-count')), {
     timeout: 20_000,
   }).toBeGreaterThan(0);
+  // The workspace deliberately debounces duplicate clicks for 160 ms.
+  // Wait beyond that guard before toggling the mode off.
+  await page.waitForTimeout(180);
   await analysisMode.click();
   await expect(canvas).toHaveAttribute('data-arrow-count', '0');
 
