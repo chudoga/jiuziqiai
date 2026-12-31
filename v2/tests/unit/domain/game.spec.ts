@@ -126,6 +126,7 @@ describe('Game aggregate', () => {
     const shortGame = Game.fromSnapshot(shortHand);
     expect(shortGame.move(0, 1)).toBe(true);
     expect(shortGame.result).toEqual({ type: 'win', winner: 1, reason: 'no-legal-moves' });
+    expect(Game.deserialize(shortGame.serialize()).result).toEqual(shortGame.result);
 
     const blocked = createInitialSnapshot();
     blocked.board = Array(24).fill(0);
