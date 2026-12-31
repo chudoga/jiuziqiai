@@ -19,7 +19,10 @@ concurrency:
 
 jobs:
   test:
-    name: 1.17 automated regression tests
+    # 1.17 is a separate, unchanged production app. Run its full suite on main pushes
+    # (including the post-merge release gate) and manual dispatches, not on every 2.2 PR push.
+    if: github.event_name != 'pull_request'
+    name: 1.17 release regression tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
