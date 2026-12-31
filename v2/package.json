@@ -19,7 +19,9 @@
     "check": "npm run lint && npm run typecheck && npm run test:unit",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
     "build:pages": "node scripts/build-pages.mjs && node scripts/check-bundle-budget.mjs dist-pages && node scripts/check-pages-base.mjs && node scripts/stage-pages-preview.mjs",
-    "preview:pages": "vite preview --outDir dist-pages --host 127.0.0.1 --port 4174 --strictPort --bypass-lock"
+    "preview:pages": "vite preview --outDir dist-pages --host 127.0.0.1 --port 4174 --strictPort --bypass-lock",
+    "build:e2e": "vite build --outDir dist-e2e",
+    "preview:e2e": "vite preview --outDir dist-e2e"
   },
   "dependencies": {
     "pinia": "4.1.1",
