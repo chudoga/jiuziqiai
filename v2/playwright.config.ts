@@ -28,7 +28,7 @@ export default defineConfig({
   webServer: [
     {
       command: isCI
-        ? 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort'
+        ? 'npm run preview:e2e -- --host 127.0.0.1 --port 4173 --strictPort'
         : 'VITE_ENABLE_E2E=true npm run dev -- --host 127.0.0.1 --port 4173',
       url: baseURL,
       reuseExistingServer: !isCI,
