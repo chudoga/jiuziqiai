@@ -86,7 +86,7 @@ function installAudioContext() {
     createOscillator,
     createGain,
   };
-  vi.stubGlobal('AudioContext', vi.fn(() => audio));
+  vi.stubGlobal('AudioContext', vi.fn(function MockAudioContext() { return audio; }));
   return { oscillators, createOscillator, createGain };
 }
 
