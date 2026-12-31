@@ -420,6 +420,7 @@ test('P0 C-03: confirming overwrite replaces the unfinished play recovery with a
   await expect(toolbarOverwrite).toBeVisible();
   await toolbarOverwrite.getByRole('button', { name: '取消' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await page.waitForTimeout(180);
 
   await page.getByRole('button', { name: '新局' }).click();
   const confirmedOverwrite = page.getByRole('dialog', { name: '覆盖未完成对局' });

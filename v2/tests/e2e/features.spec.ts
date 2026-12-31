@@ -718,9 +718,8 @@ test('P0 D-05: puzzle attempts, hints, completion and interrupted progress are r
   await page.locator('.puzzle-list button[data-puzzle-id]').first().click();
   await expect(page.getByRole('heading', { name: /挑战中/ })).toBeVisible();
   const canvas = page.locator('.puzzle-board-panel canvas[role="grid"]');
-  const bounds = await canvas.boundingBox();
-  if (!bounds) throw new Error('Puzzle board is not laid out');
-  const pointPosition = (point: number) => {
+  if (!await canvas.boundingBox()) throw new Error('Puzzle board is not laid out');
+  const pointPosition = (point: number, bounds: { width: number; height: number }) => {
     const ringPoints: Array<[number, number]> = [
       [0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1],
     ];
@@ -733,6 +732,11 @@ test('P0 D-05: puzzle attempts, hints, completion and interrupted progress are r
       y: bounds.height * (0.09 + row * 0.82 / 6),
     };
   };
+  const clickPoint = async (point: number) => {
+    const bounds = await canvas.boundingBox();
+    if (!bounds) throw new Error('Puzzle board is not laid out');
+    await canvas.click({ position: pointPosition(point, bounds) });
+  };
 
   await page.getByRole('button', { name: '查看提示' }).click();
   const message = page.locator('.challenge-message');
@@ -744,7 +748,7 @@ test('P0 D-05: puzzle attempts, hints, completion and interrupted progress are r
 
   let wrongMove: { from: number; to: number } | null = null;
   for (let point = 0; point < 24 && !wrongMove; point += 1) {
-    await canvas.click({ position: pointPosition(point) });
+    await clickPoint(point);
     if (Number(await canvas.getAttribute('data-selected-point')) !== point) continue;
     const targets = (await canvas.getAttribute('data-legal-targets') ?? '')
       .split(',').filter(Boolean).map(Number);
@@ -753,13 +757,13 @@ test('P0 D-05: puzzle attempts, hints, completion and interrupted progress are r
       wrongMove = { from: point, to: alternative };
       break;
     }
-    await canvas.click({ position: pointPosition(point) });
+    await clickPoint(point);
   }
   if (!wrongMove) throw new Error('No alternative legal move was available for the wrong-move test');
-  await canvas.click({ position: pointPosition(wrongMove.to) });
+  await clickPoint(wrongMove.to);
   if (await canvas.getAttribute('data-removing') === 'true') {
     const removals = (await canvas.getAttribute('data-legal-removals') ?? '').split(',').filter(Boolean);
-    if (removals[0]) await canvas.click({ position: pointPosition(Number(removals[0])) });
+    if (removals[0]) await clickPoint(Number(removals[0]));
   }
   await expect(message).toContainText('这一步不是本题的解法');
   await expect(page.locator('.puzzle-detail-panel')).toContainText('错误 1 次');
@@ -781,9 +785,9 @@ test('P0 D-05: puzzle attempts, hints, completion and interrupted progress are r
     const solutionHint = (await message.textContent()) ?? '';
     const match = solutionHint.match(/从点位 (\d+) 移动到点位 (\d+)(?:，并吃掉点位 (\d+))?/);
     if (!match) throw new Error('A forced winning move hint could not be parsed');
-    await canvas.click({ position: pointPosition(Number(match[1]) - 1) });
-    await canvas.click({ position: pointPosition(Number(match[2]) - 1) });
-    if (match[3]) await canvas.click({ position: pointPosition(Number(match[3]) - 1) });
+    await clickPoint(Number(match[1]) - 1);
+    await clickPoint(Number(match[2]) - 1);
+    if (match[3]) await clickPoint(Number(match[3]) - 1);
     await expect(message).toContainText('正确');
     if ((await message.textContent())?.includes('已完成本题')) break;
   }
@@ -864,6 +868,13 @@ test('P0 F-06: more-menu hint and share actions invoke analysis handlers', async
   });
   await page.goto('/#/analysis');
   const canvas = page.locator('canvas[role="grid"]');
+  const analysisMode = page.getByRole('button', { name: /分析模式/ });
+  await analysisMode.click();
+  await expect.poll(async () => Number(await canvas.getAttribute('data-arrow-count')), {
+    timeout: 20_000,
+  }).toBeGreaterThan(0);
+  await analysisMode.click();
+  await expect(canvas).toHaveAttribute('data-arrow-count', '0');
 
   await page.getByRole('button', { name: '待完善' }).click();
   await page.getByRole('menuitem', { name: '提示' }).click();
@@ -880,24 +891,27 @@ test('P0 F-06: more-menu hint and share actions invoke analysis handlers', async
 });
 
 test('P0 F-06: more-menu routes open the contracted editor, research, replay and resign flows', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 960 });
   const routes = [
     { label: '摆棋', url: /#\/editor$/ },
     { label: '研究存档', url: /#\/research\/demo\?panel=archives$/ },
     { label: '研究分支管理', url: /#\/research\/demo\?panel=branches$/ },
     { label: '回放', url: /#\/replay\/demo$/ },
     { label: '收藏夹', url: /#\/replay\/demo\?filter=favorites$/ },
-    { label: '认输', url: /#\/play\?intent=resign$/ },
-    { label: '求和', url: /#\/play\?intent=draw$/ },
+    { label: '认输', url: /#\/play$/ },
+    { label: '求和', url: /#\/play$/ },
   ];
 
   for (const route of routes) {
     await page.goto('/#/analysis');
     await page.waitForTimeout(180); // Respect the app's intentional 160 ms duplicate-click guard.
     await page.getByRole('button', { name: '待完善' }).click();
-    await page.getByRole('menuitem', { name: route.label, exact: true }).click();
+    const item = page.getByRole('menuitem', { name: route.label, exact: true });
+    await item.scrollIntoViewIfNeeded();
+    await item.click();
     if (route.label === '认输' || route.label === '求和') {
       // The Play workspace consumes the intent and clears it after showing feedback.
-      await expect(page).toHaveURL(/#\\/play$/);
+      await expect(page).toHaveURL(/#\/play$/);
       await expect(page.getByText('请先开始对局，再使用该操作。')).toBeVisible();
     } else {
       await expect(page).toHaveURL(route.url);
