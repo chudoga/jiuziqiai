@@ -232,7 +232,7 @@ function draw(): void {
   // Board spacing is 82% of the canvas across six intervals, matching 1.17.
   const cellSize = size * 0.82 / 6;
   const radius = cellSize * 0.35;
-  const ring = (position: PointPosition, factor: number, color: string, width: number) => {
+  const ring = (position: { x: number; y: number }, factor: number, color: string, width: number) => {
     context.beginPath();
     context.arc(position.x, position.y, cellSize * factor, 0, Math.PI * 2);
     context.strokeStyle = color;
