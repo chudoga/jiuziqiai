@@ -414,6 +414,7 @@ test('P0 C-03: confirming overwrite replaces the unfinished play recovery with a
 
   await setup.getByRole('button', { name: '继续上一局' }).click();
   await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await page.waitForTimeout(180); // Respect the app's intentional 160 ms duplicate-click guard.
   await page.getByRole('button', { name: '新局' }).click();
   const toolbarOverwrite = page.getByRole('dialog', { name: '覆盖未完成对局' });
   await expect(toolbarOverwrite).toBeVisible();
@@ -468,7 +469,7 @@ test('P0 I-03: corrupted unfinished-game recovery is ignored without blocking a 
   });
 
   await page.reload();
-  await expect(page.getByText('上一局自动存档无法读取，已忽略；可以开始新局。')).toBeVisible();
+  await expect(page.locator('.play-setup-card .challenge-message')).toContainText('上一局自动存档无法读取，已忽略；可以开始新局。');
   await expect(page.getByRole('button', { name: '继续上一局' })).toHaveCount(0);
   const start = page.getByRole('button', { name: '下棋' });
   await expect(start).toBeEnabled();
