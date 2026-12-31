@@ -897,7 +897,52 @@ test('P0 F-06: more-menu routes open the contracted editor, research, replay and
     { label: '研究存档', url: /#\/research\/demo\?panel=archives$/ },
     { label: '研究分支管理', url: /#\/research\/demo\?panel=branches$/ },
     { label: '回放', url: /#\/replay\/demo$/ },
-    { label: '收藏夹', url: /#\/replay\/demo\?filter=favorites$/ },
+    { label: '收藏夹', url: new RegExp('#/replay/demo\\?filter=favorites },
+    { label: '认输', url: /#\/play$/ },
+    { label: '求和', url: /#\/play$/ },
+  ];
+
+  for (const route of routes) {
+    await page.goto('/#/analysis');
+    await page.waitForTimeout(180); // Respect the app's intentional 160 ms duplicate-click guard.
+    await page.getByRole('button', { name: '待完善' }).click();
+    const item = page.getByRole('menuitem', { name: route.label, exact: true });
+    await item.scrollIntoViewIfNeeded();
+    await item.click();
+    if (route.label === '认输' || route.label === '求和') {
+      // The Play workspace consumes the intent and clears it after showing feedback.
+      await expect(page).toHaveURL(/#\/play$/);
+      await expect(page.getByText('请先开始对局，再使用该操作。')).toBeVisible();
+    } else {
+      await expect(page).toHaveURL(route.url);
+    }
+  }
+});
+
+test('P1 D-07: random challenge starts an unsolved puzzle from the available pool', async ({ page }) => {
+  await page.goto('/#/puzzles');
+  const firstPuzzle = page.locator('.puzzle-card button[data-puzzle-id]').first();
+  const firstPuzzleId = await firstPuzzle.getAttribute('data-puzzle-id');
+  expect(firstPuzzleId).toBeTruthy();
+  await page.evaluate(() => { Math.random = () => 0; });
+  await page.locator('.puzzle-header-actions').getByRole('button', { name: '随机挑战' }).click();
+  await expect(page.locator('.puzzle-card button[aria-pressed="true"]')).toHaveAttribute('data-puzzle-id', firstPuzzleId!);
+  await expect(page.locator('.puzzle-detail-panel')).toBeVisible();
+  await expect(page.locator('.puzzle-board-panel canvas[role="grid"]')).toBeVisible();
+});
+
+test('P1 G-06: threat-warning preference marks an opponent mill completion point', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('jiuziqi.v2.ui', JSON.stringify({ threatWarning: true }));
+  });
+  await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '导入' }).click();
+  const dialog = page.getByRole('dialog', { name: '导入 FEN' });
+  await dialog.locator('textarea').fill('bb..r.r................._7_7_1_0_1_0_0');
+  await dialog.getByRole('button', { name: '载入 FEN' }).click();
+  await expect(page.locator('canvas[role="grid"]')).toHaveAttribute('data-threat-points', /2/);
+});
+) },
     { label: '认输', url: /#\/play$/ },
     { label: '求和', url: /#\/play$/ },
   ];
