@@ -259,7 +259,8 @@ async function resignGame(): Promise<void> {
   hintTask.value?.cancel();
   hintTask.value = null;
   if (game.resign()) {
-    gameStarted.value = false;
+    // Keep the play workspace mounted so the result overlay can render.
+    // game.isOver disables further moves and the recovery watcher clears the save.
     actionMessage.value = '本局已认输。';
     await recoveryQueue.then(clearRecovery);
     hasRecovery.value = false;
