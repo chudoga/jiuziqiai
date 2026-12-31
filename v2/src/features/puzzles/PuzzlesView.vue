@@ -281,9 +281,17 @@ async function onPositionChanged(): Promise<void> {
   }
 }
 
-watch(() => game.revision, async () => {
-  await onPositionChanged();
-  await saveSession();
+let positionChangeQueue = Promise.resolve();
+watch(() => game.revision, () => {
+  // Board actions can publish several revisions in one user gesture (move + removal).
+  // Serialize puzzle evaluation so overlapping async watchers cannot consume the same
+  // record twice or race the automatic reply/session snapshot.
+  positionChangeQueue = positionChangeQueue.then(async () => {
+    await onPositionChanged();
+    await saveSession();
+  }).catch((error: unknown) => {
+    message.value = error instanceof Error ? error.message : '更新题目进度失败。';
+  });
 });
 watch(filter, () => {
   if (!loading.value) void saveProgress();
