@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../../src/domain';
-import { analyzeMulti, chooseMove, normalizeEngineLevel } from '../../../src/engine';
+import { analyzeMulti, chooseMove, engineDifficultyProfile, normalizeEngineLevel } from '../../../src/engine';
 import { engineLevelForDifficulty } from '../../../src/stores/playStore';
 
 describe('search engine', () => {
@@ -21,6 +21,19 @@ describe('search engine', () => {
     expect(normalizeEngineLevel(5)).toBe(4);
     expect(normalizeEngineLevel(2.5)).toBe(4);
     expect(normalizeEngineLevel(Number.NaN)).toBe(4);
+  });
+
+  it('assigns five distinct, explicit search profiles and defaults invalid levels to master', () => {
+    expect([0, 1, 2, 3, 4].map(engineDifficultyProfile)).toEqual([
+      { strategy: 'random', maxDepth: 0, timeMs: 0 },
+      { strategy: 'minimax', maxDepth: 3, timeMs: 1000 },
+      { strategy: 'minimax', maxDepth: 12, timeMs: 2500 },
+      { strategy: 'alpha-beta', maxDepth: 5, timeMs: 1100 },
+      { strategy: 'alpha-beta', maxDepth: 0, timeMs: 4500 },
+    ]);
+    expect(engineDifficultyProfile(-1)).toEqual(engineDifficultyProfile(4));
+    expect(engineDifficultyProfile(5)).toEqual(engineDifficultyProfile(4));
+    expect(engineDifficultyProfile(2.5)).toEqual(engineDifficultyProfile(4));
   });
 
   it('returns a legal opening move for a low difficulty setting', () => {
