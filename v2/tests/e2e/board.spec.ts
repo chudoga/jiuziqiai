@@ -819,3 +819,84 @@ test('P0 C-11: undo is disabled before the first move of a new match', async ({ 
   await expect(page.getByRole('button', { name: '悔棋' })).toBeDisabled();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
 });
+
+test('P0 C-09: result feedback can return to the analysis home', async ({ page }) => {
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await page.getByRole('button', { name: '认输' }).click();
+  const resignDialog = page.getByRole('dialog', { name: '确认认输' });
+  await resignDialog.getByRole('button', { name: '认输' }).click();
+  const result = page.getByRole('dialog', { name: '对局结果' });
+  await expect(result).toBeVisible();
+  await result.getByRole('button', { name: '返回主页' }).click();
+  await expect(page).toHaveURL(/#\/analysis$/);
+  await expect(page.locator('canvas[role="grid"]')).toBeVisible();
+});
+
+test('P0 C-02: only an unfinished Play game is eligible for continuation', async ({ page }) => {
+  const setup = page.getByRole('dialog', { name: '对弈设置' });
+  const continueButton = page.getByRole('button', { name: '继续上一局' });
+
+  await page.goto('/#/play');
+  await expect(setup).toBeVisible();
+  await expect(continueButton).toHaveCount(0);
+  await page.getByRole('button', { name: '下棋' }).click();
+  await page.reload();
+  await expect(setup).toBeVisible();
+  await expect(continueButton).toHaveCount(0);
+
+  await page.getByRole('button', { name: '下棋' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(page.getByText('红 1 / 黑 0')).toBeVisible();
+  await page.getByRole('button', { name: '认输' }).click();
+  await page.getByRole('dialog', { name: '确认认输' }).getByRole('button', { name: '认输' }).click();
+  await expect(page.getByRole('dialog', { name: '对局结果' })).toBeVisible();
+  await page.reload();
+  await expect(setup).toBeVisible();
+  await expect(continueButton).toHaveCount(0);
+
+  await page.goto('/#/puzzles');
+  await page.locator('.puzzle-card button[data-puzzle-id]').first().click();
+  await page.goto('/#/play');
+  await expect(setup).toBeVisible();
+  await expect(continueButton).toHaveCount(0);
+
+  await page.goto('/#/editor');
+  const editorCanvas = page.locator('canvas[role="grid"]');
+  const editorBounds = await editorCanvas.boundingBox();
+  if (!editorBounds) throw new Error('Editor board is not laid out');
+  await editorCanvas.click({ position: { x: editorBounds.width * 0.09, y: editorBounds.height * 0.09 } });
+  await page.goto('/#/play');
+  await expect(setup).toBeVisible();
+  await expect(continueButton).toHaveCount(0);
+
+  await page.goto('/#/research/e2e-c02');
+  await page.getByRole('button', { name: '开始分支试走' }).click();
+  await page.goto('/#/play');
+  await expect(setup).toBeVisible();
+  await expect(continueButton).toHaveCount(0);
+});
+
+test('P0 B-10: selecting a movable piece exposes the selected and legal-target states', async ({ page }) => {
+  await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '导入' }).click();
+  const dialog = page.getByRole('dialog', { name: '导入 FEN' });
+  await dialog.locator('textarea').fill('r.r.r.b.b.b............._0_0_1_0_1_6_6');
+  await dialog.getByRole('button', { name: '载入 FEN' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  await expect(canvas).toHaveAttribute('data-selected-point', '-1');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await expect(canvas).toHaveAttribute('data-selected-point', '0');
+  await expect(canvas).toHaveAttribute('data-legal-targets', /[1-9]/);
+});
