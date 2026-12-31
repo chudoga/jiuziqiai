@@ -268,8 +268,8 @@ async function chooseTheme(): Promise<void> {
     showToast('界面主题已切换。');
   }
 }
-watch(() => route.query.section, (section) => {
-  if (typeof section !== 'string') return;
+watch([() => route.query.section, preferencesLoaded], ([section, loaded]) => {
+  if (!loaded || typeof section !== 'string') return;
   void nextTick(() => {
     globalThis.document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
