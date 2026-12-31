@@ -261,8 +261,7 @@ async function resignGame(): Promise<void> {
   if (game.resign()) {
     gameStarted.value = false;
     actionMessage.value = '本局已认输。';
-    await recoveryQueue;
-    await clearRecovery();
+    await recoveryQueue.then(clearRecovery);
     hasRecovery.value = false;
   }
 }
