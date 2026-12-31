@@ -849,3 +849,32 @@ test('P0 G-15: every UI preference applies immediately and survives reload', asy
   await expect(page.getByLabel('无吃子和棋限步')).toHaveValue('60');
   await expect(page.getByLabel('限时对局（超时判负）')).toHaveValue('300');
 });
+
+test('P0 F-06: more-menu hint and share actions invoke analysis handlers', async ({ page }) => {
+  await page.addInitScript(() => {
+    const testWindow = window as typeof window & { __copiedShareUrl?: string };
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (value: string) => {
+          testWindow.__copiedShareUrl = value;
+        },
+      },
+    });
+  });
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+
+  await page.getByRole('button', { name: '待完善' }).click();
+  await page.getByRole('menuitem', { name: '提示' }).click();
+  await expect.poll(async () => Number(await canvas.getAttribute('data-arrow-count')), {
+    timeout: 20_000,
+  }).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: '待完善' }).click();
+  await page.getByRole('menuitem', { name: '分享局面' }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const testWindow = window as typeof window & { __copiedShareUrl?: string };
+    return testWindow.__copiedShareUrl ?? '';
+  })).toContain('#/analysis?fen=');
+});
