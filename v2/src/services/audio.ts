@@ -54,6 +54,17 @@ function playTone(frequency: number, duration: number, volume: number, waveform:
 }
 
 export const AudioService = {
+  unlock(): void {
+    const audio = audioContext();
+    if (!audio) return;
+    void audio.resume().then(() => {
+      const prefs = settings();
+      if (prefs.music !== false) AudioService.setMusic(true, prefs.musicVolume ?? 35);
+    }).catch(() => {
+      // Audio remains unavailable until a later user gesture.
+    });
+  },
+
   playEffect(name: EffectName): void {
     const prefs = settings();
     if (prefs.sound === false) return;
@@ -98,8 +109,11 @@ export const AudioService = {
 
   vibrate(milliseconds = 35): void {
     const prefs = settings();
-    if (prefs.vibration && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      navigator.vibrate(milliseconds);
+    if (!prefs.vibration || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    try {
+      navigator.vibrate(Math.max(0, Math.min(500, Math.round(milliseconds))));
+    } catch {
+      // Unsupported or permission-blocked vibration must never interrupt a move.
     }
   },
 };

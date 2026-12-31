@@ -1,15 +1,20 @@
-name: Jiuziqi 2.0 foundation
+name: Jiuziqi 2.2 verification
+
+permissions:
+  contents: read
 
 on:
-  pull_request:
-    paths:
-      - 'v2/**'
+  workflow_dispatch:
   push:
     branches:
       - 'feat/2.0-phase1-foundation'
     paths:
       - 'v2/**'
       - '.github/workflows/v2-foundation.yml'
+
+concurrency:
+  group: v2-2.2-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -25,11 +30,13 @@ jobs:
         with:
           node-version: 24
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Lint, typecheck and unit tests
         run: npm run check
       - name: Build production assets
-        run: VITE_ENABLE_E2E=true npm run build
+        run: npm run build
+      - name: Build E2E-instrumented test assets
+        run: npm run build:e2e
       - name: Build and validate GitHub Pages subpath
         run: npm run build:pages
       - name: Install Playwright browsers

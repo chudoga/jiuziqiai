@@ -322,21 +322,48 @@ function chooseSimple(game: Game, level: number): (EngineMove & { depth: number 
   return { ...best, depth: reachedDepth };
 }
 
+export interface EngineDifficultyProfile {
+  strategy: 'random' | 'minimax' | 'alpha-beta';
+  maxDepth: number;
+  timeMs: number;
+}
+
+export function normalizeEngineLevel(level: number): 0 | 1 | 2 | 3 | 4 {
+  return Number.isInteger(level) && level >= 0 && level <= 4
+    ? level as 0 | 1 | 2 | 3 | 4
+    : 4;
+}
+
+/** Stable, inspectable contract for the five user-facing engine strengths. */
+const ENGINE_DIFFICULTY_PROFILES = [
+  ['random', 0, 0],
+  ['minimax', 3, 1000],
+  ['minimax', 12, 2500],
+  ['alpha-beta', 5, 1100],
+  ['alpha-beta', 0, 4500],
+] as const;
+
+export function engineDifficultyProfile(level: number): EngineDifficultyProfile {
+  const [strategy, maxDepth, timeMs] = ENGINE_DIFFICULTY_PROFILES[normalizeEngineLevel(level)]!;
+  return { strategy, maxDepth, timeMs };
+}
+
 export function chooseMove(
   game: Game,
   level: number,
   timeScale = 1,
 ): (EngineMove & { depth: number }) | null {
-  if (level >= 3) {
+  const profile = engineDifficultyProfile(level);
+  if (profile.strategy === 'alpha-beta') {
     return searchMove(
       game,
-      level === 3 ? 5 : 0,
-      level >= 4 ? 4500 : 1100,
+      profile.maxDepth,
+      profile.timeMs,
       timeScale,
       true,
     ) ?? chooseSimple(game, 0);
   }
-  return chooseSimple(game, level) ?? chooseSimple(game, 0);
+  return chooseSimple(game, normalizeEngineLevel(level)) ?? chooseSimple(game, 0);
 }
 
 export function analyzeMulti(

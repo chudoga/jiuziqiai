@@ -3,7 +3,9 @@ import { defineStore } from 'pinia';
 import type { AnalysisLine } from '../engine/search';
 
 export const useAnalysisStore = defineStore('analysis', () => {
+  // Visual analysis mode is independent from the always-on live engine analysis.
   const enabled = ref(false);
+  const liveAnalysisEnabled = ref(true);
   const showArrows = ref(true);
   const multiPV = ref(3);
   const depth = ref(5);
@@ -15,6 +17,10 @@ export const useAnalysisStore = defineStore('analysis', () => {
 
   function setEnabled(value: boolean): void {
     enabled.value = value;
+  }
+
+  function setLiveAnalysisEnabled(value: boolean): void {
+    liveAnalysisEnabled.value = value;
     if (!value) isAnalyzing.value = false;
   }
 
@@ -59,6 +65,7 @@ export const useAnalysisStore = defineStore('analysis', () => {
 
   return {
     enabled,
+    liveAnalysisEnabled,
     showArrows,
     multiPV,
     depth,
@@ -68,6 +75,7 @@ export const useAnalysisStore = defineStore('analysis', () => {
     score,
     bestLine,
     setEnabled,
+    setLiveAnalysisEnabled,
     setShowArrows,
     setMultiPV,
     setDepth,

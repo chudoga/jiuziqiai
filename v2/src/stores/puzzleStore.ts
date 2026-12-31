@@ -27,6 +27,21 @@ export const usePuzzleStore = defineStore('puzzle', () => {
     status.value = correct ? 'solved' : 'failed';
   }
 
+  function restoreSession(
+    id: string,
+    level: 'beginner' | 'intermediate' | 'advanced',
+    restoredStatus: 'solving' | 'failed',
+    restoredAttempts: number,
+    restoredHints: number,
+  ): void {
+    if (!id.trim()) throw new Error('Puzzle id cannot be empty');
+    currentPuzzleId.value = id;
+    difficulty.value = level;
+    status.value = restoredStatus;
+    attempts.value = Math.max(0, Math.floor(restoredAttempts));
+    hintsUsed.value = Math.max(0, Math.floor(restoredHints));
+  }
+
   function retry(): void {
     if (!currentPuzzleId.value) return;
     attempts.value += 1;
@@ -54,6 +69,7 @@ export const usePuzzleStore = defineStore('puzzle', () => {
     isComplete,
     start,
     recordAttempt,
+    restoreSession,
     retry,
     useHint,
     clear,

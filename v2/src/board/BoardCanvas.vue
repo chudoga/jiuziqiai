@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { gridOf } from '../domain/notation';
 import type { Cell, GameSnapshot, MoveOption } from '../domain/types';
+import { MILLS } from '../domain/rules';
 import { boardLineSegments, boardPointPosition, hitTestBoardPoint } from './geometry';
 
 export interface BoardArrow {
@@ -15,22 +16,30 @@ const props = withDefaults(
     snapshot: GameSnapshot;
     flipped?: boolean;
     selectedPoint?: number | null;
+    lastMovePoint?: number | null;
     legalMoves?: MoveOption[];
     legalRemovals?: number[];
     threatPoints?: number[];
     arrows?: BoardArrow[];
     disabled?: boolean;
+    interactive?: boolean;
+    ariaLabel?: string;
     showCoordinates?: boolean;
+    piecePatterns?: boolean;
   }>(),
   {
     flipped: false,
     selectedPoint: null,
+    lastMovePoint: null,
     legalMoves: () => [],
     legalRemovals: () => [],
     threatPoints: () => [],
     arrows: () => [],
     disabled: false,
+    interactive: true,
+    ariaLabel: '九子棋棋盘，使用方向键选择交叉点，按回车确认',
     showCoordinates: false,
+    piecePatterns: true,
   },
 );
 
@@ -40,6 +49,15 @@ const emit = defineEmits<{
 
 const canvas = ref<HTMLCanvasElement | null>(null);
 const focusedPoint = ref(0);
+const hoveredPoint = ref(-1);
+const activeMills = computed(() =>
+  props.snapshot.removing
+    ? MILLS.filter((mill) =>
+        (props.lastMovePoint === null || mill.includes(props.lastMovePoint)) &&
+        mill.every((point) => props.snapshot.board[point] === props.snapshot.turn),
+      )
+    : [],
+);
 const isFocused = ref(false);
 let resizeObserver: ResizeObserver | null = null;
 let fallbackResize: (() => void) | null = null;
@@ -57,16 +75,24 @@ function drawArrow(
   from: number,
   to: number,
   size: number,
+  rank: number,
 ): void {
   const start = boardPointPosition(from, size, 0.09, props.flipped);
   const end = boardPointPosition(to, size, 0.09, props.flipped);
   const angle = Math.atan2(end.y - start.y, end.x - start.x);
-  const head = Math.max(8, size * 0.022);
+  const cellSize = size * 0.82 / 6;
+  const styles = [
+    { color: 'rgba(142, 36, 170, 0.90)', width: 10 },
+    { color: 'rgba(0, 137, 123, 0.72)', width: 14 },
+    { color: 'rgba(117, 117, 117, 0.62)', width: 16 },
+  ];
+  const style = styles[Math.min(rank, styles.length - 1)]!;
+  const head = cellSize * 0.28;
 
   context.save();
-  context.strokeStyle = '#bd8c3f';
-  context.fillStyle = '#bd8c3f';
-  context.lineWidth = Math.max(2, size * 0.006);
+  context.strokeStyle = style.color;
+  context.fillStyle = style.color;
+  context.lineWidth = Math.max(2, cellSize / style.width);
   context.globalAlpha = 0.88;
   context.beginPath();
   context.moveTo(start.x, start.y);
@@ -126,6 +152,25 @@ function drawPiece(
   context.arc(x - radius * 0.28, y - radius * 0.3, radius * 0.2, 0, Math.PI * 2);
   context.fillStyle = 'rgb(255 255 255 / 22%)';
   context.fill();
+  if (props.piecePatterns) {
+    context.save();
+    context.globalAlpha = 0.72;
+    context.strokeStyle = red ? '#fff0d9' : '#d9e1e8';
+    context.fillStyle = red ? '#fff0d9' : '#d9e1e8';
+    context.lineWidth = Math.max(1.5, radius * 0.12);
+    if (red) {
+      context.beginPath();
+      context.moveTo(x, y - radius * 0.43);
+      context.lineTo(x - radius * 0.38, y + radius * 0.28);
+      context.lineTo(x + radius * 0.38, y + radius * 0.28);
+      context.closePath();
+      context.stroke();
+    } else {
+      const side = radius * 0.54;
+      context.strokeRect(x - side / 2, y - side / 2, side, side);
+    }
+    context.restore();
+  }
   context.restore();
 }
 
@@ -184,56 +229,56 @@ function draw(): void {
     }
   }
 
-  const radius = Math.max(8, size * 0.027);
+  // Board spacing is 82% of the canvas across six intervals, matching 1.17.
+  const cellSize = size * 0.82 / 6;
+  const radius = cellSize * 0.35;
+  const ring = (position: { x: number; y: number }, factor: number, color: string, width: number) => {
+    context.beginPath();
+    context.arc(position.x, position.y, cellSize * factor, 0, Math.PI * 2);
+    context.strokeStyle = color;
+    context.lineWidth = Math.max(2, cellSize / width);
+    context.stroke();
+  };
   const legalTargets = new Set(props.legalMoves.map((move) => move.to));
   const removableTargets = new Set(props.legalRemovals);
   const threats = new Set(props.threatPoints);
 
-  for (const arrow of props.arrows) drawArrow(context, arrow.from, arrow.to, size);
+  props.arrows.forEach((arrow, rank) => drawArrow(context, arrow.from, arrow.to, size, rank));
+
+  for (const mill of activeMills.value) {
+    const start = boardPointPosition(mill[0], size, 0.09, props.flipped);
+    const end = boardPointPosition(mill[2], size, 0.09, props.flipped);
+    context.save();
+    context.strokeStyle = '#FFC107';
+    context.lineWidth = Math.max(4, cellSize / 4);
+    context.globalAlpha = 0.92;
+    context.beginPath();
+    context.moveTo(start.x, start.y);
+    context.lineTo(end.x, end.y);
+    context.stroke();
+    context.restore();
+  }
 
   for (let point = 0; point < 24; point += 1) {
     const position = boardPointPosition(point, size, 0.09, props.flipped);
 
     if (threats.has(point)) {
-      context.beginPath();
-      context.arc(position.x, position.y, radius * 1.55, 0, Math.PI * 2);
-      context.strokeStyle = '#d9a13f';
-      context.lineWidth = Math.max(2, size * 0.006);
-      context.stroke();
+      ring(position, 0.26, 'rgba(211, 47, 47, 0.55)', 15);
     }
 
-    if (removableTargets.has(point)) {
-      context.beginPath();
-      context.arc(position.x, position.y, radius * 1.75, 0, Math.PI * 2);
-      context.strokeStyle = '#d84e48';
-      context.lineWidth = Math.max(2, size * 0.007);
-      context.stroke();
+    if (props.lastMovePoint === point && props.snapshot.board[point] !== 0) {
+      ring(position, 0.11, '#FFEB3B', 13);
     }
-
-    if (legalTargets.has(point) && props.snapshot.board[point] === 0) {
-      context.beginPath();
-      context.arc(position.x, position.y, radius * 0.42, 0, Math.PI * 2);
-      context.fillStyle = 'rgb(55 119 83 / 80%)';
-      context.fill();
+    if (removableTargets.has(point)) ring(position, 0.43, '#FF5252', 11);
+    else if (props.selectedPoint === point) ring(position, 0.43, '#FF8F00', 11);
+    else if (legalTargets.has(point) && props.snapshot.board[point] === 0) {
+      ring(position, 0.28, '#2E7D32', 12);
     }
-
-    if (props.selectedPoint === point || (isFocused.value && focusedPoint.value === point)) {
-      context.beginPath();
-      context.arc(
-        position.x,
-        position.y,
-        radius * (props.selectedPoint === point ? 1.55 : 1.35),
-        0,
-        Math.PI * 2,
-      );
-      context.strokeStyle = props.selectedPoint === point ? '#d84e48' : '#f8f1df';
-      context.lineWidth = Math.max(2, size * 0.006);
-      context.stroke();
-    }
+    if (isFocused.value && focusedPoint.value === point) ring(position, 0.35, '#f8f1df', 12);
 
     if (props.snapshot.board[point] === 0) {
       context.beginPath();
-      context.arc(position.x, position.y, Math.max(2.5, size * 0.008), 0, Math.PI * 2);
+      context.arc(position.x, position.y, Math.max(2.5, cellSize * 0.1), 0, Math.PI * 2);
       context.fillStyle = '#896a43';
       context.fill();
     } else {
@@ -241,6 +286,56 @@ function draw(): void {
     }
   }
 
+  if (
+    props.interactive &&
+    !props.disabled &&
+    !props.snapshot.removing &&
+    hoveredPoint.value >= 0 &&
+    props.snapshot.board[hoveredPoint.value] === 0 &&
+    (props.snapshot.inHand[props.snapshot.turn] > 0 || legalTargets.has(hoveredPoint.value))
+  ) {
+    const preview = boardPointPosition(hoveredPoint.value, size, 0.09, props.flipped);
+    context.save();
+    context.globalAlpha = 0.36;
+    drawPiece(context, props.snapshot.turn, preview.x, preview.y, radius);
+    context.restore();
+  }
+
+}
+
+function onPointerMove(event: globalThis.MouseEvent): void {
+  if (!props.interactive || props.disabled) {
+    if (hoveredPoint.value !== -1) {
+      hoveredPoint.value = -1;
+      draw();
+    }
+    return;
+  }
+  const element = canvas.value;
+  if (!element) return;
+  const rect = element.getBoundingClientRect();
+  const size = Math.min(rect.width, rect.height);
+  const offsetX = (rect.width - size) / 2;
+  const offsetY = (rect.height - size) / 2;
+  const point = hitTestBoardPoint(
+    event.clientX - rect.left - offsetX,
+    event.clientY - rect.top - offsetY,
+    size,
+    Math.max(16, size * 0.065),
+    props.flipped,
+  );
+  const next = point ?? -1;
+  if (next !== hoveredPoint.value) {
+    hoveredPoint.value = next;
+    element.style.cursor = next >= 0 ? 'pointer' : 'default';
+    draw();
+  }
+}
+function onPointerLeave(): void {
+  if (hoveredPoint.value === -1) return;
+  hoveredPoint.value = -1;
+  if (canvas.value) canvas.value.style.cursor = 'default';
+  draw();
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -264,7 +359,6 @@ function onPointerDown(event: PointerEvent): void {
   emit('pointClick', point);
   draw();
 }
-
 function moveFocus(dx: number, dy: number): void {
   const current = boardPointPosition(focusedPoint.value, 100, 0.09, props.flipped);
   let bestPoint = focusedPoint.value;
@@ -308,12 +402,20 @@ onMounted(() => {
     fallbackResize = draw;
     window.addEventListener('resize', fallbackResize);
   }
+  canvas.value?.addEventListener('pointermove', onPointerMove);
+  canvas.value?.addEventListener('mousemove', onPointerMove);
+  canvas.value?.addEventListener('pointerleave', onPointerLeave);
+  canvas.value?.addEventListener('mouseleave', onPointerLeave);
   draw();
 });
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
   if (fallbackResize) window.removeEventListener('resize', fallbackResize);
+  canvas.value?.removeEventListener('pointermove', onPointerMove);
+  canvas.value?.removeEventListener('mousemove', onPointerMove);
+  canvas.value?.removeEventListener('pointerleave', onPointerLeave);
+  canvas.value?.removeEventListener('mouseleave', onPointerLeave);
 });
 
 watch(
@@ -321,12 +423,15 @@ watch(
     props.snapshot,
     props.flipped,
     props.selectedPoint,
+    props.lastMovePoint,
     props.legalMoves,
     props.legalRemovals,
     props.threatPoints,
     props.arrows,
     props.showCoordinates,
+    props.piecePatterns,
     focusedPoint.value,
+    hoveredPoint.value,
     isFocused.value,
   ],
   draw,
@@ -339,10 +444,21 @@ watch(
     <canvas
       ref="canvas"
       class="board-canvas"
-      role="grid"
-      tabindex="0"
-      aria-label="九子棋棋盘，使用方向键选择交叉点，按回车确认"
-      :aria-disabled="disabled"
+      :data-flipped="flipped"
+      :data-arrow-count="arrows.length"
+      :data-piece-count="snapshot.board.filter((cell) => cell !== 0).length"
+      :data-last-move="lastMovePoint ?? -1"
+      :data-removing="snapshot.removing"
+      :data-selected-point="selectedPoint ?? -1"
+      :data-legal-targets="legalMoves.map((move) => move.to).join(',')"
+      :data-legal-removals="legalRemovals.join(',')"
+      :data-threat-points="threatPoints.join(',')"
+      :data-hovered-point="hoveredPoint"
+      :data-active-mills="activeMills.map((mill) => mill.join('-')).join(',')"
+      :role="interactive ? 'grid' : 'img'"
+      :tabindex="interactive ? 0 : -1"
+      :aria-label="ariaLabel"
+      :aria-disabled="interactive ? disabled : undefined"
       @pointerdown="onPointerDown"
       @keydown="onKeyDown"
       @focus="isFocused = true"

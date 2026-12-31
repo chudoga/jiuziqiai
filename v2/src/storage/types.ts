@@ -16,6 +16,11 @@ export interface MatchRecord {
   finishedAt: number | null;
   result: GameResult | null;
   moves: MoveRecord[];
+  mode?: 'ai' | 'local-two-player';
+  difficulty?: 'beginner' | 'novice' | 'intermediate' | 'advanced' | 'master';
+  humanColor?: 'red' | 'black';
+  winnerPiecesRemaining?: number | null;
+  winnerPiecesLost?: number | null;
 }
 
 export interface PuzzleRecord {
@@ -35,6 +40,27 @@ export interface ResearchBranchRecord {
   serialized: string;
   createdAt: number;
   updatedAt: number;
+}
+
+export interface ResearchWorkspaceRecord {
+  id: string;
+  name: string;
+  mainlineSerialized: string;
+  activeSerialized: string;
+  anchorSerialized: string | null;
+  anchorIndex: number;
+  activeBranchId: string | null;
+  mode: 'browse' | 'edit';
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ResearchArchivePayload {
+  format: 'jiuziqi-v2-research';
+  schemaVersion: 1;
+  createdAt: number;
+  workspace: ResearchWorkspaceRecord;
+  branches: ResearchBranchRecord[];
 }
 
 export interface SettingRecord {

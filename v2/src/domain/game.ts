@@ -327,6 +327,9 @@ export class Game {
     ) {
       this.current.winner = player;
       this.current.endReason = 'no-legal-moves';
+      // A terminal move still creates a new current position. Keep the
+      // repetition-history tail aligned so the finished game remains serializable.
+      this.positionKeys.push(positionKey(this.current));
       return;
     }
 

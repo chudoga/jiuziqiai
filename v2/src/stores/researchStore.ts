@@ -46,6 +46,10 @@ export const useResearchStore = defineStore('research', () => {
     return branch;
   }
 
+  function clearActiveBranch(): void {
+    activeBranchId.value = null;
+  }
+
   function selectBranch(id: string): void {
     if (!branches.value.some((branch) => branch.id === id)) {
       throw new Error('Branch does not exist');
@@ -88,6 +92,7 @@ export const useResearchStore = defineStore('research', () => {
     mode,
     open,
     createBranch,
+    clearActiveBranch,
     selectBranch,
     renameBranch,
     setMode,

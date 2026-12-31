@@ -115,4 +115,49 @@ describe('Game aggregate', () => {
     expect(resigned.resign(1)).toBe(true);
     expect(resigned.result).toEqual({ type: 'win', winner: 2, reason: 'resignation' });
   });
+  it('wins when the opponent has fewer than three pieces or no legal moves', () => {
+    const shortHand = createInitialSnapshot();
+    shortHand.board = Array(24).fill(0);
+    for (const point of [0, 2, 4]) shortHand.board[point] = 1;
+    for (const point of [8, 10]) shortHand.board[point] = 2;
+    shortHand.inHand = [0, 0, 0];
+    shortHand.captured = [0, 6, 7];
+    shortHand.flyAllowed = false;
+    const shortGame = Game.fromSnapshot(shortHand);
+    expect(shortGame.move(0, 1)).toBe(true);
+    expect(shortGame.result).toEqual({ type: 'win', winner: 1, reason: 'no-legal-moves' });
+    expect(Game.deserialize(shortGame.serialize()).result).toEqual(shortGame.result);
+
+    const blocked = createInitialSnapshot();
+    blocked.board = Array(24).fill(0);
+    for (const point of [1, 3, 5, 7, 8]) blocked.board[point] = 1;
+    for (const point of [0, 2, 4]) blocked.board[point] = 2;
+    blocked.inHand = [0, 0, 0];
+    blocked.captured = [0, 4, 6];
+    blocked.flyAllowed = false;
+    const blockedGame = Game.fromSnapshot(blocked);
+    expect(blockedGame.hasMove(2)).toBe(false);
+    expect(blockedGame.move(8, 9)).toBe(true);
+    expect(blockedGame.result).toEqual({ type: 'win', winner: 1, reason: 'no-legal-moves' });
+    expect(Game.deserialize(blockedGame.serialize()).result).toEqual(blockedGame.result);
+  });
+
+  it('declares a draw exactly when the 100-ply quiet limit is reached', () => {
+    const state = createInitialSnapshot();
+    state.board = Array(24).fill(0);
+    for (const point of [0, 2, 4, 6]) state.board[point] = 1;
+    for (const point of [8, 10, 12, 14]) state.board[point] = 2;
+    state.inHand = [0, 0, 0];
+    state.captured = [0, 5, 5];
+    state.quietPlies = 99;
+    state.flyAllowed = false;
+    const game = Game.fromSnapshot(state);
+
+    expect(game.drawLimit()).toBe(100);
+    expect(game.move(0, 1)).toBe(true);
+    expect(game.snapshot.quietPlies).toBe(100);
+    expect(game.result).toEqual({ type: 'draw', reason: 'quiet-limit' });
+    expect(game.phase).toBe('finished');
+  });
+
 });

@@ -145,6 +145,30 @@ describe('EngineClient worker lifecycle', () => {
     client.dispose();
   });
 
+  it('dispose terminates the worker and rejects active and queued work', async () => {
+    const client = new EngineClient({
+      workerFactory: () => {
+        const worker = new FakeWorker({ autoResult: false });
+        workers.push(worker);
+        return worker;
+      },
+    });
+    const active = client.submit(evalJob, { timeoutMs: 1000 });
+    await waitFor(() => (workers[0]?.requests.length ?? 0) === 1);
+    const queued = client.submit(puzzleJob, { timeoutMs: 1000 });
+    const activeRejected = expect(active.promise).rejects.toMatchObject({ name: 'AbortError' });
+    const queuedRejected = expect(queued.promise).rejects.toMatchObject({ name: 'AbortError' });
+
+    client.dispose();
+    await Promise.all([activeRejected, queuedRejected]);
+    expect(workers[0]?.terminated).toBe(true);
+    expect(client.status()).toMatchObject({
+      workerReady: false,
+      activeTaskId: null,
+      queuedTasks: 0,
+    });
+  });
+
   it('recovers after a worker ready timeout and runs the next queued task', async () => {
     const client = new EngineClient({
       readyTimeoutMs: 10,

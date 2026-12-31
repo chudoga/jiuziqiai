@@ -1,4 +1,4 @@
-# Test the 1.17 main app and 2.1 backup before publishing the combined GitHub Pages site.
+# Test the 1.17 main app and 2.2 workspace before publishing the combined GitHub Pages site.
 name: Test and deploy GitHub Pages
 
 on:
@@ -19,7 +19,10 @@ concurrency:
 
 jobs:
   test:
-    name: 1.17 automated regression tests
+    # 1.17 is a separate, unchanged production app. Run its full suite on main pushes
+    # (including the post-merge release gate) and manual dispatches, not on every 2.2 PR push.
+    if: github.event_name != 'pull_request'
+    name: 1.17 release regression tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -38,7 +41,7 @@ jobs:
         run: npm run test:e2e
 
   v2-test:
-    name: 2.1 regression, production build and Pages subpath
+    name: 2.2 regression, production build and Pages subpath
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -50,12 +53,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Install 2.1 dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install 2.2 dependencies
+        run: npm ci --no-audit --no-fund
       - name: Lint, typecheck and unit tests
         run: npm run check
       - name: Build standard production assets
-        run: VITE_ENABLE_E2E=true npm run build
+        run: npm run build
+      - name: Build E2E-instrumented test assets
+        run: npm run build:e2e
       - name: Build and validate GitHub Pages subpath
         run: npm run build:pages
       - name: Install Playwright browsers
@@ -81,10 +86,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Install 2.1 dependencies
+      - name: Install 2.2 dependencies
         working-directory: v2
-        run: npm install --no-audit --no-fund
-      - name: Build 2.1 for the real GitHub Pages path
+        run: npm ci --no-audit --no-fund
+      - name: Build 2.2 for the real GitHub Pages path
         working-directory: v2
         run: npm run build:pages
       - name: Assemble the combined Pages artifact

@@ -10,6 +10,7 @@ function rulesWithPreferences(config: Partial<RulesConfig> = {}): Partial<RulesC
     ...config,
     flyAllowed: config.flyAllowed ?? preferences.flyAllowed,
     quietLimit: config.quietLimit ?? preferences.quietLimit,
+    timeLimit: config.timeLimit ?? preferences.timeLimit,
   };
 }
 

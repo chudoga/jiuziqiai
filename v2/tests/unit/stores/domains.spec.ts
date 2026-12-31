@@ -50,6 +50,7 @@ describe('2.0 Pinia state domains', () => {
     expect(play.mode).toBe('ai');
     expect(play.aiMask).toBe(2);
     expect(play.humanColor).toBe('red');
+    expect(play.humanColorChoice).toBe('random');
 
     home.setAiMask(1);
     play.setAiMask(2);
@@ -57,19 +58,41 @@ describe('2.0 Pinia state domains', () => {
     play.setMode('local-two-player');
 
     expect(home.aiMask).toBe(1);
-    expect(play.aiMask).toBe(2);
+    expect(play.aiMask).toBe(0);
     expect(play.difficulty).toBe('beginner');
     expect(play.mode).toBe('local-two-player');
 
-    play.setAiMask(3);
+    play.setMode('ai');
+    play.setHumanColorChoice('black');
+    expect(play.humanColor).toBe('black');
+    expect(play.aiMask).toBe(1);
+    play.setHumanColorChoice('red');
+    expect(play.humanColor).toBe('red');
+    expect(play.aiMask).toBe(2);
+    play.setHumanColorChoice('random');
+    expect(['red', 'black']).toContain(play.humanColor);
+    expect([1, 2]).toContain(play.aiMask);
     expect(home.aiMask).toBe(1);
   });
 
-  it('keeps analysis disabled by default and validates analysis limits', () => {
+  it('keeps visual analysis mode off while live analysis remains enabled', () => {
     const analysis = useAnalysisStore();
 
     expect(analysis.enabled).toBe(false);
+    expect(analysis.liveAnalysisEnabled).toBe(true);
     expect(analysis.multiPV).toBe(3);
+
+    analysis.setAnalyzing(true);
+    analysis.setEnabled(true);
+    analysis.setEnabled(false);
+    expect(analysis.enabled).toBe(false);
+    expect(analysis.isAnalyzing).toBe(true);
+
+    analysis.setLiveAnalysisEnabled(false);
+    expect(analysis.liveAnalysisEnabled).toBe(false);
+    expect(analysis.isAnalyzing).toBe(false);
+
+    analysis.setLiveAnalysisEnabled(true);
     analysis.setMultiPV(5);
     analysis.setDepth(12);
     analysis.setTimeBudget(2500);
@@ -156,6 +179,17 @@ describe('2.0 Pinia state domains', () => {
     puzzle.recordAttempt(true);
     expect(puzzle.isComplete).toBe(true);
     expect(puzzle.attempts).toBe(3);
+  });
+
+  it('restores an interrupted puzzle session without losing attempt and hint counts', () => {
+    const puzzle = usePuzzleStore();
+    puzzle.restoreSession('puzzle-002', 'intermediate', 'failed', 4, 2);
+
+    expect(puzzle.currentPuzzleId).toBe('puzzle-002');
+    expect(puzzle.difficulty).toBe('intermediate');
+    expect(puzzle.status).toBe('failed');
+    expect(puzzle.attempts).toBe(4);
+    expect(puzzle.hintsUsed).toBe(2);
   });
 
   it('manages research branches without mixing workspace navigation state', () => {

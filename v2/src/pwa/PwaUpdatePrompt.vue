@@ -23,3 +23,21 @@ onBeforeUnmount(() => {
     <button type="button" @click="applyUpdate">立即更新</button>
   </aside>
 </template>
+
+<style scoped>
+.pwa-update-banner {
+  pointer-events: none;
+  position: fixed;
+  z-index: 40;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: auto;
+  left: auto;
+  width: min(440px, calc(100vw - 24px));
+  transform: none;
+}
+
+.pwa-update-banner button {
+  pointer-events: auto;
+}
+</style>

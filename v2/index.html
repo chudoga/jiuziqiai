@@ -4,16 +4,37 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#fff6e5" />
-    <meta name="description" content="九子棋 AI 2.1" />
+    <meta name="description" content="九子棋 AI 2.2" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
     <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
-    <title>九子棋 AI 2.1</title>
+    <title>九子棋 AI 2.2</title>
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="app"><p role="status">正在载入九子棋工作区……</p></div>
+    <script>
+      // Covers failures that happen before the application bundle can report them.
+      function showLoadFailure() {
+        var root = document.getElementById('app');
+        if (!root) return;
+        var status = root.querySelector('[role="status"]');
+        if (!status) {
+          status = document.createElement('section');
+          root.replaceChildren(status);
+        }
+        status.setAttribute('role', 'alert');
+        status.textContent = '九子棋暂时无法启动：程序文件加载失败。';
+        var retry = document.createElement('a');
+        retry.href = '';
+        retry.textContent = ' 重新加载';
+        status.appendChild(retry);
+      }
+      window.addEventListener('error', function (event) {
+        if (event.target && event.target.tagName === 'SCRIPT') showLoadFailure();
+      }, true);
+    </script>
+    <script type="module" src="/src/main.ts" onerror="showLoadFailure()"></script>
   </body>
 </html>
