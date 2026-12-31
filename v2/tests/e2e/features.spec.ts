@@ -878,3 +878,24 @@ test('P0 F-06: more-menu hint and share actions invoke analysis handlers', async
     return testWindow.__copiedShareUrl ?? '';
   })).toContain('#/analysis?fen=');
 });
+
+test('P0 F-06: more-menu routes open the contracted editor, research, replay and resign flows', async ({ page }) => {
+  const routes = [
+    { label: '摆棋', url: /#\/editor$/ },
+    { label: '研究存档', url: /#\/research\/demo\?panel=archives$/ },
+    { label: '研究分支管理', url: /#\/research\/demo\?panel=branches$/ },
+    { label: '回放', url: /#\/replay\/demo$/ },
+    { label: '收藏夹', url: /#\/replay\/demo\?filter=favorites$/ },
+    { label: '认输', url: /#\/play\?intent=resign$/ },
+  ];
+
+  for (const route of routes) {
+    await page.goto('/#/analysis');
+    await page.getByRole('button', { name: '待完善' }).click();
+    await page.getByRole('menuitem', { name: route.label, exact: true }).click();
+    await expect(page).toHaveURL(route.url);
+    if (route.label === '认输') {
+      await expect(page.getByRole('dialog', { name: '确认认输' })).toBeVisible();
+    }
+  }
+});
