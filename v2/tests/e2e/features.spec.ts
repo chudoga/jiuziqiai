@@ -867,6 +867,10 @@ test('P0 F-06: more-menu hint and share actions invoke analysis handlers', async
     });
   });
   await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '导入' }).click();
+  const fenDialog = page.getByRole('dialog', { name: '导入 FEN' });
+  await fenDialog.locator('textarea').fill('r.r.r.b.b.b............._0_0_1_0_1_0_0');
+  await fenDialog.getByRole('button', { name: '载入 FEN' }).click();
   const canvas = page.locator('canvas[role="grid"]');
   const analysisMode = page.getByRole('button', { name: /分析模式/ });
   await analysisMode.click();
