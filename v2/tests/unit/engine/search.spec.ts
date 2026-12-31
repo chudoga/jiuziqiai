@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../../src/domain';
 import { analyzeMulti, chooseMove, normalizeEngineLevel } from '../../../src/engine';
+import { engineLevelForDifficulty } from '../../../src/stores/playStore';
 
 describe('search engine', () => {
+  it('maps all five play difficulty labels to distinct engine levels', () => {
+    expect([
+      'beginner',
+      'novice',
+      'intermediate',
+      'advanced',
+      'master',
+    ].map((difficulty) => engineLevelForDifficulty(difficulty as Parameters<typeof engineLevelForDifficulty>[0])))
+      .toEqual([0, 1, 2, 3, 4]);
+  });
 
   it('maps valid engine levels distinctly and falls back to master for invalid values', () => {
     expect([0, 1, 2, 3, 4].map(normalizeEngineLevel)).toEqual([0, 1, 2, 3, 4]);
