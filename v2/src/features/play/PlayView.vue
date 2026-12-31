@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import BoardCanvas from '../../board/BoardCanvas.vue';
@@ -259,6 +259,10 @@ async function resignGame(): Promise<void> {
   hintTask.value?.cancel();
   hintTask.value = null;
   if (game.resign()) {
+    // Flush the revision watcher first so its terminal-state cleanup is enqueued
+    // before this explicit cleanup barrier. Otherwise a late watcher can race
+    // with navigation/reload and leave a stale unfinished recovery record.
+    await nextTick();
     // Keep the play workspace mounted so the result overlay can render.
     // game.isOver disables further moves and the recovery watcher clears the save.
     actionMessage.value = '本局已认输。';
