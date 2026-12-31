@@ -335,16 +335,17 @@ export function normalizeEngineLevel(level: number): 0 | 1 | 2 | 3 | 4 {
 }
 
 /** Stable, inspectable contract for the five user-facing engine strengths. */
-const ENGINE_DIFFICULTY_PROFILES: readonly EngineDifficultyProfile[] = [
-  { strategy: 'random', maxDepth: 0, timeMs: 0 },
-  { strategy: 'minimax', maxDepth: 3, timeMs: 1000 },
-  { strategy: 'minimax', maxDepth: 12, timeMs: 2500 },
-  { strategy: 'alpha-beta', maxDepth: 5, timeMs: 1100 },
-  { strategy: 'alpha-beta', maxDepth: 0, timeMs: 4500 },
-];
+const ENGINE_DIFFICULTY_PROFILES = [
+  ['random', 0, 0],
+  ['minimax', 3, 1000],
+  ['minimax', 12, 2500],
+  ['alpha-beta', 5, 1100],
+  ['alpha-beta', 0, 4500],
+] as const;
 
 export function engineDifficultyProfile(level: number): EngineDifficultyProfile {
-  return ENGINE_DIFFICULTY_PROFILES[normalizeEngineLevel(level)]!;
+  const [strategy, maxDepth, timeMs] = ENGINE_DIFFICULTY_PROFILES[normalizeEngineLevel(level)]!;
+  return { strategy, maxDepth, timeMs };
 }
 
 export function chooseMove(

@@ -232,6 +232,13 @@ function draw(): void {
   // Board spacing is 82% of the canvas across six intervals, matching 1.17.
   const cellSize = size * 0.82 / 6;
   const radius = cellSize * 0.35;
+  const ring = (position: PointPosition, factor: number, color: string, width: number) => {
+    context.beginPath();
+    context.arc(position.x, position.y, cellSize * factor, 0, Math.PI * 2);
+    context.strokeStyle = color;
+    context.lineWidth = Math.max(2, cellSize / width);
+    context.stroke();
+  };
   const legalTargets = new Set(props.legalMoves.map((move) => move.to));
   const removableTargets = new Set(props.legalRemovals);
   const threats = new Set(props.threatPoints);
@@ -256,48 +263,18 @@ function draw(): void {
     const position = boardPointPosition(point, size, 0.09, props.flipped);
 
     if (threats.has(point)) {
-      context.beginPath();
-      context.arc(position.x, position.y, cellSize * 0.26, 0, Math.PI * 2);
-      context.strokeStyle = 'rgba(211, 47, 47, 0.55)';
-      context.lineWidth = Math.max(2, cellSize / 15);
-      context.stroke();
+      ring(position, 0.26, 'rgba(211, 47, 47, 0.55)', 15);
     }
 
     if (props.lastMovePoint === point && props.snapshot.board[point] !== 0) {
-      context.beginPath();
-      context.arc(position.x, position.y, cellSize * 0.11, 0, Math.PI * 2);
-      context.strokeStyle = '#FFEB3B';
-      context.lineWidth = Math.max(2, cellSize / 13);
-      context.stroke();
+      ring(position, 0.11, '#FFEB3B', 13);
     }
-
-    if (removableTargets.has(point)) {
-      context.beginPath();
-      context.arc(position.x, position.y, cellSize * 0.43, 0, Math.PI * 2);
-      context.strokeStyle = '#FF5252';
-      context.lineWidth = Math.max(2, cellSize / 11);
-      context.stroke();
-    } else if (props.selectedPoint === point) {
-      context.beginPath();
-      context.arc(position.x, position.y, cellSize * 0.43, 0, Math.PI * 2);
-      context.strokeStyle = '#FF8F00';
-      context.lineWidth = Math.max(2, cellSize / 11);
-      context.stroke();
-    } else if (legalTargets.has(point) && props.snapshot.board[point] === 0) {
-      context.beginPath();
-      context.arc(position.x, position.y, cellSize * 0.28, 0, Math.PI * 2);
-      context.strokeStyle = '#2E7D32';
-      context.lineWidth = Math.max(2, cellSize / 12);
-      context.stroke();
+    if (removableTargets.has(point)) ring(position, 0.43, '#FF5252', 11);
+    else if (props.selectedPoint === point) ring(position, 0.43, '#FF8F00', 11);
+    else if (legalTargets.has(point) && props.snapshot.board[point] === 0) {
+      ring(position, 0.28, '#2E7D32', 12);
     }
-
-    if (isFocused.value && focusedPoint.value === point) {
-      context.beginPath();
-      context.arc(position.x, position.y, cellSize * 0.35, 0, Math.PI * 2);
-      context.strokeStyle = '#f8f1df';
-      context.lineWidth = Math.max(2, cellSize / 12);
-      context.stroke();
-    }
+    if (isFocused.value && focusedPoint.value === point) ring(position, 0.35, '#f8f1df', 12);
 
     if (props.snapshot.board[point] === 0) {
       context.beginPath();
