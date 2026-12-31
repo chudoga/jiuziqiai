@@ -502,7 +502,16 @@ onMounted(() => {
 });
 
 watch(revision, () => {
-  if (game.isOver) resultOverlayVisible.value = true;
+  if (game.isOver) {
+    // Do not expose the terminal result until the recovery queue has removed
+    // the unfinished-game record. A reload immediately after the dialog opens
+    // must never offer a completed game as resumable.
+    resultOverlayVisible.value = false;
+    void recoveryQueue.then(() => {
+      hasRecovery.value = false;
+      resultOverlayVisible.value = true;
+    });
+  }
   if (game.isOver && activeMatchId.value && !recordedMatchIds.has(activeMatchId.value)) {
     const id = activeMatchId.value;
     recordedMatchIds.add(id);
