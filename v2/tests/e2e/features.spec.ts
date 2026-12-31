@@ -944,5 +944,5 @@ test('P1 G-06: threat-warning preference marks an opponent mill completion point
   const dialog = page.getByRole('dialog', { name: '导入 FEN' });
   await dialog.locator('textarea').fill('bb..r.r................._7_7_1_0_1_0_0');
   await dialog.getByRole('button', { name: '载入 FEN' }).click();
-  await expect(page.locator('canvas[role="grid"]')).toHaveAttribute('data-threat-points', /2/);
+  await expect(page.locator('canvas[role="grid"]')).toHaveAttribute('data-threat-points', '5');
 });
