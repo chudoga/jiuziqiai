@@ -225,6 +225,11 @@ async function persistPreferences(value: Preferences): Promise<void> {
 onMounted(async () => {
   Object.assign(preferences, await preferencesReady);
   preferencesLoaded.value = true;
+  const requestedSection = route.query.section;
+  if (typeof requestedSection === 'string') {
+    await nextTick();
+    globalThis.document.getElementById(requestedSection)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   try {
     repository.set('ui', { ...preferences });
     repository.set('schemaVersion', 2);
@@ -268,12 +273,7 @@ async function chooseTheme(): Promise<void> {
     showToast('界面主题已切换。');
   }
 }
-watch([() => route.query.section, preferencesLoaded], ([section, loaded]) => {
-  if (!loaded || typeof section !== 'string') return;
-  void nextTick(() => {
-    globalThis.document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-}, { immediate: true });
+
 
 const tutorialOpen = ref(false);
 const tutorialStep = ref(0);
