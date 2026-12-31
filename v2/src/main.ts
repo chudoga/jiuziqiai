@@ -20,7 +20,7 @@ app.use(pinia);
 useEngineRuntimeStore(pinia).bindClient(engineClient);
 app.provide(ENGINE_CLIENT_KEY, engineClient);
 app.provide(STORAGE_DATABASE_KEY, storageDatabase);
-installEngineSmokeHook(engineClient);
+if (import.meta.env.VITE_ENABLE_E2E === 'true') installEngineSmokeHook(engineClient);
 app.onUnmount(() => {
   engineClient.dispose();
   void storageDatabase.close();
