@@ -258,7 +258,13 @@ async function resignGame(): Promise<void> {
   if (!confirmed) return;
   hintTask.value?.cancel();
   hintTask.value = null;
-  if (game.resign()) actionMessage.value = '本局已认输。';
+  if (game.resign()) {
+    gameStarted.value = false;
+    actionMessage.value = '本局已认输。';
+    await recoveryQueue;
+    await clearRecovery();
+    hasRecovery.value = false;
+  }
 }
 
 async function requestHint(): Promise<void> {
