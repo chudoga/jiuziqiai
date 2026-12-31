@@ -325,8 +325,13 @@ const isMovePending = computed(() => moveTask.value !== null);
 function toggleAnalysisMode(): void {
   const nextEnabled = !enabled.value;
   analysis.setEnabled(nextEnabled);
-  // Keep the visible PV arrows in lockstep with the explicit analysis-mode toggle.
   analysis.setShowArrows(nextEnabled);
+  if (nextEnabled) {
+    runAnalysis();
+  } else {
+    cancelAnalysis();
+    analysis.clear();
+  }
 }
 
 function cancelAnalysis(): void {
