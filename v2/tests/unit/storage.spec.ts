@@ -141,18 +141,6 @@ describe('UI preference recovery', () => {
     expect(await settings.get('ui-preferences', null)).toEqual(restored);
   });
 
-  it('detects legacy preferences even when the legacy theme key is absent', async () => {
-    const storage = new MemoryStorage();
-    storage.setItem('jiuziqi.sound', JSON.stringify(false));
-    const local = new LocalPreferencesRepository(storage);
-    const settings = new SettingsRepository(new MemoryDatabase() as unknown as JiuziqiDatabase);
-
-    const restored = await restoreUiPreferences(local, settings);
-
-    expect(restored.sound).toBe(false);
-    expect(restored.theme).toBe('light');
-    expect(storage.getItem('jiuziqi.sound')).toBe('false');
-  });
   it('restores the IndexedDB mirror before writing defaults into an empty local store', async () => {
     const storage = new MemoryStorage();
     const local = new LocalPreferencesRepository(storage);

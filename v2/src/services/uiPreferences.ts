@@ -49,11 +49,7 @@ export function readUiPreferences(): UiPreferences {
 }
 
 function readLegacyUiPreferences(repository: LocalPreferencesRepository): Partial<UiPreferences> | null {
-  const legacyKeys = [
-    'theme', 'sound', 'soundVol', 'music', 'musicVol', 'vibrate', 'face',
-    'marks', 'coords', 'threatWarn', 'bar', 'fly', 'quietHalf', 'timeLimit',
-  ];
-  if (!legacyKeys.some((key) => repository.hasLegacy(key))) return null;
+  if (!repository.hasLegacy('theme')) return null;
   const get = <T>(key: string, fallback: T): T => repository.getLegacy<T>(key, fallback);
   const theme = (['light', 'dark', 'green'] as const)[get<number>('theme', 0)] ?? 'light';
   const quietHalf = get<number>('quietHalf', 50);
