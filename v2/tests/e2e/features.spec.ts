@@ -770,8 +770,9 @@ test('P0 D-05: puzzle attempts, hints, completion and interrupted progress are r
 
   await page.reload();
   await expect(page.getByRole('button', { name: '继续练习' })).toBeVisible();
-  await expect(page.locator('.puzzle-detail-panel')).toContainText('错误 1 次');
   await page.getByRole('button', { name: '继续练习' }).click();
+  await expect(page.locator('.puzzle-detail-panel')).toContainText('错误 1 次');
+  await expect(page.locator('.puzzle-detail-panel')).toContainText('提示 1 次');
   await expect(page.getByRole('button', { name: '重新挑战' })).toBeVisible();
   await page.locator('.puzzle-detail-panel').getByRole('button', { name: '重新挑战' }).click();
 
