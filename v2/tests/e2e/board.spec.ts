@@ -851,6 +851,7 @@ test('P0 C-02: only an unfinished Play game is eligible for continuation', async
   await expect(setup).toBeVisible();
   await expect(continueButton).toHaveCount(0);
 
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
   await page.getByRole('button', { name: '下棋' }).click();
   const canvas = page.locator('canvas[role="grid"]');
   const bounds = await canvas.boundingBox();
