@@ -656,6 +656,54 @@ test('more-menu actions unavailable on feature pages explain where they can be u
   await expect(page.locator('.app-toast')).toContainText('悔棋请在分析主页或对弈界面使用。');
 });
 
+test('P0 F-06: every analysis/play-only more-menu action gives guidance on the puzzle page without writing data', async ({ page }) => {
+  await page.goto('/#/puzzles');
+  await expect(page.locator('.puzzle-list button[data-puzzle-id]')).toHaveCount(30);
+  await expect(page.locator('.puzzle-header-actions .state-chip')).toHaveText('0 / 30 已完成');
+
+  const readStoredData = async () => page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('jiuziqi-v2');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const stores = Array.from(database.objectStoreNames);
+    const records = await Promise.all(stores.map((storeName) => new Promise((resolve, reject) => {
+      const transaction = database.transaction(storeName, 'readonly');
+      const request = transaction.objectStore(storeName).getAll();
+      request.onsuccess = () => resolve([storeName, request.result]);
+      request.onerror = () => reject(request.error);
+    })));
+    database.close();
+    const local = Object.keys(localStorage).sort().map((key) => [key, localStorage.getItem(key)]);
+    return JSON.stringify({ local, records });
+  });
+  const before = await readStoredData();
+
+  const unavailableActions = [
+    ['悔棋', '悔棋请在分析主页或对弈界面使用。'],
+    ['提示', '提示请在分析主页或对弈界面使用。'],
+    ['保存研究分支', '保存研究分支请在分析主页或对弈界面使用。'],
+    ['分享局面', '分享局面请在分析主页或对弈界面使用。'],
+    ['导入局面', '导入局面请在分析主页或对弈界面使用。'],
+    ['翻转棋盘', '翻转棋盘请在分析主页或对弈界面使用。'],
+    ['导出文本棋谱', '导出文本棋谱请在分析主页或对弈界面使用。'],
+    ['收藏本局', '收藏本局请在分析主页或对弈界面使用。'],
+  ] as const;
+
+  for (const [label, message] of unavailableActions) {
+    await page.waitForTimeout(180);
+    await page.getByRole('button', { name: '待完善' }).click();
+    await page.getByRole('menuitem', { name: label, exact: true }).click();
+    await expect(page.locator('.app-toast')).toContainText(message);
+    await expect(page).toHaveURL(/#\\/puzzles$/);
+  }
+
+  expect(await readStoredData()).toBe(before);
+  await expect(page.locator('.puzzle-list button[data-puzzle-id]')).toHaveCount(30);
+  await expect(page.locator('.puzzle-header-actions .state-chip')).toHaveText('0 / 30 已完成');
+});
+
 test('play more-menu import opens the shared FEN dialog from the current position', async ({ page }) => {
   await page.goto('/#/play');
   await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
