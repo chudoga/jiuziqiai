@@ -1004,7 +1004,7 @@ test('P0 B-10: hovering an engine candidate previews the purple source ring and 
   await page.goto('/#/analysis');
   await page.getByRole('button', { name: '导入' }).click();
   const dialog = page.getByRole('dialog', { name: '导入 FEN' });
-  await dialog.locator('textarea').fill('rr.rb.bbbbbb............_0_0_1_0_0_6_1');
+  await dialog.locator('textarea').fill('rr.rbbbbbbbb............_0_0_1_0_0_6_1');
   await dialog.getByRole('button', { name: '载入 FEN' }).click();
 
   const canvas = page.locator('canvas[role="grid"]');
