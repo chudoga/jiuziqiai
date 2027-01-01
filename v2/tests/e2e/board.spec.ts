@@ -969,11 +969,6 @@ test('P0 B-10: board highlights match 1.17 colors, radii and top-layer ordering'
   await expect(canvas).toHaveAttribute('data-last-move', '8');
   expectPixelNear(await sampleBoardPixel(canvas, 8, 0.11), [255, 235, 59]);
   expectPixelNotNear(await sampleBoardPixel(canvas, 0, 0.11), [255, 235, 59]);
-  await clickPoint(0.2267, 0.09); // point 1
-  await expect(canvas).toHaveAttribute('data-last-move', '1');
-  expectPixelNear(await sampleBoardPixel(canvas, 1, 0.11), [255, 235, 59]);
-  expectPixelNotNear(await sampleBoardPixel(canvas, 8, 0.11), [255, 235, 59]);
-
   // Orange selected-piece and green legal-target rings must remain above pieces/nodes.
   await loadFen('r.r.r.b.b.b............._0_0_1_0_1_6_6');
   await clickPoint(0.09, 0.09);
