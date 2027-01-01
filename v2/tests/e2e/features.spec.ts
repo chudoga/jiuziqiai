@@ -2,7 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
 
-async function saveLocalMatchForBackup(page: Page, name: string): Promise<void> {
+async function saveLocalMatchForBackup(
+  page: Page,
+  name: string,
+  researchId: string,
+): Promise<void> {
   await page.goto('/#/play');
   await page.getByRole('group', { name: '对弈模式' })
     .getByRole('button', { name: '本地双人' })
@@ -17,6 +21,9 @@ async function saveLocalMatchForBackup(page: Page, name: string): Promise<void> 
   await page.getByLabel('棋局名称').fill(name);
   await page.getByRole('button', { name: '保存棋局' }).click();
   await expect(page.locator('.analysis-toolbar [role="status"]')).toContainText('棋局已保存');
+
+  await page.goto('/#/research/' + encodeURIComponent(researchId) + '?action=save-branch');
+  await expect(page.locator('p[role="status"]')).toContainText('研究分支已保存', { timeout: 15_000 });
   await page.goto('/#/settings');
 }
 
@@ -1112,7 +1119,7 @@ test('P1 G-06: threat-warning preference marks an opponent mill completion point
 
 test('P0 E-08: complete JSON backup exports all required stores without mutating saved game data', async ({ page }) => {
   const gameName = 'E-08 完整备份棋局';
-  await saveLocalMatchForBackup(page, gameName);
+  await saveLocalMatchForBackup(page, gameName, 'e08-backup-research');
   const before = await readIndexedDbSnapshot(page);
   const backup = await exportBackupFixture(page);
 
@@ -1127,6 +1134,12 @@ test('P0 E-08: complete JSON backup exports all required stores without mutating
   expect(backup.stores.games?.some((game) =>
     game.name === gameName && typeof game.serialized === 'string' && game.serialized.length > 0,
   )).toBe(true);
+  expect(backup.stores.branches?.some((branch) =>
+    branch.researchId === 'e08-backup-research' && typeof branch.serialized === 'string',
+  )).toBe(true);
+  expect(backup.stores.settings?.some((setting) =>
+    setting.key === 'research-workspace:e08-backup-research',
+  )).toBe(true);
   for (const storeName of ['branches', 'metadata', 'puzzles', 'records', 'settings']) {
     expect(Array.isArray(backup.stores[storeName])).toBe(true);
   }
@@ -1137,11 +1150,14 @@ test('P0 E-08: complete JSON backup exports all required stores without mutating
 
 test('P0 E-09: rejected corrupted backup import leaves every IndexedDB store unchanged', async ({ page }) => {
   const gameName = 'E-09 损坏导入保护棋局';
-  await saveLocalMatchForBackup(page, gameName);
+  await saveLocalMatchForBackup(page, gameName, 'e09-backup-research');
   const before = await readIndexedDbSnapshot(page);
   const corrupted = await exportBackupFixture(page);
   const savedGame = corrupted.stores.games?.find((game) => game.name === gameName);
   expect(savedGame).toBeDefined();
+  expect(corrupted.stores.branches?.some((branch) =>
+    branch.researchId === 'e09-backup-research',
+  )).toBe(true);
   savedGame!.serialized = 'corrupted-game-save-payload';
 
   await page.setInputFiles('input[type="file"]', {
