@@ -446,12 +446,12 @@ test('P0 F-06: more-menu resign intent confirms and ends an active local match',
 
   await page.getByRole('button', { name: '待完善' }).click();
   await page.getByRole('menuitem', { name: '认输', exact: true }).click();
-  await expect(page).toHaveURL(/#\\/play\\?intent=resign$/);
+  await expect(page).toHaveURL(/#\/play\?intent=resign$/);
   const dialog = page.getByRole('dialog', { name: '确认认输' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: '认输', exact: true }).click();
   await expect(page.getByRole('dialog', { name: '对局结果' })).toBeVisible();
-  await expect(page.locator('.play-feedback')).toContainText('本局已认输。');
+  await expect(page.locator('.challenge-message')).toContainText('本局已认输。');
 });
 
 test('more menu exports the active analysis game and supports play intents', async ({ page }) => {
@@ -665,7 +665,7 @@ test('more menu game library preserves the 1.17 puzzle catalog entry', async ({ 
   await page.goto('/#/analysis');
   await page.getByRole('button', { name: '待完善' }).click();
   await page.getByRole('menuitem', { name: '棋谱库' }).click();
-  await expect(page).toHaveURL(/puzzles$/);
+    await expect(page).toHaveURL(/#\/puzzles$/);
   await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
 });
 
@@ -716,7 +716,7 @@ test('P0 F-06: every analysis/play-only more-menu action gives guidance on the p
     await page.getByRole('button', { name: '待完善' }).click();
     await page.getByRole('menuitem', { name: label, exact: true }).click();
     await expect(page.locator('.app-toast')).toContainText(message);
-    await expect(page).toHaveURL(/#\\/puzzles$/);
+    await expect(page).toHaveURL(/#\/puzzles$/);
   }
 
   expect(await readStoredData()).toBe(before);
