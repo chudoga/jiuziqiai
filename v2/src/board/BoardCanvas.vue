@@ -8,6 +8,7 @@ import { boardLineSegments, boardPointPosition, hitTestBoardPoint } from './geom
 export interface BoardArrow {
   from: number;
   to: number;
+  remove?: number;
   score?: number;
 }
 
@@ -17,6 +18,7 @@ const props = withDefaults(
     flipped?: boolean;
     selectedPoint?: number | null;
     lastMovePoint?: number | null;
+    previewMove?: BoardArrow | null;
     legalMoves?: MoveOption[];
     legalRemovals?: number[];
     threatPoints?: number[];
@@ -31,6 +33,7 @@ const props = withDefaults(
     flipped: false,
     selectedPoint: null,
     lastMovePoint: null,
+    previewMove: null,
     legalMoves: () => [],
     legalRemovals: () => [],
     threatPoints: () => [],
@@ -266,6 +269,17 @@ function draw(): void {
       ring(position, 0.26, 'rgba(211, 47, 47, 0.55)', 15);
     }
 
+    if (props.snapshot.board[point] === 0) {
+      context.beginPath();
+      context.arc(position.x, position.y, Math.max(2.5, cellSize * 0.1), 0, Math.PI * 2);
+      context.fillStyle = '#896a43';
+      context.fill();
+    } else {
+      drawPiece(context, props.snapshot.board[point]!, position.x, position.y, radius);
+    }
+
+    // Interactive rings are painted after pieces, matching the 1.17 canvas
+    // stacking order so recent-move, capture and selection states remain visible.
     if (props.lastMovePoint === point && props.snapshot.board[point] !== 0) {
       ring(position, 0.11, '#FFEB3B', 13);
     }
@@ -275,15 +289,6 @@ function draw(): void {
       ring(position, 0.28, '#2E7D32', 12);
     }
     if (isFocused.value && focusedPoint.value === point) ring(position, 0.35, '#f8f1df', 12);
-
-    if (props.snapshot.board[point] === 0) {
-      context.beginPath();
-      context.arc(position.x, position.y, Math.max(2.5, cellSize * 0.1), 0, Math.PI * 2);
-      context.fillStyle = '#896a43';
-      context.fill();
-    } else {
-      drawPiece(context, props.snapshot.board[point]!, position.x, position.y, radius);
-    }
   }
 
   if (
@@ -299,6 +304,27 @@ function draw(): void {
     context.globalAlpha = 0.36;
     drawPiece(context, props.snapshot.turn, preview.x, preview.y, radius);
     context.restore();
+  }
+
+  // Hovering an engine candidate previews its immediate move on the board:
+  // purple source ring, translucent destination piece and optional red capture ring.
+  const previewMove = props.previewMove;
+  if (previewMove) {
+    if (previewMove.from >= 0) {
+      const from = boardPointPosition(previewMove.from, size, 0.09, props.flipped);
+      ring(from, 0.45, '#8E24AA', 10);
+    }
+    if (previewMove.to >= 0) {
+      const to = boardPointPosition(previewMove.to, size, 0.09, props.flipped);
+      context.save();
+      context.globalAlpha = 0.58;
+      drawPiece(context, props.snapshot.turn, to.x, to.y, radius);
+      context.restore();
+    }
+    if (previewMove.remove >= 0) {
+      const remove = boardPointPosition(previewMove.remove, size, 0.09, props.flipped);
+      ring(remove, 0.46, '#D32F2F', 9);
+    }
   }
 
 }
@@ -428,6 +454,7 @@ watch(
     props.legalRemovals,
     props.threatPoints,
     props.arrows,
+    props.previewMove,
     props.showCoordinates,
     props.piecePatterns,
     focusedPoint.value,
@@ -448,6 +475,9 @@ watch(
       :data-arrow-count="arrows.length"
       :data-piece-count="snapshot.board.filter((cell) => cell !== 0).length"
       :data-last-move="lastMovePoint ?? -1"
+      :data-preview-from="previewMove?.from ?? -1"
+      :data-preview-to="previewMove?.to ?? -1"
+      :data-preview-remove="previewMove?.remove ?? -1"
       :data-removing="snapshot.removing"
       :data-selected-point="selectedPoint ?? -1"
       :data-legal-targets="legalMoves.map((move) => move.to).join(',')"
