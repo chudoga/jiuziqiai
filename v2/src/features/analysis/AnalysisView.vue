@@ -55,6 +55,7 @@ const { status: engineStatus, lastError: engineError } = storeToRefs(runtime);
 const { revision } = storeToRefs(game);
 const { activeTab: activePanel } = useAnalysisMobileTab();
 const activeLineIndex = ref(0);
+const hoveredCandidateIndex = ref<number | null>(null);
 const { layout } = useLayoutPreferences();
 const layoutOpen = ref(false);
 const layoutAnchor = ref<globalThis.HTMLElement | null>(null);
@@ -317,6 +318,10 @@ const arrows = computed(() =>
         .map((move) => ({ from: move.from, to: move.to }))
     : [],
 );
+const previewMove = computed(() => {
+  if (!enabled.value || hoveredCandidateIndex.value === null) return null;
+  return lines.value[hoveredCandidateIndex.value]?.pv[0] ?? null;
+});
 
 let analysisTask: TaskHandle<AnalysisLine[]> | null = null;
 const moveTask = ref<TaskHandle<EngineMove | null> | null>(null);
@@ -486,6 +491,14 @@ function switchCandidate(): void {
 
 function selectCandidate(index: number): void {
   activeLineIndex.value = index;
+}
+
+function previewCandidate(index: number): void {
+  hoveredCandidateIndex.value = index;
+}
+
+function clearCandidatePreview(index: number): void {
+  if (hoveredCandidateIndex.value === index) hoveredCandidateIndex.value = null;
 }
 
 function jumpToMove(index: number): void {
@@ -961,6 +974,7 @@ function formatScore(score: number): string {
           :legal-removals="legalRemovals"
           :threat-points="visibleThreatPoints"
           :arrows="arrows"
+          :preview-move="previewMove"
           :disabled="phase === 'finished' || shouldHomeMove || Boolean(historyArchive)"
           :show-coordinates="preferences.coordinates"
           :piece-patterns="preferences.piecePatterns"
@@ -1016,6 +1030,10 @@ function formatScore(score: number): string {
             class="analysis-line"
             :aria-pressed="activeLineIndex === index"
             @click="selectCandidate(index)"
+            @pointerenter="previewCandidate(index)"
+            @pointerleave="clearCandidatePreview(index)"
+            @focus="previewCandidate(index)"
+            @blur="clearCandidatePreview(index)"
           >
             <strong>PV {{ index + 1 }}</strong>
             <span>{{ formatScore(line.score) }}</span>
