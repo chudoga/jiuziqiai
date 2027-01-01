@@ -1,4 +1,49 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+
+const BOARD_RING_COORDS: readonly (readonly [number, number])[] = [
+  [0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1],
+];
+
+async function sampleBoardPixel(
+  canvas: Locator,
+  point: number,
+  radiusFactor: number,
+  angle = Math.PI / 4,
+): Promise<number[]> {
+  return canvas.evaluate((element, options) => {
+    const target = element as HTMLCanvasElement;
+    const rect = target.getBoundingClientRect();
+    const size = Math.floor(Math.min(rect.width, rect.height));
+    const ratio = Math.max(1, globalThis.devicePixelRatio || 1);
+    const ring = options.point >> 3;
+    const coordinates = [
+      [0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1],
+    ] as const;
+    const [localX, localY] = coordinates[options.point % 8] ?? [0, 0];
+    const gridX = ring + localX * (3 - ring);
+    const gridY = ring + localY * (3 - ring);
+    const cell = size * 0.82 / 6;
+    const centerX = size * 0.09 + gridX * cell;
+    const centerY = size * 0.09 + gridY * cell;
+    const x = Math.round((centerX + Math.cos(options.angle) * cell * options.radiusFactor) * ratio);
+    const y = Math.round((centerY + Math.sin(options.angle) * cell * options.radiusFactor) * ratio);
+    const context = target.getContext('2d');
+    if (!context) throw new Error('Canvas 2D context is unavailable');
+    return Array.from(context.getImageData(x, y, 1, 1).data);
+  }, { point, radiusFactor, angle });
+}
+
+function expectPixelNear(pixel: number[], expected: readonly [number, number, number], tolerance = 34): void {
+  for (let channel = 0; channel < 3; channel += 1) {
+    expect(Math.abs((pixel[channel] ?? 0) - expected[channel])).toBeLessThanOrEqual(tolerance);
+  }
+}
+
+function expectPixelNotNear(pixel: number[], expected: readonly [number, number, number], tolerance = 48): void {
+  expect(pixel.slice(0, 3).some((channel, index) =>
+    Math.abs(channel - expected[index]!) > tolerance,
+  )).toBe(true);
+}
 
 test('P0 B-01: analysis new game confirms overwrite, supports cancel and skips confirmation on an empty board', async ({ page }) => {
   await page.goto('/#/analysis');
@@ -900,4 +945,88 @@ test('P0 B-10: selecting a movable piece exposes the selected and legal-target s
   await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
   await expect(canvas).toHaveAttribute('data-selected-point', '0');
   await expect(canvas).toHaveAttribute('data-legal-targets', /[1-9]/);
+});
+
+
+test('P0 B-10: board highlights match 1.17 colors, radii and top-layer ordering', async ({ page }) => {
+  await page.goto('/#/analysis');
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Analysis board is not laid out');
+  const clickPoint = async (x: number, y: number) => {
+    await canvas.click({ position: { x: bounds.width * x, y: bounds.height * y } });
+  };
+  const loadFen = async (fen: string) => {
+    await page.getByRole('button', { name: '导入' }).click();
+    const dialog = page.getByRole('dialog', { name: '导入 FEN' });
+    await dialog.locator('textarea').fill(fen);
+    await dialog.getByRole('button', { name: '载入 FEN' }).click();
+  };
+
+  // Yellow recent-move ring must be visible over the just-placed piece.
+  await clickPoint(0.09, 0.09);
+  await expect(canvas).toHaveAttribute('data-last-move', '0');
+  expectPixelNear(await sampleBoardPixel(canvas, 0, 0.11), [255, 235, 59]);
+
+  // Rapid consecutive placements clear the old ring and move it to the newest piece.
+  await clickPoint(0.2267, 0.2267); // point 8
+  await expect(canvas).toHaveAttribute('data-last-move', '8');
+  expectPixelNear(await sampleBoardPixel(canvas, 8, 0.11), [255, 235, 59]);
+  expectPixelNotNear(await sampleBoardPixel(canvas, 0, 0.11), [255, 235, 59]);
+  await clickPoint(0.2267, 0.09); // point 1
+  await expect(canvas).toHaveAttribute('data-last-move', '1');
+  expectPixelNear(await sampleBoardPixel(canvas, 1, 0.11), [255, 235, 59]);
+  expectPixelNotNear(await sampleBoardPixel(canvas, 8, 0.11), [255, 235, 59]);
+
+  // Orange selected-piece and green legal-target rings must remain above pieces/nodes.
+  await loadFen('r.r.r.b.b.b............._0_0_1_0_1_6_6');
+  await clickPoint(0.09, 0.09);
+  await expect(canvas).toHaveAttribute('data-selected-point', '0');
+  expectPixelNear(await sampleBoardPixel(canvas, 0, 0.43), [255, 143, 0]);
+  const legalTargets = (await canvas.getAttribute('data-legal-targets')) ?? '';
+  const firstLegalTarget = Number(legalTargets.split(',')[0]);
+  expect(Number.isInteger(firstLegalTarget)).toBe(true);
+  expectPixelNear(await sampleBoardPixel(canvas, firstLegalTarget, 0.28), [46, 125, 50]);
+
+  // Red capture ring and gold mill line are checked against the fixed mill FEN.
+  await loadFen('rrr.....bb.............._6_7_1_1_1_0_0');
+  await expect(canvas).toHaveAttribute('data-removing', 'true');
+  await expect(canvas).toHaveAttribute('data-active-mills', '0-1-2');
+  const legalRemovals = (await canvas.getAttribute('data-legal-removals')) ?? '';
+  const firstRemoval = Number(legalRemovals.split(',')[0]);
+  expect(Number.isInteger(firstRemoval)).toBe(true);
+  expectPixelNear(await sampleBoardPixel(canvas, firstRemoval, 0.43), [255, 82, 82]);
+  const millLine = await sampleBoardPixel(canvas, 0, 0.5, 0);
+  expect(millLine[0] ?? 0).toBeGreaterThan(190);
+  expect(millLine[1] ?? 0).toBeGreaterThan(120);
+  expect(millLine[2] ?? 255).toBeLessThan(90);
+});
+
+test('P0 B-10: hovering an engine candidate previews the purple source ring and clears cleanly', async ({ page }) => {
+  await page.goto('/#/analysis');
+  await page.getByRole('button', { name: '导入' }).click();
+  const dialog = page.getByRole('dialog', { name: '导入 FEN' });
+  await dialog.locator('textarea').fill('r.r.r.b.b.b............._0_0_1_0_1_6_6');
+  await dialog.getByRole('button', { name: '载入 FEN' }).click();
+
+  const canvas = page.locator('canvas[role="grid"]');
+  await expect(page.locator('.analysis-line').first()).toBeVisible({ timeout: 25_000 });
+  await page.getByRole('button', { name: '分析模式' }).click();
+  const candidate = page.locator('.analysis-line').first();
+  await candidate.hover();
+  await expect.poll(async () => Number(await canvas.getAttribute('data-preview-from'))).toBeGreaterThanOrEqual(0);
+  const from = Number(await canvas.getAttribute('data-preview-from'));
+  const to = Number(await canvas.getAttribute('data-preview-to'));
+  expect(to).toBeGreaterThanOrEqual(0);
+  expectPixelNear(await sampleBoardPixel(canvas, from, 0.45), [142, 36, 170], 38);
+
+  const remove = Number(await canvas.getAttribute('data-preview-remove'));
+  if (remove >= 0) {
+    expectPixelNear(await sampleBoardPixel(canvas, remove, 0.46), [211, 47, 47], 38);
+  }
+
+  await page.mouse.move(2, 2);
+  await expect(canvas).toHaveAttribute('data-preview-from', '-1');
+  await expect(canvas).toHaveAttribute('data-preview-to', '-1');
+  await expect(canvas).toHaveAttribute('data-preview-remove', '-1');
 });
