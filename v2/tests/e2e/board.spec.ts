@@ -1008,6 +1008,10 @@ test('P0 B-10: hovering an engine candidate previews the purple source ring and 
   await dialog.getByRole('button', { name: '载入 FEN' }).click();
 
   const canvas = page.locator('canvas[role="grid"]');
+  const mobilePanels = page.locator('.mobile-panel-tabs');
+  if (await mobilePanels.isVisible()) {
+    await mobilePanels.getByRole('tab', { name: '引擎' }).click();
+  }
   await expect(page.locator('.analysis-line').first()).toBeVisible({ timeout: 25_000 });
   await page.getByRole('button', { name: '分析模式' }).click();
   const candidate = page.locator('.analysis-line').first();
