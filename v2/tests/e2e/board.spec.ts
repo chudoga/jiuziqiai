@@ -356,7 +356,12 @@ test('play options can hide the move list, offer a draw and show hint feedback',
   const drawDialog = page.getByRole('dialog', { name: '确认和棋' });
   await expect(drawDialog).toBeVisible();
   await drawDialog.getByRole('button', { name: '接受和棋' }).click();
-  await expect(page.getByRole('dialog', { name: '对局结果' })).toContainText('双方和棋');
+  const result = page.getByRole('dialog', { name: '对局结果' });
+  await expect(result).toContainText('双方和棋');
+  const resultCard = result.locator('.play-result-card');
+  await expect(resultCard).toHaveClass(/result-draw/);
+  await expect(resultCard).toHaveCSS('animation-name', 'play-result-enter');
+  await expect(result.locator('.result-emblem')).toHaveCSS('animation-name', 'play-result-emblem');
 });
 
 test('play result overlay reports a resignation and offers a clean rematch', async ({ page }) => {
@@ -376,6 +381,10 @@ test('play result overlay reports a resignation and offers a clean rematch', asy
   const result = page.getByRole('dialog', { name: '对局结果' });
   await expect(result).toBeVisible();
   await expect(result).toContainText('红方获胜');
+  const resultCard = result.locator('.play-result-card');
+  await expect(resultCard).toHaveClass(/result-win/);
+  await expect(resultCard).toHaveCSS('animation-name', 'play-result-enter');
+  await expect(result.locator('.result-emblem')).toHaveCSS('animation-name', 'play-result-emblem');
   await result.getByRole('button', { name: '查看棋盘' }).click();
   await expect(page.getByRole('dialog', { name: '对局结果' })).toHaveCount(0);
   await expect(page.locator('canvas[role="grid"]')).toBeVisible();
@@ -859,6 +868,41 @@ test('P0 C-11: undo is disabled before the first move of a new match', async ({ 
   await page.getByRole('button', { name: '下棋' }).click();
   await expect(page.getByRole('button', { name: '悔棋' })).toBeDisabled();
   await expect(page.getByText('红 0 / 黑 0')).toBeVisible();
+});
+
+test('P0 C-09: human loss shows the loss animation and keeps the final board read-only', async ({ page }) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    localStorage.setItem('jiuziqi.theme', JSON.stringify(2));
+  });
+  await page.goto('/#/settings?section=game');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'green');
+  await page.getByLabel('限时对局（超时判负）').selectOption('300');
+
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '人机对弈' }).click();
+  await page.getByRole('group', { name: '执子选择' }).getByRole('button', { name: '红' }).click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  await expect(page.locator('.play-clock')).toContainText('红方 05:00');
+
+  // The human has the opening turn; let the clock expire to produce an AI win.
+  await page.clock.fastForward(301_000);
+  const result = page.getByRole('dialog', { name: '对局结果' });
+  await expect(result).toBeVisible();
+  await expect(result).toContainText('黑方获胜');
+  await expect(result).toContainText('超时');
+  const resultCard = result.locator('.play-result-card');
+  await expect(resultCard).toHaveClass(/result-loss/);
+  await expect(resultCard).toHaveCSS('animation-name', 'play-result-enter');
+  await expect(result.locator('.result-emblem')).toHaveCSS('animation-name', 'play-result-emblem');
+
+  await result.getByRole('button', { name: '查看棋盘' }).click();
+  const finalCanvas = page.locator('canvas[role="grid"]');
+  await expect(finalCanvas).toHaveAttribute('aria-disabled', 'true');
+  await expect(finalCanvas).toHaveAttribute('data-piece-count', '0');
+  await finalCanvas.click({ position: { x: 100, y: 100 } });
+  await expect(finalCanvas).toHaveAttribute('data-piece-count', '0');
 });
 
 test('P0 C-09: result feedback can return to the analysis home', async ({ page }) => {
