@@ -79,6 +79,13 @@ test('P0 J-02: editor tray rejects off-board drops and supports mouse drag place
 
 test('P0 J-02: editor tray accepts touch pointer drag placement', async ({ page }) => {
   await page.goto('/#/editor');
+  const tray = page.locator('.editor-piece-trays button').first();
+  const canvas = page.locator('.editor-board-panel canvas');
+  // Wait for the Vue route to mount before reading geometry inside the page.
+  // WebKit on the smallest viewport can finish navigation before EditorView is attached.
+  await expect(tray).toBeVisible();
+  await expect(canvas).toBeVisible();
+  await expect(page.locator('.editor-counts')).toContainText('红方：棋盘 0 / 棋盒 9 / 合计 9');
   await page.evaluate(() => {
     const tray = document.querySelector('.editor-piece-trays button');
     const canvas = document.querySelector('.editor-board-panel canvas');
