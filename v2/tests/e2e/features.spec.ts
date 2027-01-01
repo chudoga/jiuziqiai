@@ -1186,7 +1186,9 @@ test('P0 E-09: rejected corrupted backup import leaves every IndexedDB store unc
   await importDialog.getByRole('button', { name: '导入备份' }).click();
 
   const status = page.locator('.backup-panel p[role="status"]');
+  await expect.poll(async () => (await status.textContent())?.trim() ?? '')
+    .not.toBe('备份文件已导出。');
   await expect(status).not.toContainText('备份文件已导入并恢复。');
-  await expect.poll(async () => (await status.textContent())?.trim().length ?? 0).toBeGreaterThan(0);
+  await expect(page.getByRole('button', { name: '导入 JSON 备份' })).toBeEnabled();
   expect(await readIndexedDbSnapshot(page)).toEqual(before);
 });
