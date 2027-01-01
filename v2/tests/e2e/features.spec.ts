@@ -3,7 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function saveLocalMatchForBackup(page: Page, name: string): Promise<void> {
   await page.goto('/#/play');
-  await page.getByRole('group', { name: '对弈模式' }).getByRole('button', { name: '本地双人' }).click();
+  await page.getByRole('group', { name: '对弈模式' })
+    .getByRole('button', { name: '本地双人' })
+    .click();
   await page.getByRole('button', { name: '下棋' }).click();
   const canvas = page.locator('canvas[role="grid"]');
   const bounds = await canvas.boundingBox();
@@ -47,8 +49,12 @@ async function readIndexedDbSnapshot(page: Page): Promise<Record<string, unknown
           reject(storeRequest.error ?? new Error('Could not read backup database store ' + name));
         };
       }
-      transaction.onabort = () => reject(transaction.error ?? new Error('Backup snapshot transaction aborted'));
-      transaction.onerror = () => reject(transaction.error ?? new Error('Backup snapshot transaction failed'));
+      transaction.onabort = () => reject(
+        transaction.error ?? new Error('Backup snapshot transaction aborted'),
+      );
+      transaction.onerror = () => reject(
+        transaction.error ?? new Error('Backup snapshot transaction failed'),
+      );
     };
   }));
 }
@@ -64,7 +70,7 @@ async function exportBackupFixture(page: Page): Promise<ExportedBackupFixture> {
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出 JSON 备份' }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^jiuziqi-2\\.2-backup-.*\\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^jiuziqi-2\.2-backup-.*\.json$/);
   const downloadPath = await download.path();
   if (!downloadPath) throw new Error('Backup download did not produce a local file.');
   return JSON.parse(await readFile(downloadPath, 'utf8')) as ExportedBackupFixture;
@@ -1112,7 +1118,8 @@ test('P0 E-08: complete JSON backup exports all required stores without mutating
   for (const storeName of ['branches', 'metadata', 'puzzles', 'records', 'settings']) {
     expect(Array.isArray(backup.stores[storeName])).toBe(true);
   }
-  await expect(page.locator('.backup-panel p[role="status"]')).toContainText('备份文件已导出。');
+  await expect(page.locator('.backup-panel p[role="status"]'))
+    .toContainText('备份文件已导出。');
   expect(await readIndexedDbSnapshot(page)).toEqual(before);
 });
 
