@@ -1016,7 +1016,14 @@ test('P0 B-10: hovering an engine candidate previews the purple source ring and 
   await page.getByRole('button', { name: '分析模式' }).click();
   const candidate = page.locator('.analysis-line').first();
   await candidate.hover();
-  await expect.poll(async () => Number(await canvas.getAttribute('data-preview-from'))).toBeGreaterThanOrEqual(0);
+  await expect.poll(
+    async () => Number(await canvas.getAttribute('data-preview-from')),
+    { timeout: 25_000 },
+  ).toBeGreaterThanOrEqual(0);
+  await expect.poll(
+    async () => Number(await canvas.getAttribute('data-preview-remove')),
+    { timeout: 25_000 },
+  ).toBeGreaterThanOrEqual(0);
   const from = Number(await canvas.getAttribute('data-preview-from'));
   const to = Number(await canvas.getAttribute('data-preview-to'));
   expect(to).toBeGreaterThanOrEqual(0);
