@@ -25,6 +25,7 @@ async function saveLocalMatchForBackup(
   await page.goto('/#/research/' + encodeURIComponent(researchId) + '?action=save-branch');
   await expect(page.locator('p[role="status"]')).toContainText('研究分支已保存', { timeout: 15_000 });
   await page.goto('/#/settings');
+  await expect(page.locator('.preferences-grid')).toBeVisible();
 }
 
 async function readStableIndexedDbSnapshot(page: Page): Promise<Record<string, unknown[]>> {
