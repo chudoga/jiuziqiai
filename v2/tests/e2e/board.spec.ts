@@ -1,9 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
 
-const BOARD_RING_COORDS: readonly (readonly [number, number])[] = [
-  [0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1],
-];
-
 async function sampleBoardPixel(
   canvas: Locator,
   point: number,
@@ -984,8 +980,9 @@ test('P0 B-10: board highlights match 1.17 colors, radii and top-layer ordering'
   await expect(canvas).toHaveAttribute('data-selected-point', '0');
   expectPixelNear(await sampleBoardPixel(canvas, 0, 0.43), [255, 143, 0]);
   const legalTargets = (await canvas.getAttribute('data-legal-targets')) ?? '';
-  const firstLegalTarget = Number(legalTargets.split(',')[0]);
-  expect(Number.isInteger(firstLegalTarget)).toBe(true);
+  const legalTargetPoints = legalTargets.split(',').filter(Boolean).map(Number);
+  expect(legalTargetPoints.length).toBeGreaterThan(0);
+  const firstLegalTarget = legalTargetPoints[0]!;
   expectPixelNear(await sampleBoardPixel(canvas, firstLegalTarget, 0.28), [46, 125, 50]);
 
   // Red capture ring and gold mill line are checked against the fixed mill FEN.
@@ -993,8 +990,9 @@ test('P0 B-10: board highlights match 1.17 colors, radii and top-layer ordering'
   await expect(canvas).toHaveAttribute('data-removing', 'true');
   await expect(canvas).toHaveAttribute('data-active-mills', '0-1-2');
   const legalRemovals = (await canvas.getAttribute('data-legal-removals')) ?? '';
-  const firstRemoval = Number(legalRemovals.split(',')[0]);
-  expect(Number.isInteger(firstRemoval)).toBe(true);
+  const legalRemovalPoints = legalRemovals.split(',').filter(Boolean).map(Number);
+  expect(legalRemovalPoints.length).toBeGreaterThan(0);
+  const firstRemoval = legalRemovalPoints[0]!;
   expectPixelNear(await sampleBoardPixel(canvas, firstRemoval, 0.43), [255, 82, 82]);
   const millLine = await sampleBoardPixel(canvas, 0, 0.5, 0);
   expect(millLine[0] ?? 0).toBeGreaterThan(190);
