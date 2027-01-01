@@ -451,7 +451,7 @@ test('P0 F-06: more-menu resign intent confirms and ends an active local match',
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: '认输', exact: true }).click();
   await expect(page.getByRole('dialog', { name: '对局结果' })).toBeVisible();
-  await expect(page.locator('.challenge-message')).toContainText('本局已认输。');
+  await expect(page.locator('.play-toolbar [role="status"]')).toContainText('本局已认输。');
 });
 
 test('more menu exports the active analysis game and supports play intents', async ({ page }) => {
