@@ -1,5 +1,82 @@
 import { expect, test } from '@playwright/test';
 
+
+async function saveLocalMatchForBackup(page: Page, name: string): Promise<void> {
+  await page.goto('/#/play');
+  await page.getByRole('group', { name: '对弈模式' })
+    .getByRole('button', { name: '本地双人' })
+    .click();
+  await page.getByRole('button', { name: '下棋' }).click();
+  const canvas = page.locator('canvas[role="grid"]');
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Play board is not laid out');
+  await canvas.click({ position: { x: bounds.width * 0.09, y: bounds.height * 0.09 } });
+  await canvas.click({ position: { x: bounds.width * 0.2267, y: bounds.height * 0.2267 } });
+  await expect(page.getByText('红 1 / 黑 1')).toBeVisible();
+  await page.getByLabel('棋局名称').fill(name);
+  await page.getByRole('button', { name: '保存棋局' }).click();
+  await expect(page.locator('.analysis-toolbar [role="status"]')).toContainText('棋局已保存');
+  await page.goto('/#/settings');
+}
+
+async function readIndexedDbSnapshot(page: Page): Promise<Record<string, unknown[]>> {
+  return page.evaluate(async () => new Promise<Record<string, unknown[]>>((resolve, reject) => {
+    const request = globalThis.indexedDB.open('jiuziqi-v2');
+    request.onerror = () => reject(request.error ?? new Error('Could not open the backup database'));
+    request.onsuccess = () => {
+      const database = request.result;
+      const names = Array.from(database.objectStoreNames);
+      const transaction = database.transaction(names, 'readonly');
+      const snapshot: Record<string, unknown[]> = {};
+      if (names.length === 0) {
+        database.close();
+        resolve(snapshot);
+        return;
+      }
+      let remaining = names.length;
+      for (const name of names) {
+        const storeRequest = transaction.objectStore(name).getAll();
+        storeRequest.onsuccess = () => {
+          snapshot[name] = storeRequest.result as unknown[];
+          remaining -= 1;
+          if (remaining === 0) {
+            database.close();
+            resolve(snapshot);
+          }
+        };
+        storeRequest.onerror = () => {
+          database.close();
+          reject(storeRequest.error ?? new Error('Could not read backup database store ' + name));
+        };
+      }
+      transaction.onabort = () => reject(
+        transaction.error ?? new Error('Backup snapshot transaction aborted'),
+      );
+      transaction.onerror = () => reject(
+        transaction.error ?? new Error('Backup snapshot transaction failed'),
+      );
+    };
+  }));
+}
+
+interface ExportedBackupFixture {
+  format: string;
+  schemaVersion: number;
+  createdAt: number;
+  stores: Record<string, Array<Record<string, unknown>>>;
+}
+
+async function exportBackupFixture(page: Page): Promise<ExportedBackupFixture> {
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: '导出 JSON 备份' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^jiuziqi-2\.2-backup-.*\.json$/);
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error('Backup download did not produce a local file.');
+  return JSON.parse(await readFile(downloadPath, 'utf8')) as ExportedBackupFixture;
+}
+
+
 test('puzzle workspace exposes the migrated 30-puzzle catalog and progress filters', async ({ page }) => {
   await page.goto('/#/puzzles');
   await expect(page.getByRole('heading', { name: '残局题库' })).toBeVisible();
@@ -698,7 +775,19 @@ test('P0 F-06: every analysis/play-only more-menu action gives guidance on the p
     const local = Object.keys(localStorage).sort().map((key) => [key, localStorage.getItem(key)]);
     return JSON.stringify({ local, records });
   });
-  const before = await readStoredData();
+  let previousSnapshot = await readStoredData();
+  let stableSamples = 0;
+  for (let attempt = 0; attempt < 12 && stableSamples < 3; attempt += 1) {
+    await page.waitForTimeout(250);
+    const currentSnapshot = await readStoredData();
+    if (currentSnapshot === previousSnapshot) stableSamples += 1;
+    else {
+      previousSnapshot = currentSnapshot;
+      stableSamples = 0;
+    }
+  }
+  expect(stableSamples).toBeGreaterThanOrEqual(3);
+  const before = previousSnapshot;
 
   const unavailableActions = [
     ['悔棋', '悔棋请在分析主页或对弈界面使用。'],
@@ -1018,4 +1107,53 @@ test('P1 G-06: threat-warning preference marks an opponent mill completion point
   await dialog.locator('textarea').fill('bb..r.r................._7_7_1_0_1_0_0');
   await dialog.getByRole('button', { name: '载入 FEN' }).click();
   await expect(page.locator('canvas[role="grid"]')).toHaveAttribute('data-threat-points', '5');
+});
+
+test('P0 E-08: complete JSON backup exports all required stores without mutating saved game data', async ({ page }) => {
+  const gameName = 'E-08 完整备份棋局';
+  await saveLocalMatchForBackup(page, gameName);
+  const before = await readIndexedDbSnapshot(page);
+  const backup = await exportBackupFixture(page);
+
+  expect(backup).toMatchObject({
+    format: 'jiuziqi-v2-backup',
+    schemaVersion: 1,
+  });
+  expect(backup.createdAt).toBeGreaterThan(0);
+  expect(Object.keys(backup.stores).sort()).toEqual([
+    'branches', 'games', 'metadata', 'puzzles', 'records', 'settings',
+  ]);
+  expect(backup.stores.games?.some((game) =>
+    game.name === gameName && typeof game.serialized === 'string' && game.serialized.length > 0,
+  )).toBe(true);
+  for (const storeName of ['branches', 'metadata', 'puzzles', 'records', 'settings']) {
+    expect(Array.isArray(backup.stores[storeName])).toBe(true);
+  }
+  await expect(page.locator('.backup-panel p[role="status"]'))
+    .toContainText('备份文件已导出。');
+  expect(await readIndexedDbSnapshot(page)).toEqual(before);
+});
+
+test('P0 E-09: rejected corrupted backup import leaves every IndexedDB store unchanged', async ({ page }) => {
+  const gameName = 'E-09 损坏导入保护棋局';
+  await saveLocalMatchForBackup(page, gameName);
+  const before = await readIndexedDbSnapshot(page);
+  const corrupted = await exportBackupFixture(page);
+  const savedGame = corrupted.stores.games?.find((game) => game.name === gameName);
+  expect(savedGame).toBeDefined();
+  savedGame!.serialized = 'corrupted-game-save-payload';
+
+  await page.setInputFiles('input[type="file"]', {
+    name: 'corrupted-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(corrupted)),
+  });
+  const importDialog = page.getByRole('dialog', { name: '导入备份' });
+  await expect(importDialog).toBeVisible();
+  await importDialog.getByRole('button', { name: '导入备份' }).click();
+
+  const status = page.locator('.backup-panel p[role="status"]');
+  await expect(status).not.toContainText('备份文件已导入并恢复。');
+  await expect.poll(async () => (await status.textContent())?.trim().length ?? 0).toBeGreaterThan(0);
+  expect(await readIndexedDbSnapshot(page)).toEqual(before);
 });
