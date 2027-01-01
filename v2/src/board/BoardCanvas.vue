@@ -321,7 +321,7 @@ function draw(): void {
       drawPiece(context, props.snapshot.turn, to.x, to.y, radius);
       context.restore();
     }
-    if (previewMove.remove >= 0) {
+    if (previewMove.remove !== undefined && previewMove.remove >= 0) {
       const remove = boardPointPosition(previewMove.remove, size, 0.09, props.flipped);
       ring(remove, 0.46, '#D32F2F', 9);
     }
