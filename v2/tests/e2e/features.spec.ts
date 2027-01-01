@@ -27,6 +27,22 @@ async function saveLocalMatchForBackup(
   await page.goto('/#/settings');
 }
 
+async function readStableIndexedDbSnapshot(page: Page): Promise<Record<string, unknown[]>> {
+  let previous = await readIndexedDbSnapshot(page);
+  let stableSamples = 0;
+  for (let attempt = 0; attempt < 12 && stableSamples < 3; attempt += 1) {
+    await page.waitForTimeout(250);
+    const current = await readIndexedDbSnapshot(page);
+    if (JSON.stringify(current) === JSON.stringify(previous)) stableSamples += 1;
+    else {
+      previous = current;
+      stableSamples = 0;
+    }
+  }
+  expect(stableSamples).toBeGreaterThanOrEqual(3);
+  return previous;
+}
+
 async function readIndexedDbSnapshot(page: Page): Promise<Record<string, unknown[]>> {
   return page.evaluate(async () => new Promise<Record<string, unknown[]>>((resolve, reject) => {
     const request = globalThis.indexedDB.open('jiuziqi-v2');
@@ -1120,7 +1136,7 @@ test('P1 G-06: threat-warning preference marks an opponent mill completion point
 test('P0 E-08: complete JSON backup exports all required stores without mutating saved game data', async ({ page }) => {
   const gameName = 'E-08 完整备份棋局';
   await saveLocalMatchForBackup(page, gameName, 'e08-backup-research');
-  const before = await readIndexedDbSnapshot(page);
+  const before = await readStableIndexedDbSnapshot(page);
   const backup = await exportBackupFixture(page);
 
   expect(backup).toMatchObject({
