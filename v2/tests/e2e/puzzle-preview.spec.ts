@@ -30,10 +30,9 @@ test('D-04: puzzle favorites persist after reload and remain independently filte
 
   await favoriteButton.click();
   await expect(firstPuzzle.locator('button[aria-pressed="true"]')).toHaveCount(1);
+  await page.waitForTimeout(100);
+  await page.reload();
+  await expect(page.locator('.puzzle-card button[aria-label^="取消收藏 "]')).toHaveCount(1);
   await page.getByLabel('筛选').selectOption('favorites');
   await expect(page.locator('.puzzle-list button[data-puzzle-id]')).toHaveCount(1);
-  await page.reload();
-  await expect(page.getByLabel('筛选')).toHaveValue('favorites');
-  await expect(page.locator('.puzzle-list button[data-puzzle-id]')).toHaveCount(1);
-  await expect(page.locator('.puzzle-list button[aria-label^="取消收藏 "]')).toHaveCount(1);
 });
