@@ -1004,7 +1004,7 @@ test('P0 B-10: hovering an engine candidate previews the purple source ring and 
   await page.goto('/#/analysis');
   await page.getByRole('button', { name: '导入' }).click();
   const dialog = page.getByRole('dialog', { name: '导入 FEN' });
-  await dialog.locator('textarea').fill('r.r.r.b.b.b............._0_0_1_0_1_6_6');
+  await dialog.locator('textarea').fill('rr.rb.bbbbbb............_0_0_1_0_0_6_1');
   await dialog.getByRole('button', { name: '载入 FEN' }).click();
 
   const canvas = page.locator('canvas[role="grid"]');
@@ -1023,9 +1023,8 @@ test('P0 B-10: hovering an engine candidate previews the purple source ring and 
   expectPixelNear(await sampleBoardPixel(canvas, from, 0.45), [142, 36, 170], 38);
 
   const remove = Number(await canvas.getAttribute('data-preview-remove'));
-  if (remove >= 0) {
-    expectPixelNear(await sampleBoardPixel(canvas, remove, 0.46), [211, 47, 47], 38);
-  }
+  expect(remove).toBeGreaterThanOrEqual(0);
+  expectPixelNear(await sampleBoardPixel(canvas, remove, 0.46), [211, 47, 47], 38);
 
   await page.mouse.move(2, 2);
   await expect(canvas).toHaveAttribute('data-preview-from', '-1');
